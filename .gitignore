@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.DS_Store
+# Course files live in the private Noodle-assets repo
+/assets
