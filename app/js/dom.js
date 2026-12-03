@@ -1,0 +1,52 @@
+// h('button', { class: 'x', onclick: fn }, 'Text', child) makes an element.
+export function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+    else if (key === 'style') for (const [k, v] of Object.entries(value)) el.style.setProperty(k, v);
+    else if (key === 'value') el.value = value;
+    else el.setAttribute(key, value === true ? '' : value);
+  }
+  el.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
+  return el;
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+const PATHS = {
+  right: 'M6 3.5l4.5 4.5L6 12.5',
+  left: 'M10 3.5L5.5 8l4.5 4.5',
+  close: 'M4.5 4.5l7 7M11.5 4.5l-7 7',
+  plus: 'M8 3v10M3 8h10',
+  minus: 'M3 8h10',
+  check: 'M3.5 8.4l3 3 6-7',
+  split: 'M2.5 3.5h11v9h-11zM8 3.5v9',
+  single: 'M2.5 3.5h11v9h-11z',
+  settings: 'M2.5 5h6M12 5h1.5M2.5 11H4M7.5 11h6M10.2 3.4v3.2M5.8 9.4v3.2',
+};
+
+export function icon(name, size = 16) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', `icon icon-${name}`);
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', PATHS[name]);
+  svg.append(path);
+  return svg;
+}
+
+export function iconButton(name, label, onclick, props = {}) {
+  return h('button', { type: 'button', class: 'icon-btn', 'aria-label': label, title: label, onclick, ...props }, icon(name));
+}
+
+let timer = null;
+export function toast(text) {
+  document.querySelector('.toast')?.remove();
+  clearTimeout(timer);
+  const el = h('div', { class: 'toast', role: 'status' }, text);
+  document.body.append(el);
+  timer = setTimeout(() => el.remove(), 2600);
+}
