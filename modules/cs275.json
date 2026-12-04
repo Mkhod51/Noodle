@@ -633,6 +633,508 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t03",
+   "name": "Bayes' Law and common random variables",
+   "subtopics": [
+    {
+     "id": "t03-01",
+     "name": "Independence of many events",
+     "goal": "Tell full independence from pairwise independence.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2b3a.pdf",
+       "pages": [1, 1],
+       "box": [66, 71, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [51, 52],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B2.15",
+       "source": "Textbook exercise 2.15, p. 37",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 59,
+         "rect": [64, 588, 416, 619.1]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 60,
+         "rect": [90, 73, 418, 157]
+        }
+       ]
+      },
+      {
+       "id": "B2.18",
+       "source": "Textbook exercise 2.18, p. 38",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 60,
+         "rect": [66, 406.1, 418, 530]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t03-02",
+     "name": "Conditional independence",
+     "goal": "Know that neither kind of independence gives you the other.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2b3a.pdf",
+       "pages": [2, 2],
+       "box": [66, 67, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [52, 52],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P0.6",
+       "source": "Problem set 0, question 6",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 60,
+         "rect": [66, 535, 418, 607]
+        }
+       ]
+      },
+      {
+       "id": "B2.20",
+       "source": "Textbook exercise 2.20, p. 38",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 60,
+         "rect": [66, 612, 418, 643.0]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 61,
+         "rect": [87, 73, 416, 119]
+        }
+       ]
+      },
+      {
+       "id": "B2.21",
+       "source": "Textbook exercise 2.21, p. 39",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 61,
+         "rect": [64, 123.2, 416, 286]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t03-03",
+     "name": "Law of Total Probability",
+     "goal": "Split an event over a partition and add up the pieces.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2b3a.pdf",
+       "pages": [3, 3],
+       "box": [66, 67, 471, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [52, 54],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B2.1",
+       "source": "Textbook exercise 2.1, p. 34",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 56,
+         "rect": [71, 298, 418, 370]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t03-04",
+     "name": "Bayes' Law",
+     "goal": "Turn P(E | F) into P(F | E).",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2b3a.pdf",
+       "pages": [4, 4],
+       "box": [66, 68, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [54, 56],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B2.4",
+       "source": "Textbook exercise 2.4, p. 34",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 56,
+         "rect": [71, 599, 418, 643.0]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 57,
+         "rect": [87, 73, 416, 157]
+        }
+       ]
+      },
+      {
+       "id": "B2.3",
+       "source": "Textbook exercise 2.3, p. 34",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 56,
+         "rect": [71, 496, 418, 594]
+        }
+       ]
+      },
+      {
+       "id": "B2.14",
+       "source": "Textbook exercise 2.14, p. 37",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 59,
+         "rect": [64, 278, 417, 583]
+        }
+       ]
+      },
+      {
+       "id": "P0.2",
+       "source": "Problem set 0, question 2",
+       "question": [
+        {
+         "file": "CS275/ProblemSets/0/ps0.pdf",
+         "page": 1,
+         "rect": [72, 189.4, 546, 268]
+        }
+       ]
+      },
+      {
+       "id": "P1.3",
+       "source": "Problem set 1, question 3",
+       "question": [
+        {
+         "file": "CS275/ProblemSets/1/ps1.pdf",
+         "page": 4,
+         "rect": [72, 359.3, 589, 437]
+        }
+       ]
+      },
+      {
+       "id": "B2.22",
+       "source": "Textbook exercise 2.22, p. 39",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 61,
+         "rect": [64, 291, 416, 570]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t03-05",
+     "name": "Random variables",
+     "goal": "Treat a random variable as a function from outcomes to numbers.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2b3a.pdf",
+       "pages": [5, 5],
+       "box": [66, 67, 546, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [66, 67],
+       "box": [39, 31, 466, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t03-06",
+     "name": "p.m.f., c.d.f. and tail",
+     "goal": "Move between the three ways to describe a distribution.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2b3a.pdf",
+       "pages": [6, 6],
+       "box": [65, 67, 545, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [67, 68],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t03-07",
+     "name": "Bernoulli and Binomial",
+     "goal": "Recognise a count of successes in n independent trials.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2b3a.pdf",
+       "pages": [7, 8],
+       "box": [66, 68, 315, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [68, 70],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P1.5",
+       "source": "Problem set 1, question 5",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 57,
+         "rect": [69, 162.0, 416, 260]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t03-08",
+     "name": "Geometric",
+     "goal": "Recognise the number of trials until the first success.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2b3a.pdf",
+       "pages": [9, 10],
+       "box": [66, 67, 526, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [70, 71],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t03-09",
+     "name": "Poisson",
+     "goal": "Use the Poisson p.m.f., and Poisson as the limit of a Binomial.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2b3a.pdf",
+       "pages": [11, 11],
+       "box": [66, 68, 317, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [71, 72],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B3.8",
+       "source": "Textbook exercise 3.8, p. 55",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 77,
+         "rect": [69, 431, 416, 541]
+        }
+       ]
+      },
+      {
+       "id": "B3.4",
+       "source": "Textbook exercise 3.4, p. 55",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 77,
+         "rect": [69, 73, 416, 131]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t03-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B2.7",
+       "source": "Textbook exercise 2.7, p. 35",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 57,
+         "rect": [62, 355, 416, 619.6]
+        }
+       ]
+      },
+      {
+       "id": "B2.13",
+       "source": "Textbook exercise 2.13, p. 37",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 59,
+         "rect": [64, 162.0, 416, 273]
+        }
+       ]
+      },
+      {
+       "id": "B2.17",
+       "source": "Textbook exercise 2.17, p. 38",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 60,
+         "rect": [66, 252, 418, 401]
+        }
+       ]
+      },
+      {
+       "id": "B2.23",
+       "source": "Textbook exercise 2.23, p. 39",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 61,
+         "rect": [64, 575, 416, 632.1]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 62,
+         "rect": [90, 73, 418, 106]
+        }
+       ]
+      },
+      {
+       "id": "B2.24",
+       "source": "Textbook exercise 2.24, p. 40",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 62,
+         "rect": [66, 110.2, 418, 273]
+        }
+       ]
+      },
+      {
+       "id": "B2.25",
+       "source": "Textbook exercise 2.25, p. 40",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 62,
+         "rect": [66, 278, 418, 466]
+        }
+       ]
+      },
+      {
+       "id": "B2.26",
+       "source": "Textbook exercise 2.26, p. 40",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 62,
+         "rect": [66, 471, 418, 624]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 63,
+         "rect": [87, 73, 329, 147]
+        }
+       ]
+      },
+      {
+       "id": "B2.27",
+       "source": "Textbook exercise 2.27, p. 41",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 63,
+         "rect": [64, 152, 416, 236]
+        }
+       ]
+      },
+      {
+       "id": "B2.28",
+       "source": "Textbook exercise 2.28, p. 41",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 63,
+         "rect": [64, 241.1, 416, 648.3]
+        }
+       ]
+      },
+      {
+       "id": "B3.2",
+       "source": "Textbook exercise 3.2, p. 54",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 76,
+         "rect": [71, 481.2, 418, 527]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
