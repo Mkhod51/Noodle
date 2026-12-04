@@ -316,6 +316,323 @@
      ]
     }
    ]
+  },
+  {
+   "id": "t02",
+   "name": "Probability on events",
+   "subtopics": [
+    {
+     "id": "t02-01",
+     "name": "Sample spaces and events",
+     "goal": "Write down Ω for an experiment, and events as subsets of it.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2a.pdf",
+       "pages": [1, 1],
+       "box": [66, 71, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [43, 44],
+       "box": [42, 31, 464, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "E25.1a",
+       "source": "Summer 2025, question 1(a), 5 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 2,
+         "rect": [66, 72, 530, 211]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-02",
+     "name": "The three axioms",
+     "goal": "State the axioms and use them to get simple facts.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2a.pdf",
+       "pages": [2, 2],
+       "box": [66, 67, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [44, 45],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t02-03",
+     "name": "Union of events and the union bound",
+     "goal": "Use inclusion-exclusion for two events, and bound the probability of a union of n.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2a.pdf",
+       "pages": [3, 3],
+       "box": [66, 67, 465, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [45, 45],
+       "box": [39, 31, 440, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "E26.1a",
+       "source": "Summer 2026, question 1(a), 5 marks and (b), 15 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2026.pdf",
+         "page": 3,
+         "rect": [66, 159, 530, 275]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-04",
+     "name": "Conditional probability",
+     "goal": "Shrink the sample space to the event you know happened.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2a.pdf",
+       "pages": [4, 4],
+       "box": [66, 67, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [46, 48],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P0.1",
+       "source": "Problem set 0, question 1",
+       "question": [
+        {
+         "file": "CS275/ProblemSets/0/ps0.pdf",
+         "page": 1,
+         "rect": [73, 165.0, 442, 185]
+        }
+       ]
+      },
+      {
+       "id": "E25.1b",
+       "source": "Summer 2025, question 1(b), 5 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 2,
+         "rect": [66, 72, 530, 211]
+        }
+       ]
+      },
+      {
+       "id": "B2.11",
+       "source": "Textbook exercise 2.11, p. 36",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 58,
+         "rect": [66, 479.2, 418, 640.4]
+        }
+       ]
+      },
+      {
+       "id": "E25.2a",
+       "source": "Summer 2025, question 2(a), 5 marks and (b), 10 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 3,
+         "rect": [66, 72, 530, 206]
+        }
+       ]
+      },
+      {
+       "id": "B2.12",
+       "source": "Textbook exercise 2.12, p. 37",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 59,
+         "rect": [64, 73, 416, 157]
+        }
+       ]
+      },
+      {
+       "id": "P1.2",
+       "source": "Problem set 1, question 2",
+       "question": [
+        {
+         "file": "CS275/ProblemSets/1/ps1.pdf",
+         "page": 4,
+         "rect": [72, 218.3, 589, 355]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-05",
+     "name": "Chain rule for conditioning",
+     "goal": "Multiply conditional probabilities step by step.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2a.pdf",
+       "pages": [5, 5],
+       "box": [66, 67, 464, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [48, 48],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P0.3",
+       "source": "Problem set 0, question 3",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 58,
+         "rect": [71, 188, 418, 276]
+        }
+       ]
+      },
+      {
+       "id": "P0.4",
+       "source": "Problem set 0, question 4",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 58,
+         "rect": [66, 279.2, 418, 475]
+        }
+       ]
+      },
+      {
+       "id": "E26.2a",
+       "source": "Summer 2026, question 2(a), 15 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2026.pdf",
+         "page": 3,
+         "rect": [66, 288, 530, 412]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-06",
+     "name": "Independent events",
+     "goal": "Test independence by definition, and tell it apart from mutually exclusive.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter2a.pdf",
+       "pages": [6, 6],
+       "box": [66, 68, 543, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [49, 50],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P1.4",
+       "source": "Problem set 1, question 4",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 56,
+         "rect": [71, 374.2, 397, 491]
+        }
+       ]
+      },
+      {
+       "id": "P0.5",
+       "source": "Problem set 0, question 5",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 60,
+         "rect": [66, 162.0, 418, 247]
+        }
+       ]
+      },
+      {
+       "id": "E26.2b",
+       "source": "Summer 2026, question 2(b), 5 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2026.pdf",
+         "page": 3,
+         "rect": [66, 288, 530, 412]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B2.6",
+       "source": "Textbook exercise 2.6, p. 35",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 57,
+         "rect": [69, 265, 416, 349]
+        }
+       ]
+      },
+      {
+       "id": "B2.8",
+       "source": "Textbook exercise 2.8, p. 36",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 58,
+         "rect": [71, 73, 418, 182]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
