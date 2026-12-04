@@ -1,0 +1,28 @@
+export const THEMES = [
+  { id: 'sage', name: 'Sage' },
+  { id: 'steel', name: 'Steel' },
+  { id: 'sand', name: 'Sand' },
+  { id: 'rose', name: 'Rose' },
+  { id: 'mono', name: 'Mono' },
+  { id: 'paper', name: 'Paper' },
+];
+
+const DEFAULTS = { theme: 'sage', pages: 'dark', split: 50, two: true, zoom: 1 };
+
+export function createSettings(saved, save, root = document.documentElement) {
+  const now = { ...DEFAULTS, ...saved };
+  if (!THEMES.some((t) => t.id === now.theme)) now.theme = DEFAULTS.theme;
+  const apply = () => {
+    root.dataset.theme = now.theme;
+    root.dataset.pages = now.pages;
+  };
+  apply();
+  return {
+    get: (key) => now[key],
+    set(key, value) {
+      now[key] = value;
+      save('settings', now);
+      apply();
+    },
+  };
+}
