@@ -1,0 +1,53 @@
+// Everything about ticks, confidence and exam dates. It knows nothing about the screen,
+// so it can be tested on its own. `data` is the saved file, `save` writes one key of it.
+export const LEVELS = ['Lost', 'Shaky', 'Okay', 'Solid'];
+
+export function createProgress(data, save) {
+  const done = data.done || {};
+  const answered = data.answered || {};
+  const confidence = data.confidence || {};
+  const exams = data.exams || {};
+  const id = (mod, item) => `${mod.id}/${item.id}`;
+  const flip = (map, name, key) => {
+    if (map[key]) delete map[key]; else map[key] = true;
+    save(name, map);
+    return !!map[key];
+  };
+  const counted = (list) => list.filter((s) => !s.optional);
+  const tally = (mod, list) => {
+    const subs = counted(list);
+    const n = subs.filter((s) => done[id(mod, s)]).length;
+    return { done: n, total: subs.length, percent: subs.length ? Math.round((100 * n) / subs.length) : 0 };
+  };
+
+  return {
+    isDone: (mod, sub) => !!done[id(mod, sub)],
+    toggleDone: (mod, sub) => flip(done, 'done', id(mod, sub)),
+    // A question can sit under one subtopic only, but its number can repeat in another module.
+    isAnswered: (mod, q) => !!answered[id(mod, q)],
+    toggleAnswered: (mod, q) => flip(answered, 'answered', id(mod, q)),
+
+    confidence: (mod, sub) => confidence[id(mod, sub)] || 0,
+    setConfidence(mod, sub, level) {
+      const key = id(mod, sub);
+      if (!level || confidence[key] === level) delete confidence[key]; else confidence[key] = level;
+      save('confidence', confidence);
+      return confidence[key] || 0;
+    },
+    averageConfidence(mod) {
+      const rated = mod.subtopics.map((s) => confidence[id(mod, s)]).filter(Boolean);
+      return rated.length ? { average: rated.reduce((a, b) => a + b, 0) / rated.length, rated: rated.length } : null;
+    },
+
+    topic: (mod, topic) => tally(mod, topic.subtopics),
+    module: (mod) => tally(mod, mod.subtopics),
+    next: (mod) => counted(mod.subtopics).find((s) => !done[id(mod, s)]) || null,
+
+    // Until you set a date yourself, the one in the module file is a placeholder.
+    exam: (mod) => (exams[mod.id] ? { date: exams[mod.id], placeholder: false } : { date: mod.exam.date, placeholder: !!mod.exam.placeholder }),
+    setExam(mod, date) {
+      if (date) exams[mod.id] = date; else delete exams[mod.id];
+      save('exams', exams);
+    },
+  };
+}
