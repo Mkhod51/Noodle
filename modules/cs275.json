@@ -1135,6 +1135,499 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t04",
+   "name": "Joint p.m.f.s and expectation",
+   "subtopics": [
+    {
+     "id": "t04-01",
+     "name": "Joint and marginal p.m.f.",
+     "goal": "Read marginals off a joint p.m.f. table.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter3b4a.pdf",
+       "pages": [1, 1],
+       "box": [66, 71, 542, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [72, 73],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B3.10",
+       "source": "Textbook exercise 3.10, p. 56",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 78,
+         "rect": [66, 123.2, 419, 382]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t04-02",
+     "name": "Independence of random variables",
+     "goal": "Separate equal, equal in distribution, and independent.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter3b4a.pdf",
+       "pages": [2, 2],
+       "box": [66, 70, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [73, 73],
+       "box": [39, 31, 440, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P2.1",
+       "source": "Problem set 2, question 1",
+       "question": [
+        {
+         "file": "CS275/ProblemSets/2/ps2.pdf",
+         "page": 4,
+         "rect": [73, 165.0, 589, 340]
+        }
+       ]
+      },
+      {
+       "id": "P2.2",
+       "source": "Problem set 2, question 2",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 76,
+         "rect": [71, 392, 418, 476]
+        }
+       ]
+      },
+      {
+       "id": "B3.5",
+       "source": "Textbook exercise 3.5, p. 55",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 77,
+         "rect": [69, 136.1, 416, 234]
+        }
+       ]
+      },
+      {
+       "id": "E25.4c",
+       "source": "Summer 2025, question 4(c), 5 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 5,
+         "rect": [66, 72, 530, 182]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t04-03",
+     "name": "Which one fails first?",
+     "goal": "Compare two random variables by conditioning on one of them.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter3b4a.pdf",
+       "pages": [3, 4],
+       "box": [66, 70, 542, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [74, 75],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t04-04",
+     "name": "Law of Total Probability for random variables",
+     "goal": "Condition on the value of a random variable.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter3b4a.pdf",
+       "pages": [5, 5],
+       "box": [66, 70, 413, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [75, 75],
+       "box": [39, 31, 440, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P2.3",
+       "source": "Problem set 2, question 3",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 77,
+         "rect": [69, 367, 416, 426]
+        }
+       ]
+      },
+      {
+       "id": "P2.4",
+       "source": "Problem set 2, question 4",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 77,
+         "rect": [69, 546, 416, 645]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 78,
+         "rect": [90, 73, 418, 119]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t04-05",
+     "name": "Expectation",
+     "goal": "Compute E[X] from the p.m.f. for the standard distributions.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter3b4a.pdf",
+       "pages": [6, 6],
+       "box": [66, 70, 482, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [80, 83],
+       "box": [39, 31, 467, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t04-06",
+     "name": "Expectation of a function",
+     "goal": "Compute E[g(X)] without mixing it up with g(E[X]).",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter3b4a.pdf",
+       "pages": [7, 7],
+       "box": [66, 70, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [83, 83],
+       "box": [39, 31, 440, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t04-07",
+     "name": "Expectation of a product",
+     "goal": "Use E[XY] = E[X]E[Y] only when X and Y are independent.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter3b4a.pdf",
+       "pages": [8, 8],
+       "box": [66, 70, 436, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [84, 84],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B4.6",
+       "source": "Textbook exercise 4.6, p. 77",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 99,
+         "rect": [69, 239, 416, 318]
+        }
+       ]
+      },
+      {
+       "id": "B4.7",
+       "source": "Textbook exercise 4.7, p. 77",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 99,
+         "rect": [69, 321, 310, 393]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t04-08",
+     "name": "Linearity of expectation and indicators",
+     "goal": "Write a count as a sum of 0/1 indicators, then add the means.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter3b4a.pdf",
+       "pages": [8, 10],
+       "box": [66, 70, 546, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [85, 86],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B4.9",
+       "source": "Textbook exercise 4.9, p. 77",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 99,
+         "rect": [69, 474.0, 416, 546]
+        }
+       ]
+      },
+      {
+       "id": "B4.8",
+       "source": "Textbook exercise 4.8, p. 77",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 99,
+         "rect": [69, 398, 416, 469]
+        }
+       ]
+      },
+      {
+       "id": "E25.1c",
+       "source": "Summer 2025, question 1(c), 10 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 2,
+         "rect": [66, 72, 530, 211]
+        }
+       ]
+      },
+      {
+       "id": "E25.2c",
+       "source": "Summer 2025, question 2(c), 5 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 3,
+         "rect": [66, 72, 530, 206]
+        }
+       ]
+      },
+      {
+       "id": "P3.2",
+       "source": "Problem set 3, question 2",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 99,
+         "rect": [69, 175, 417, 234]
+        }
+       ]
+      },
+      {
+       "id": "B4.10",
+       "source": "Textbook exercise 4.10, p. 77",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 99,
+         "rect": [64, 551, 416, 648]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 100,
+         "rect": [90, 73, 418, 106]
+        }
+       ]
+      },
+      {
+       "id": "E25.3a",
+       "source": "Summer 2025, question 3(a), 5 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 4,
+         "rect": [66, 72, 530, 206]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t04-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B3.3",
+       "source": "Textbook exercise 3.3, p. 54",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 76,
+         "rect": [71, 532, 397, 640.8]
+        }
+       ]
+      },
+      {
+       "id": "B3.6",
+       "source": "Textbook exercise 3.6, p. 55",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 77,
+         "rect": [69, 239, 415, 362]
+        }
+       ]
+      },
+      {
+       "id": "B3.11",
+       "source": "Textbook exercise 3.11, p. 56",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 78,
+         "rect": [66, 386.2, 418, 497]
+        }
+       ]
+      },
+      {
+       "id": "B3.12",
+       "source": "Textbook exercise 3.12, p. 56",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 78,
+         "rect": [66, 502, 418, 637.0]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 79,
+         "rect": [87, 73, 417, 222]
+        }
+       ]
+      },
+      {
+       "id": "B3.13",
+       "source": "Textbook exercise 3.13, p. 57",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 79,
+         "rect": [64, 227, 416, 299]
+        }
+       ]
+      },
+      {
+       "id": "B3.14",
+       "source": "Textbook exercise 3.14, p. 57",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 79,
+         "rect": [64, 304, 416, 648.5]
+        }
+       ]
+      },
+      {
+       "id": "B4.2",
+       "source": "Textbook exercise 4.2, p. 76",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 98,
+         "rect": [71, 457, 418, 528]
+        }
+       ]
+      },
+      {
+       "id": "B4.11",
+       "source": "Textbook exercise 4.11, p. 78",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 100,
+         "rect": [66, 110.2, 418, 169]
+        }
+       ]
+      },
+      {
+       "id": "B4.19",
+       "source": "Textbook exercise 4.19, p. 79",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 101,
+         "rect": [64, 488.2, 417, 635]
+        }
+       ]
+      },
+      {
+       "id": "B4.24",
+       "source": "Textbook exercise 4.24, p. 81",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 103,
+         "rect": [64, 73, 417, 262]
+        }
+       ]
+      },
+      {
+       "id": "B4.25",
+       "source": "Textbook exercise 4.25, p. 81",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 103,
+         "rect": [64, 267, 417, 416]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
