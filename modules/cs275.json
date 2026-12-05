@@ -1628,6 +1628,301 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t05",
+   "name": "Conditional expectation",
+   "subtopics": [
+    {
+     "id": "t05-01",
+     "name": "Coupon collector",
+     "goal": "Break a long wait into Geometric stages.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter4b.pdf",
+       "pages": [1, 1],
+       "box": [66, 71, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [87, 89],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B4.20",
+       "source": "Textbook exercise 4.20, p. 80",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 102,
+         "rect": [66, 73, 418, 196]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t05-02",
+     "name": "Conditional p.m.f. and E[X | A]",
+     "goal": "Compute a conditional p.m.f. and its mean.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter4b.pdf",
+       "pages": [2, 3],
+       "box": [66, 70, 533, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [89, 93],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B4.12",
+       "source": "Textbook exercise 4.12, p. 78",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 100,
+         "rect": [66, 174, 391, 238]
+        }
+       ]
+      },
+      {
+       "id": "B4.14",
+       "source": "Textbook exercise 4.14, p. 78",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 100,
+         "rect": [66, 351, 342, 384]
+        }
+       ]
+      },
+      {
+       "id": "B4.15",
+       "source": "Textbook exercise 4.15, p. 78",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 100,
+         "rect": [66, 389, 361, 497]
+        }
+       ]
+      },
+      {
+       "id": "P3.3",
+       "source": "Problem set 3, question 3",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 100,
+         "rect": [66, 249, 418, 343]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t05-03",
+     "name": "Two views of the Geometric mean",
+     "goal": "Solve E[X] by conditioning on the first trial instead of summing.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter4b.pdf",
+       "pages": [4, 4],
+       "box": [66, 70, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [93, 94],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t05-04",
+     "name": "Expectation by conditioning",
+     "goal": "Condition on what happens first, then solve for E[X].",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter4b.pdf",
+       "pages": [5, 6],
+       "box": [66, 70, 546, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [95, 96],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P2.5",
+       "source": "Problem set 2, question 5",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 98,
+         "rect": [71, 380, 419, 451]
+        }
+       ]
+      },
+      {
+       "id": "B4.16",
+       "source": "Textbook exercise 4.16, p. 78",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 100,
+         "rect": [66, 500.0, 371, 571]
+        }
+       ]
+      },
+      {
+       "id": "P3.4",
+       "source": "Problem set 3, question 4",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 102,
+         "rect": [66, 201, 418, 325]
+        }
+       ]
+      },
+      {
+       "id": "E26.3a",
+       "source": "Summer 2026, question 3(a), 5 marks and (b), 15 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2026.pdf",
+         "page": 3,
+         "rect": [66, 425, 530, 535]
+        }
+       ]
+      },
+      {
+       "id": "B4.18",
+       "source": "Textbook exercise 4.18, p. 79",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 101,
+         "rect": [64, 386, 416, 483]
+        }
+       ]
+      },
+      {
+       "id": "B4.23",
+       "source": "Textbook exercise 4.23, p. 80",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 102,
+         "rect": [66, 522, 418, 618.1]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t05-05",
+     "name": "Simpson's paradox",
+     "goal": "Explain how an average can reverse when groups are combined.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter4b.pdf",
+       "pages": [7, 7],
+       "box": [66, 70, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [96, 98],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B4.17",
+       "source": "Textbook exercise 4.17, p. 78",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 100,
+         "rect": [66, 575, 418, 632.1]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 101,
+         "rect": [87, 73, 431, 381]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t05-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B4.3",
+       "source": "Textbook exercise 4.3, p. 76",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 98,
+         "rect": [71, 533, 419, 642.4]
+        }
+       ]
+      },
+      {
+       "id": "B4.22",
+       "source": "Textbook exercise 4.22, p. 80",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 102,
+         "rect": [66, 330, 418, 517]
+        }
+       ]
+      },
+      {
+       "id": "B4.26",
+       "source": "Textbook exercise 4.26, p. 81",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 103,
+         "rect": [64, 421.1, 416, 635.5]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 104,
+         "rect": [66, 71, 419, 394.5]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
