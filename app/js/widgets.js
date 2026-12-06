@@ -1,0 +1,35 @@
+import { h, icon } from './dom.js';
+import { LEVELS } from './progress.js';
+
+export const bar = (percent) => h('span', { class: 'bar', 'aria-hidden': 'true' }, h('span', { style: { '--to': `${percent}%` } }));
+
+export function tick(label, on, toggle) {
+  const el = h('button', { type: 'button', class: 'tick', role: 'checkbox', 'aria-label': label, 'aria-checked': String(on) }, h('span', {}, icon('check', 15)));
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const now = toggle();
+    el.setAttribute('aria-checked', String(now));
+    el.classList.toggle('pop', now);
+  });
+  return el;
+}
+
+// Four steps, 1 Lost to 4 Solid. Choosing the current one again clears it.
+export function confidencePicker(level, choose) {
+  const name = h('span', { class: 'conf-name soft' });
+  const steps = LEVELS.map((label, i) => h('button', {
+    type: 'button', role: 'radio', title: `${i + 1}, ${label}`, 'aria-label': `Confidence ${i + 1} of 4, ${label}`, onclick: () => show(choose(i + 1)),
+  }, String(i + 1)));
+  const show = (now) => {
+    steps.forEach((s, i) => {
+      s.classList.toggle('on', i < now);
+      s.setAttribute('aria-checked', String(i + 1 === now));
+    });
+    name.textContent = now ? LEVELS[now - 1] : 'Rate it';
+  };
+  show(level);
+  return h('div', { class: 'conf', role: 'radiogroup', 'aria-label': 'How confident are you?' }, name, h('span', { class: 'conf-steps' }, steps));
+}
+
+export const confidenceDots = (level) => h('span', { class: 'conf-dots', title: level ? `Confidence ${level} of 4, ${LEVELS[level - 1]}` : 'Not rated yet' },
+  LEVELS.map((_, i) => h('i', { class: i < level ? 'on' : '' })));
