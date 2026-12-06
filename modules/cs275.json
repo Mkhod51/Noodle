@@ -1923,6 +1923,452 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t06",
+   "name": "Variance",
+   "subtopics": [
+    {
+     "id": "t06-01",
+     "name": "Higher moments",
+     "goal": "Compute E[X²] by its sum or by conditioning.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter5a.pdf",
+       "pages": [1, 2],
+       "box": [66, 71, 527, 748]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [105, 107],
+       "box": [39, 31, 464, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B5.19",
+       "source": "Textbook exercise 5.19, p. 110",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 132,
+         "rect": [66, 393.2, 413, 430]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t06-02",
+     "name": "Variance: definition and meaning",
+     "goal": "Compute Var(X) from the definition for simple variables.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter5a.pdf",
+       "pages": [3, 4],
+       "box": [66, 68, 510, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [107, 108],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t06-03",
+     "name": "Standard deviation, scaling and C²",
+     "goal": "Know what happens to the variance when you rescale.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter5a.pdf",
+       "pages": [5, 6],
+       "box": [66, 68, 532, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [108, 110],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t06-04",
+     "name": "The shortcut E[X²] − E[X]²",
+     "goal": "Prove and use the equivalent definition.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter5a.pdf",
+       "pages": [7, 7],
+       "box": [66, 68, 413, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [110, 110],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B5.1",
+       "source": "Textbook exercise 5.1, p. 107",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 129,
+         "rect": [69, 201.1, 416, 311]
+        }
+       ]
+      },
+      {
+       "id": "E25.4a",
+       "source": "Summer 2025, question 4(a), 5 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 5,
+         "rect": [66, 72, 530, 182]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t06-05",
+     "name": "Variance of a sum",
+     "goal": "Add variances, and say when you are allowed to.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter5a.pdf",
+       "pages": [8, 8],
+       "box": [66, 68, 391, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [110, 112],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B5.3",
+       "source": "Textbook exercise 5.3, p. 107",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 129,
+         "rect": [69, 368, 415, 481]
+        }
+       ]
+      },
+      {
+       "id": "B5.2",
+       "source": "Textbook exercise 5.2, p. 107",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 129,
+         "rect": [69, 317, 416, 362]
+        }
+       ]
+      },
+      {
+       "id": "E25.4b",
+       "source": "Summer 2025, question 4(b), 10 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 5,
+         "rect": [66, 72, 530, 182]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t06-06",
+     "name": "Variance of the Binomial and other counts",
+     "goal": "Use indicators for a variance, watching for dependence.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter5a.pdf",
+       "pages": [9, 9],
+       "box": [66, 68, 412, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [111, 113],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B5.5",
+       "source": "Textbook exercise 5.5, p. 107",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 129,
+         "rect": [69, 561, 257, 593]
+        }
+       ]
+      },
+      {
+       "id": "B5.36",
+       "source": "Textbook exercise 5.36, p. 115",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 137,
+         "rect": [64, 73, 416, 157]
+        }
+       ]
+      },
+      {
+       "id": "B5.17",
+       "source": "Textbook exercise 5.17, p. 109",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 131,
+         "rect": [64, 573, 416, 643]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 132,
+         "rect": [90, 73, 418, 271]
+        }
+       ]
+      },
+      {
+       "id": "E25.3b",
+       "source": "Summer 2025, question 3(b), 15 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 4,
+         "rect": [66, 72, 530, 206]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t06-07",
+     "name": "Central moments and skew",
+     "goal": "Define the third central moment and say what it tells you.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter5a.pdf",
+       "pages": [10, 10],
+       "box": [31, 68, 562, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [114, 114],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B5.27",
+       "source": "Textbook exercise 5.27, p. 112",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 134,
+         "rect": [66, 292, 418, 464]
+        }
+       ]
+      },
+      {
+       "id": "B5.34",
+       "source": "Textbook exercise 5.34, p. 114",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 136,
+         "rect": [66, 408, 418, 453]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t06-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B5.4",
+       "source": "Textbook exercise 5.4, p. 107",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 129,
+         "rect": [69, 484.2, 416, 553]
+        }
+       ]
+      },
+      {
+       "id": "B5.6",
+       "source": "Textbook exercise 5.6, p. 107",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 129,
+         "rect": [69, 599, 416, 646]
+        }
+       ]
+      },
+      {
+       "id": "B5.7",
+       "source": "Textbook exercise 5.7, p. 108",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 130,
+         "rect": [71, 73, 418, 170]
+        }
+       ]
+      },
+      {
+       "id": "B5.8",
+       "source": "Textbook exercise 5.8, p. 108",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 130,
+         "rect": [71, 175, 418, 273]
+        }
+       ]
+      },
+      {
+       "id": "B5.18",
+       "source": "Textbook exercise 5.18, p. 110",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 132,
+         "rect": [66, 275, 415, 389]
+        }
+       ]
+      },
+      {
+       "id": "B5.21",
+       "source": "Textbook exercise 5.21, p. 110",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 132,
+         "rect": [66, 587, 418, 644.5]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 133,
+         "rect": [87, 73, 192, 105]
+        }
+       ]
+      },
+      {
+       "id": "B5.22",
+       "source": "Textbook exercise 5.22, p. 111",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 133,
+         "rect": [64, 110.2, 416, 182]
+        }
+       ]
+      },
+      {
+       "id": "B5.24",
+       "source": "Textbook exercise 5.24, p. 111",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 133,
+         "rect": [64, 290, 416, 439]
+        }
+       ]
+      },
+      {
+       "id": "B5.26",
+       "source": "Textbook exercise 5.26, p. 112",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 134,
+         "rect": [66, 136.1, 419, 286]
+        }
+       ]
+      },
+      {
+       "id": "B5.28",
+       "source": "Textbook exercise 5.28, p. 112",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 134,
+         "rect": [66, 469, 418, 579]
+        }
+       ]
+      },
+      {
+       "id": "B5.35",
+       "source": "Textbook exercise 5.35, p. 114",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 136,
+         "rect": [66, 459, 418, 647.0]
+        }
+       ]
+      },
+      {
+       "id": "B5.38",
+       "source": "Textbook exercise 5.38, p. 115",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 137,
+         "rect": [64, 252, 417, 453]
+        }
+       ]
+      },
+      {
+       "id": "B5.39",
+       "source": "Textbook exercise 5.39, p. 115",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 137,
+         "rect": [64, 458, 416, 594]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
