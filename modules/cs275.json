@@ -2934,6 +2934,124 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t09",
+   "name": "Conditioning on densities",
+   "subtopics": [
+    {
+     "id": "t09-01",
+     "name": "Total probability with a density",
+     "goal": "Condition on the value of a continuous variable.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7b.pdf",
+       "pages": [1, 2],
+       "box": [66, 68, 580, 748]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [165, 166],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t09-02",
+     "name": "Coin with a Uniform bias",
+     "goal": "Find the chance of 10 heads when p itself is random.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7b.pdf",
+       "pages": [3, 3],
+       "box": [66, 68, 485, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [166, 167],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t09-03",
+     "name": "Conditional density given an event",
+     "goal": "Rescale a density to an event you know happened.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7b.pdf",
+       "pages": [4, 5],
+       "box": [66, 68, 529, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [167, 168],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t09-04",
+     "name": "E[X | A] for a continuous variable",
+     "goal": "Compute a conditional mean from the conditional density.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7b.pdf",
+       "pages": [6, 8],
+       "box": [66, 68, 521, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [168, 170],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B7.7",
+       "source": "Textbook exercise 7.7, p. 150",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 172,
+         "rect": [71, 540, 324, 624]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t09-05",
+     "name": "Learning the bias of a coin",
+     "goal": "Update a belief about p after seeing the flips.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7b.pdf",
+       "pages": [9, 9],
+       "box": [66, 68, 452, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [171, 172],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    }
+   ]
   }
  ],
  "files": [
