@@ -2647,6 +2647,293 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t08",
+   "name": "Uniform and Exponential",
+   "subtopics": [
+    {
+     "id": "t08-01",
+     "name": "Densities",
+     "goal": "Integrate a density to get a probability, and check that it is valid.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7a.pdf",
+       "pages": [1, 4],
+       "box": [66, 68, 531, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [156, 158],
+       "box": [39, 31, 467, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B7.1",
+       "source": "Textbook exercise 7.1, p. 150",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 172,
+         "rect": [71, 99, 389, 224]
+        }
+       ]
+      },
+      {
+       "id": "B7.3",
+       "source": "Textbook exercise 7.3, p. 150",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 172,
+         "rect": [71, 272, 374, 330]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t08-02",
+     "name": "c.d.f. and tail for a continuous variable",
+     "goal": "Go from F to f and back.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7a.pdf",
+       "pages": [5, 5],
+       "box": [66, 68, 532, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [158, 159],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t08-03",
+     "name": "Uniform and Exponential",
+     "goal": "Write down f, F and the tail for both.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7a.pdf",
+       "pages": [6, 7],
+       "box": [66, 68, 415, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [159, 160],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P4.1",
+       "source": "Problem set 4, question 1",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 172,
+         "rect": [71, 336, 432, 408]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t08-04",
+     "name": "The memoryless property",
+     "goal": "Say what is left, given how long you have waited.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7a.pdf",
+       "pages": [8, 9],
+       "box": [66, 68, 531, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [161, 161],
+       "box": [39, 31, 440, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P4.2",
+       "source": "Problem set 4, question 2",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 172,
+         "rect": [71, 425.1, 418, 494]
+        }
+       ]
+      },
+      {
+       "id": "B7.6",
+       "source": "Textbook exercise 7.6, p. 150",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 172,
+         "rect": [71, 502, 297, 536]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t08-05",
+     "name": "The post office problem",
+     "goal": "Use memorylessness instead of integrals.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7a.pdf",
+       "pages": [10, 10],
+       "box": [66, 68, 531, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [162, 162],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t08-06",
+     "name": "Mean and variance of continuous variables",
+     "goal": "Compute moments by integration, or by the tail.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7a.pdf",
+       "pages": [11, 13],
+       "box": [66, 68, 516, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [163, 164],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B7.9",
+       "source": "Textbook exercise 7.9, p. 151",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 173,
+         "rect": [69, 201, 346, 324]
+        }
+       ]
+      },
+      {
+       "id": "B7.11",
+       "source": "Textbook exercise 7.11, p. 151",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 173,
+         "rect": [64, 492, 416, 601]
+        }
+       ]
+      },
+      {
+       "id": "P4.3",
+       "source": "Problem set 4, question 3",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 173,
+         "rect": [64, 607, 416, 638.6]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 174,
+         "rect": [90, 73, 418, 209]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t08-07",
+     "name": "A function of a random variable",
+     "goal": "Find the density of Y = g(X) through its c.d.f.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter7a.pdf",
+       "pages": [14, 14],
+       "box": [66, 68, 532, 748]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [164, 165],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B7.2",
+       "source": "Textbook exercise 7.2, p. 150",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 172,
+         "rect": [71, 234, 295, 267]
+        }
+       ]
+      },
+      {
+       "id": "B7.10",
+       "source": "Textbook exercise 7.10, p. 151",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 173,
+         "rect": [64, 327.2, 416, 484]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t08-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B7.8",
+       "source": "Textbook exercise 7.8, p. 151",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 173,
+         "rect": [69, 73, 416, 196]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
