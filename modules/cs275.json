@@ -3563,6 +3563,240 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t12",
+   "name": "Normal distribution and the CLT",
+   "subtopics": [
+    {
+     "id": "t12-01",
+     "name": "The Normal distribution",
+     "goal": "Know the density, the mean and the variance.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter9.pdf",
+       "pages": [1, 2],
+       "box": [66, 67, 542, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [192, 193],
+       "box": [39, 31, 467, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t12-02",
+     "name": "Linear transformations",
+     "goal": "Use that aX + b is still Normal.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter9.pdf",
+       "pages": [3, 4],
+       "box": [66, 67, 546, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [194, 195],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B9.5",
+       "source": "Textbook exercise 9.5, p. 179",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 201,
+         "rect": [69, 162.0, 416, 234]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t12-03",
+     "name": "Standard Normal and the Φ table",
+     "goal": "Standardise, then look up Φ.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter9.pdf",
+       "pages": [5, 6],
+       "box": [66, 67, 546, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [195, 197],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B9.1",
+       "source": "Textbook exercise 9.1, p. 178",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 200,
+         "rect": [71, 394, 417, 478]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t12-04",
+     "name": "Central Limit Theorem",
+     "goal": "Approximate a sum of many i.i.d. variables.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter9.pdf",
+       "pages": [7, 8],
+       "box": [66, 67, 547, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [197, 199],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P5.1",
+       "source": "Problem set 5, question 1",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 201,
+         "rect": [69, 73, 416, 154]
+        }
+       ]
+      },
+      {
+       "id": "B9.2",
+       "source": "Textbook exercise 9.2, p. 178",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 200,
+         "rect": [71, 484, 419, 554]
+        }
+       ]
+      },
+      {
+       "id": "B9.3",
+       "source": "Textbook exercise 9.3, p. 178",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 200,
+         "rect": [71, 560.0, 418, 626]
+        }
+       ]
+      },
+      {
+       "id": "B9.6",
+       "source": "Textbook exercise 9.6, p. 179",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 201,
+         "rect": [69, 239, 416, 350]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t12-05",
+     "name": "Signal with many noise sources",
+     "goal": "Apply the CLT with a full calculation.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter9.pdf",
+       "pages": [9, 9],
+       "box": [66, 67, 457, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [199, 200],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t12-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B9.7",
+       "source": "Textbook exercise 9.7, p. 179",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 201,
+         "rect": [69, 355, 416, 439]
+        }
+       ]
+      },
+      {
+       "id": "B9.8",
+       "source": "Textbook exercise 9.8, p. 179",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 201,
+         "rect": [69, 444, 416, 613]
+        }
+       ]
+      },
+      {
+       "id": "B9.9",
+       "source": "Textbook exercise 9.9, p. 179",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 201,
+         "rect": [69, 618, 191, 636]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 202,
+         "rect": [90, 73, 419, 187]
+        }
+       ]
+      },
+      {
+       "id": "B9.10",
+       "source": "Textbook exercise 9.10, p. 180",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 202,
+         "rect": [66, 193.1, 419, 571]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
