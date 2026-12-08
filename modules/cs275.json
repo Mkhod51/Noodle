@@ -3052,6 +3052,277 @@
      "questions": []
     }
    ]
+  },
+  {
+   "id": "t10",
+   "name": "Joint densities",
+   "subtopics": [
+    {
+     "id": "t10-01",
+     "name": "Joint and marginal densities",
+     "goal": "Integrate a joint density over the right region.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter8a.pdf",
+       "pages": [1, 3],
+       "box": [65, 68, 528, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [175, 177],
+       "box": [39, 31, 464, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B8.6",
+       "source": "Textbook exercise 8.6, p. 164",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 186,
+         "rect": [71, 457, 418, 637]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t10-02",
+     "name": "Independence with densities",
+     "goal": "Factorise the joint density, and watch the region.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter8a.pdf",
+       "pages": [4, 4],
+       "box": [66, 68, 421, 748]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [177, 178],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t10-03",
+     "name": "Which happens first?",
+     "goal": "Compute P{X < Y} by integrating or by conditioning.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter8a.pdf",
+       "pages": [5, 6],
+       "box": [66, 68, 447, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [178, 178],
+       "box": [42, 31, 443, 692]
+      },
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [180, 180],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P4.4",
+       "source": "Problem set 4, question 4",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 186,
+         "rect": [71, 149.1, 418, 221]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t10-04",
+     "name": "The bear problem",
+     "goal": "Turn a story into a region of a joint density.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter8a.pdf",
+       "pages": [7, 7],
+       "box": [57, 68, 532, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [178, 178],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B8.10",
+       "source": "Textbook exercise 8.10, p. 165",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 187,
+         "rect": [64, 378, 416, 570]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t10-05",
+     "name": "Conditional density f(x | y)",
+     "goal": "Condition one variable on the value of the other.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter8a.pdf",
+       "pages": [8, 9],
+       "box": [65, 68, 549, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [179, 180],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t10-06",
+     "name": "Practice with joint densities",
+     "goal": "Do a complete joint density question on your own.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter8a.pdf",
+       "pages": [10, 11],
+       "box": [66, 68, 532, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [182, 183],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P4.5",
+       "source": "Problem set 4, question 5",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 188,
+         "rect": [66, 340.1, 418, 399]
+        }
+       ]
+      },
+      {
+       "id": "B8.15",
+       "source": "Textbook exercise 8.15, p. 166",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 188,
+         "rect": [66, 404, 418, 514]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t10-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B8.4",
+       "source": "Textbook exercise 8.4, p. 164",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 186,
+         "rect": [71, 226, 418, 350]
+        }
+       ]
+      },
+      {
+       "id": "B8.5",
+       "source": "Textbook exercise 8.5, p. 164",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 186,
+         "rect": [71, 355, 418, 449]
+        }
+       ]
+      },
+      {
+       "id": "B8.9",
+       "source": "Textbook exercise 8.9, p. 165",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 187,
+         "rect": [69, 200, 416, 372]
+        }
+       ]
+      },
+      {
+       "id": "B8.11",
+       "source": "Textbook exercise 8.11, p. 165",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 187,
+         "rect": [64, 588, 416, 645.6]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 188,
+         "rect": [90, 73, 418, 130]
+        }
+       ]
+      },
+      {
+       "id": "B8.12",
+       "source": "Textbook exercise 8.12, p. 166",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 188,
+         "rect": [66, 136.1, 419, 272]
+        }
+       ]
+      },
+      {
+       "id": "B8.18",
+       "source": "Textbook exercise 8.18, p. 167",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 189,
+         "rect": [64, 515, 416, 637.2]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
