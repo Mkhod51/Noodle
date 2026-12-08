@@ -3323,6 +3323,246 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t11",
+   "name": "Expectation with two variables",
+   "subtopics": [
+    {
+     "id": "t11-01",
+     "name": "E[g(X, Y)] and linearity",
+     "goal": "Integrate g against the joint density.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter8b.pdf",
+       "pages": [1, 1],
+       "box": [66, 71, 528, 715]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [183, 183],
+       "box": [39, 31, 440, 692]
+      },
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [185, 185],
+       "box": [39, 31, 440, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B8.1",
+       "source": "Textbook exercise 8.1, p. 163",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 185,
+         "rect": [69, 565, 360, 616]
+        }
+       ]
+      },
+      {
+       "id": "B8.2",
+       "source": "Textbook exercise 8.2, p. 164",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 186,
+         "rect": [71, 73, 404, 124]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t11-02",
+     "name": "Two darts",
+     "goal": "Find the expected distance between two random points.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter8b.pdf",
+       "pages": [2, 2],
+       "box": [66, 68, 532, 748]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [185, 185],
+       "box": [39, 31, 440, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B8.7",
+       "source": "Textbook exercise 8.7, p. 165",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 187,
+         "rect": [69, 73, 416, 131]
+        }
+       ]
+      },
+      {
+       "id": "B8.8",
+       "source": "Textbook exercise 8.8, p. 165",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 187,
+         "rect": [69, 136.1, 416, 192]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t11-03",
+     "name": "E[X | Y = y]",
+     "goal": "Compute a mean given the value of another variable, then average over it.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter8b.pdf",
+       "pages": [3, 4],
+       "box": [66, 68, 532, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [183, 184],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B8.13",
+       "source": "Textbook exercise 8.13, p. 166",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 188,
+         "rect": [66, 277, 418, 334]
+        }
+       ]
+      },
+      {
+       "id": "B8.16",
+       "source": "Textbook exercise 8.16, p. 166",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 188,
+         "rect": [66, 520, 418, 636]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 189,
+         "rect": [87, 73, 416, 183]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t11-04",
+     "name": "Hand-in time and grades",
+     "goal": "Work through a full example with a joint density.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter8b.pdf",
+       "pages": [5, 7],
+       "box": [66, 68, 533, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [180, 182],
+       "box": [39, 31, 443, 692]
+      },
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [184, 184],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t11-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B8.17",
+       "source": "Textbook exercise 8.17, p. 167",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 189,
+         "rect": [64, 188, 416, 510]
+        }
+       ]
+      },
+      {
+       "id": "B8.19",
+       "source": "Textbook exercise 8.19, p. 168",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 190,
+         "rect": [66, 73, 418, 274]
+        }
+       ]
+      },
+      {
+       "id": "B8.20",
+       "source": "Textbook exercise 8.20, p. 168",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 190,
+         "rect": [66, 277, 419, 510]
+        }
+       ]
+      },
+      {
+       "id": "B8.21",
+       "source": "Textbook exercise 8.21, p. 168",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 190,
+         "rect": [66, 514.1, 418, 649]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 191,
+         "rect": [64, 70, 416, 308]
+        }
+       ]
+      },
+      {
+       "id": "B8.22",
+       "source": "Textbook exercise 8.22, p. 169",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 191,
+         "rect": [64, 314, 416, 616.9]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
