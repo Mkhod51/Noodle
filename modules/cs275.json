@@ -3797,6 +3797,449 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t13",
+   "name": "Poisson process",
+   "subtopics": [
+    {
+     "id": "t13-01",
+     "name": "Exponential review",
+     "goal": "Use memorylessness fluently.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter12.pdf",
+       "pages": [1, 3],
+       "box": [66, 68, 532, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [232, 233],
+       "box": [39, 31, 467, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B12.2",
+       "source": "Textbook exercise 12.2, p. 225",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 247,
+         "rect": [70, 251.2, 415, 286]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t13-02",
+     "name": "From Geometric to Exponential",
+     "goal": "Get the Exponential as a limit of Geometrics, with o(δ).",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter12.pdf",
+       "pages": [4, 6],
+       "box": [66, 68, 531, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [233, 235],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "E25.5a",
+       "source": "Summer 2025, question 5(a), 5 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 6,
+         "rect": [66, 72, 530, 263]
+        }
+       ]
+      },
+      {
+       "id": "E26.4a",
+       "source": "Summer 2026, question 4(a), 5 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2026.pdf",
+         "page": 3,
+         "rect": [66, 548, 530, 715]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t13-03",
+     "name": "Which Exponential finishes first?",
+     "goal": "Get λ₁ / (λ₁ + λ₂) two ways.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter12.pdf",
+       "pages": [7, 7],
+       "box": [66, 68, 514, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [235, 236],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B12.1",
+       "source": "Textbook exercise 12.1, p. 225",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 247,
+         "rect": [70, 201, 416, 247]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t13-04",
+     "name": "Minimum of Exponentials",
+     "goal": "Add the rates, then use memorylessness for what is left.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter12.pdf",
+       "pages": [8, 8],
+       "box": [66, 68, 459, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [237, 237],
+       "box": [39, 31, 440, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B12.11",
+       "source": "Textbook exercise 12.11, p. 227",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 249,
+         "rect": [65, 73, 416, 195]
+        }
+       ]
+      },
+      {
+       "id": "B12.13",
+       "source": "Textbook exercise 12.13, p. 227",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 249,
+         "rect": [65, 343, 415, 452]
+        }
+       ]
+      },
+      {
+       "id": "P5.4",
+       "source": "Problem set 5, question 4",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 250,
+         "rect": [67, 73, 418, 326]
+        }
+       ]
+      },
+      {
+       "id": "E26.4b",
+       "source": "Summer 2026, question 4(b), 15 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2026.pdf",
+         "page": 3,
+         "rect": [66, 548, 530, 715]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t13-05",
+     "name": "Independent and stationary increments",
+     "goal": "State the definition, and use each property on purpose.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter12.pdf",
+       "pages": [9, 10],
+       "box": [66, 68, 532, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [238, 240],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P5.2",
+       "source": "Problem set 5, question 2",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 247,
+         "rect": [70, 289.0, 417, 367]
+        }
+       ]
+      },
+      {
+       "id": "P5.3",
+       "source": "Problem set 5, question 3",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 247,
+         "rect": [70, 372.2, 416, 429]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t13-06",
+     "name": "Second definition: Exponential gaps",
+     "goal": "Connect gaps between arrivals with counts.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter12.pdf",
+       "pages": [11, 11],
+       "box": [66, 68, 532, 748]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [240, 241],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t13-07",
+     "name": "Arrivals in a random time",
+     "goal": "Condition on the length of the period.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter12.pdf",
+       "pages": [12, 12],
+       "box": [66, 68, 532, 748]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [241, 242],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B12.8",
+       "source": "Textbook exercise 12.8, p. 226",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 248,
+         "rect": [72, 174, 418, 272]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t13-08",
+     "name": "Merging",
+     "goal": "Add the rates of independent processes.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter12.pdf",
+       "pages": [13, 13],
+       "box": [66, 68, 531, 749]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [242, 242],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t13-09",
+     "name": "Splitting",
+     "goal": "Label arrivals at random and get independent processes.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter12.pdf",
+       "pages": [14, 14],
+       "box": [66, 68, 543, 748]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [243, 245],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B12.5",
+       "source": "Textbook exercise 12.5, p. 225",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 247,
+         "rect": [70, 436, 416, 612]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t13-10",
+     "name": "Uniformity (not on the slides, but examined)",
+     "goal": "Given one arrival by time t, its time is Uniform on (0, t).",
+     "notes": [],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [246, 246],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B12.6",
+       "source": "Textbook exercise 12.6, p. 225",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 247,
+         "rect": [70, 617, 416, 648.0]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 248,
+         "rect": [95, 73, 418, 106]
+        }
+       ]
+      },
+      {
+       "id": "E25.5b",
+       "source": "Summer 2025, question 5(b), 5 marks and (c), 10 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 6,
+         "rect": [66, 72, 530, 263]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t13-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B12.7",
+       "source": "Textbook exercise 12.7, p. 226",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 248,
+         "rect": [72, 110.2, 418, 168]
+        }
+       ]
+      },
+      {
+       "id": "B12.9",
+       "source": "Textbook exercise 12.9, p. 226",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 248,
+         "rect": [72, 277, 418, 542]
+        }
+       ]
+      },
+      {
+       "id": "B12.10",
+       "source": "Textbook exercise 12.10, p. 226",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 248,
+         "rect": [67, 548, 418, 631.1]
+        }
+       ]
+      },
+      {
+       "id": "B12.12",
+       "source": "Textbook exercise 12.12, p. 227",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 249,
+         "rect": [65, 201, 416, 337]
+        }
+       ]
+      },
+      {
+       "id": "B12.14",
+       "source": "Textbook exercise 12.14, p. 227",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 249,
+         "rect": [65, 458, 416, 617]
+        }
+       ]
+      },
+      {
+       "id": "B12.16",
+       "source": "Textbook exercise 12.16, p. 228",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 250,
+         "rect": [67, 331, 418, 543.7]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
