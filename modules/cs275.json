@@ -4240,6 +4240,302 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t14",
+   "name": "Markov chains",
+   "subtopics": [
+    {
+     "id": "t14-01",
+     "name": "What a Markov chain is",
+     "goal": "Define the states, and check the Markov property.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter24.pdf",
+       "pages": [1, 1],
+       "box": [66, 71, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [442, 444],
+       "box": [39, 31, 466, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t14-02",
+     "name": "Transition matrix and the umbrella problem",
+     "goal": "Go from a story to a diagram to a matrix.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter24.pdf",
+       "pages": [2, 2],
+       "box": [66, 68, 542, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [444, 446],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t14-03",
+     "name": "Powers of P",
+     "goal": "Read Pⁿ as n-step probabilities.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter24.pdf",
+       "pages": [3, 3],
+       "box": [66, 67, 494, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [447, 448],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B24.2",
+       "source": "Textbook exercise 24.2, p. 434",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 456,
+         "rect": [71, 73, 418, 119]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t14-04",
+     "name": "Limiting distribution",
+     "goal": "Say what happens as n grows, and whether it depends on the start.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter24.pdf",
+       "pages": [4, 4],
+       "box": [66, 68, 492, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [448, 450],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t14-05",
+     "name": "Stationary distribution",
+     "goal": "Solve π = πP with the entries of π adding to 1.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter24.pdf",
+       "pages": [5, 5],
+       "box": [66, 68, 546, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [450, 451],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "E26.5a",
+       "source": "Summer 2026, question 5(a), 5 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2026.pdf",
+         "page": 4,
+         "rect": [66, 154.1, 530, 312]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t14-06",
+     "name": "Stationary equals limiting",
+     "goal": "Know the theorem and follow its proof.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter24.pdf",
+       "pages": [6, 9],
+       "box": [66, 67, 546, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [451, 453],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t14-07",
+     "name": "Solving for long-run fractions",
+     "goal": "Model a story, solve it, and read off a long-run frequency.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter24.pdf",
+       "pages": [10, 11],
+       "box": [66, 67, 546, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [454, 455],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B24.1",
+       "source": "Textbook exercise 24.1, p. 433",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 455,
+         "rect": [69, 587, 416, 633]
+        }
+       ]
+      },
+      {
+       "id": "B24.5",
+       "source": "Textbook exercise 24.5, p. 434",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 456,
+         "rect": [71, 316, 418, 413]
+        }
+       ]
+      },
+      {
+       "id": "B24.6",
+       "source": "Textbook exercise 24.6, p. 434",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 456,
+         "rect": [71, 418.1, 418, 529]
+        }
+       ]
+      },
+      {
+       "id": "P5.5",
+       "source": "Problem set 5, question 5",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 456,
+         "rect": [71, 534, 418, 642]
+        }
+       ]
+      },
+      {
+       "id": "E26.5b",
+       "source": "Summer 2026, question 5(b), 12 marks and (c), 3 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2026.pdf",
+         "page": 4,
+         "rect": [66, 154.1, 530, 312]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t14-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B24.3",
+       "source": "Textbook exercise 24.3, p. 434",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 456,
+         "rect": [71, 123.2, 418, 220]
+        }
+       ]
+      },
+      {
+       "id": "B24.4",
+       "source": "Textbook exercise 24.4, p. 434",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 456,
+         "rect": [71, 226, 418, 311]
+        }
+       ]
+      },
+      {
+       "id": "B24.8",
+       "source": "Textbook exercise 24.8, p. 435",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 457,
+         "rect": [69, 73, 416, 398]
+        }
+       ]
+      },
+      {
+       "id": "B24.9",
+       "source": "Textbook exercise 24.9, p. 435",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 457,
+         "rect": [69, 417, 416, 642.5]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 458,
+         "rect": [95, 73, 418, 235]
+        }
+       ]
+      },
+      {
+       "id": "B24.10",
+       "source": "Textbook exercise 24.10, p. 436",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 458,
+         "rect": [66, 240, 418, 635.3]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
