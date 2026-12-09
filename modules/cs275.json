@@ -4536,6 +4536,211 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t15",
+   "name": "Estimators",
+   "subtopics": [
+    {
+     "id": "t15-01",
+     "name": "Statistics and point estimation",
+     "goal": "Tell the unknown parameter from the estimator, which is random.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter15.pdf",
+       "pages": [1, 2],
+       "box": [66, 67, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [277, 278],
+       "box": [42, 31, 464, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B15.1",
+       "source": "Textbook exercise 15.1, p. 263",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 285,
+         "rect": [65, 164, 415, 210]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t15-02",
+     "name": "Bias",
+     "goal": "Check whether E[estimator] equals the parameter.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter15.pdf",
+       "pages": [3, 3],
+       "box": [66, 67, 390, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [278, 278],
+       "box": [42, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t15-03",
+     "name": "Mean squared error",
+     "goal": "Write the MSE as variance plus squared bias.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter15.pdf",
+       "pages": [4, 4],
+       "box": [66, 69, 422, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [279, 279],
+       "box": [39, 31, 440, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B15.3",
+       "source": "Textbook exercise 15.3, p. 263",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 285,
+         "rect": [65, 403, 416, 476]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t15-04",
+     "name": "Consistency",
+     "goal": "Show that an estimator closes in on the parameter.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter15.pdf",
+       "pages": [5, 5],
+       "box": [66, 69, 328, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [279, 280],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t15-05",
+     "name": "Estimating the variance",
+     "goal": "Explain why we divide by n − 1.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter15.pdf",
+       "pages": [6, 7],
+       "box": [66, 67, 535, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [281, 282],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B15.4",
+       "source": "Textbook exercise 15.4, p. 263",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 285,
+         "rect": [65, 480, 416, 646]
+        }
+       ]
+      },
+      {
+       "id": "B15.2",
+       "source": "Textbook exercise 15.2, p. 263",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 285,
+         "rect": [65, 215, 416, 398]
+        }
+       ]
+      },
+      {
+       "id": "B15.5",
+       "source": "Textbook exercise 15.5, p. 264",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 286,
+         "rect": [67, 73, 418, 186]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t15-06",
+     "name": "German tanks",
+     "goal": "Estimate a maximum, then remove the bias.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter15.pdf",
+       "pages": [8, 9],
+       "box": [66, 67, 546, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [283, 285],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t15-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B15.6",
+       "source": "Textbook exercise 15.6, p. 264",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 286,
+         "rect": [67, 190, 418, 548]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
