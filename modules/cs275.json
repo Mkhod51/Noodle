@@ -4741,6 +4741,333 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t16",
+   "name": "Maximum likelihood",
+   "subtopics": [
+    {
+     "id": "t16-01",
+     "name": "Covariance",
+     "goal": "Compute Cov(X, Y), and use it in the variance of a sum.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter16.pdf",
+       "pages": [1, 1],
+       "box": [66, 71, 546, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [113, 113],
+       "box": [39, 31, 440, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B5.12",
+       "source": "Textbook exercise 5.12, p. 108",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 130,
+         "rect": [66, 504.2, 419, 576]
+        }
+       ]
+      },
+      {
+       "id": "B5.13",
+       "source": "Textbook exercise 5.13, p. 108",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 130,
+         "rect": [66, 581, 418, 633]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 131,
+         "rect": [87, 73, 416, 151]
+        }
+       ]
+      },
+      {
+       "id": "B5.14",
+       "source": "Textbook exercise 5.14, p. 109",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 131,
+         "rect": [64, 156.0, 416, 252]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t16-02",
+     "name": "The idea: jelly beans",
+     "goal": "Choose the parameter that makes the data most likely.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter16.pdf",
+       "pages": [2, 4],
+       "box": [66, 67, 546, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [287, 289],
+       "box": [39, 31, 464, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "P5.6",
+       "source": "Problem set 5, question 6",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 305,
+         "rect": [65, 445, 416, 580]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t16-03",
+     "name": "Finding an ML estimator",
+     "goal": "Follow the recipe: likelihood, differentiate, solve, check.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter16.pdf",
+       "pages": [5, 5],
+       "box": [66, 68, 545, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [289, 292],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B16.1",
+       "source": "Textbook exercise 16.1, p. 283",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 305,
+         "rect": [65, 304, 416, 363]
+        }
+       ]
+      },
+      {
+       "id": "E26.6a",
+       "source": "Summer 2026, question 6(a), 10 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2026.pdf",
+         "page": 4,
+         "rect": [66, 325.1, 530, 457]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t16-04",
+     "name": "ML for the Poisson",
+     "goal": "Get an ML estimator from several data points.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter16.pdf",
+       "pages": [6, 6],
+       "box": [66, 68, 546, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [292, 293],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t16-05",
+     "name": "Log likelihood",
+     "goal": "Take logs first, and know why it is allowed.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter16.pdf",
+       "pages": [7, 7],
+       "box": [66, 67, 494, 755]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [293, 294],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "E26.6b",
+       "source": "Summer 2026, question 6(b), 10 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2026.pdf",
+         "page": 4,
+         "rect": [66, 325.1, 530, 457]
+        }
+       ]
+      },
+      {
+       "id": "B16.7",
+       "source": "Textbook exercise 16.7, p. 284",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 306,
+         "rect": [67, 406.1, 418, 478]
+        }
+       ]
+      },
+      {
+       "id": "E25.6a",
+       "source": "Summer 2025, question 6(a), 10 marks and (b), 10 marks",
+       "question": [
+        {
+         "file": "CS275/PastPapers/CS275_exam_2025.pdf",
+         "page": 7,
+         "rect": [66, 72, 530, 172]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t16-06",
+     "name": "ML with densities",
+     "goal": "Use a density as the likelihood, including the Uniform(0, b) trap.",
+     "notes": [
+      {
+       "file": "CS275/notes/chapter16.pdf",
+       "pages": [8, 9],
+       "box": [66, 67, 553, 756]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [295, 298],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [
+      {
+       "id": "B16.2",
+       "source": "Textbook exercise 16.2, p. 283",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 305,
+         "rect": [65, 368, 416, 437]
+        }
+       ]
+      },
+      {
+       "id": "B16.5",
+       "source": "Textbook exercise 16.5, p. 284",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 306,
+         "rect": [67, 110.2, 418, 312]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t16-x",
+     "name": "More practice from the book",
+     "goal": "The rest of the exercises for this chapter. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B5.15",
+       "source": "Textbook exercise 5.15, p. 109",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 131,
+         "rect": [64, 270, 416, 392]
+        }
+       ]
+      },
+      {
+       "id": "B5.16",
+       "source": "Textbook exercise 5.16, p. 109",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 131,
+         "rect": [64, 396, 416, 570]
+        }
+       ]
+      },
+      {
+       "id": "B16.4",
+       "source": "Textbook exercise 16.4, p. 283",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 305,
+         "rect": [65, 586, 416, 643.5]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 306,
+         "rect": [89, 73, 418, 106]
+        }
+       ]
+      },
+      {
+       "id": "B16.6",
+       "source": "Textbook exercise 16.6, p. 284",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 306,
+         "rect": [67, 317, 418, 401]
+        }
+       ]
+      },
+      {
+       "id": "B16.8",
+       "source": "Textbook exercise 16.8, p. 284",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 306,
+         "rect": [67, 483, 418, 542]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
