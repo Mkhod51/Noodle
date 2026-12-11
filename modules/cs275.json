@@ -5159,6 +5159,158 @@
      "questions": []
     }
    ]
+  },
+  {
+   "id": "t18",
+   "name": "Check with your lecturer",
+   "subtopics": [
+    {
+     "id": "t18-01",
+     "name": "Introduction lecture",
+     "goal": "What the module is about. Nothing here is examined on its own, but slide 5 is the official topic list.",
+     "notes": [
+      {
+       "file": "CS275/notes/intro.pdf",
+       "pages": [1, 15],
+       "box": [18, 27, 718, 539]
+      }
+     ],
+     "textbook": [],
+     "questions": [],
+     "optional": true
+    },
+    {
+     "id": "t18-02",
+     "name": "Confidence and prediction intervals",
+     "goal": "On the topic list, but not in the notes you were given or in either past paper.",
+     "notes": [
+      {
+       "file": "CS275/notes/intro.pdf",
+       "pages": [5, 5],
+       "box": [55, 41, 718, 539]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [349, 358],
+       "box": [39, 31, 464, 692]
+      }
+     ],
+     "questions": [],
+     "optional": true
+    },
+    {
+     "id": "t18-03",
+     "name": "Hypothesis testing",
+     "goal": "On the topic list, but not in the notes or in either past paper. The book only has this one exercise.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "B5.25",
+       "source": "Textbook exercise 5.25, p. 111",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 133,
+         "rect": [64, 444, 416, 644.0]
+        },
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 134,
+         "rect": [90, 73, 418, 131]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    },
+    {
+     "id": "t18-04",
+     "name": "MAP and MMSE estimates",
+     "goal": "MAP is on the topic list. The notes stop at the posterior.",
+     "notes": [
+      {
+       "file": "CS275/notes/intro.pdf",
+       "pages": [5, 5],
+       "box": [55, 41, 718, 539]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [309, 312],
+       "box": [39, 31, 443, 692]
+      },
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [316, 319],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [],
+     "optional": true
+    },
+    {
+     "id": "t18-05",
+     "name": "Law of Large Numbers",
+     "goal": "On the topic list, but not in the notes. In the book it is exercise 18.13.",
+     "notes": [
+      {
+       "file": "CS275/notes/intro.pdf",
+       "pages": [5, 5],
+       "box": [55, 41, 718, 539]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [345, 345],
+       "box": [39, 31, 440, 692]
+      }
+     ],
+     "questions": [],
+     "optional": true
+    },
+    {
+     "id": "t18-06",
+     "name": "Generating random samples",
+     "goal": "On the topic list. The lecture used a Colab notebook instead of slides.",
+     "notes": [
+      {
+       "file": "CS275/notes/intro.pdf",
+       "pages": [5, 5],
+       "box": [55, 41, 718, 539]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [251, 260],
+       "box": [39, 31, 464, 692]
+      }
+     ],
+     "questions": [],
+     "optional": true
+    },
+    {
+     "id": "t18-07",
+     "name": "Linear regression",
+     "goal": "In the book's chapter on maximum likelihood, but not on the slides or the topic list.",
+     "notes": [],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [298, 304],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": [],
+     "optional": true
+    }
+   ],
+   "note": "These appear on the module's topic list or in the book, but not properly in the notes or past papers. Ask whether they can come up. They don't count towards your progress."
   }
  ],
  "files": [
