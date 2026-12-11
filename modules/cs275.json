@@ -5068,6 +5068,97 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t17",
+   "name": "Bayesian statistics",
+   "subtopics": [
+    {
+     "id": "t17-01",
+     "name": "Prior, model and posterior",
+     "goal": "Name the three parts, and what is random now.",
+     "notes": [
+      {
+       "file": "CS275/notes/bayesianstatistics.pdf",
+       "pages": [1, 1],
+       "box": [56, 41, 717, 538]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [307, 309],
+       "box": [39, 31, 464, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t17-02",
+     "name": "Bayes' rule in every combination",
+     "goal": "Pick the right version for discrete and continuous Θ and X.",
+     "notes": [
+      {
+       "file": "CS275/notes/bayesianstatistics.pdf",
+       "pages": [2, 3],
+       "box": [3, 41, 718, 539]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [311, 312],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t17-03",
+     "name": "Posterior for the bias of a coin",
+     "goal": "Turn a Uniform prior and k heads into a posterior.",
+     "notes": [
+      {
+       "file": "CS275/notes/bayesianstatistics.pdf",
+       "pages": [4, 4],
+       "box": [56, 41, 718, 538]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [312, 313],
+       "box": [39, 31, 443, 692]
+      },
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [317, 318],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    },
+    {
+     "id": "t17-04",
+     "name": "Signal in Normal noise",
+     "goal": "Recover a ±1 signal from a noisy reading.",
+     "notes": [
+      {
+       "file": "CS275/notes/bayesianstatistics.pdf",
+       "pages": [5, 5],
+       "box": [56, 41, 718, 539]
+      }
+     ],
+     "textbook": [
+      {
+       "file": "CS275/Textbook.pdf",
+       "pages": [314, 316],
+       "box": [39, 31, 443, 692]
+      }
+     ],
+     "questions": []
+    }
+   ]
   }
  ],
  "files": [
