@@ -1,0 +1,288 @@
+{
+ "id": "st234",
+ "code": "ST234",
+ "name": "Games and Decisions",
+ "exam": {
+  "date": "2027-05-15",
+  "placeholder": true
+ },
+ "topics": [
+  {
+   "id": "t01",
+   "name": "Introduction",
+   "subtopics": [
+    {
+     "id": "t01-01",
+     "name": "Motivating examples",
+     "goal": "See the problems the module is built around: an uncertain job, a losing bet, an infinite game, rock paper scissors and roulette.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Introduction - Notes.pdf",
+       "pages": [3, 5],
+       "box": [128, 121, 484, 709]
+      },
+      {
+       "file": "ST234/Lecture Notes/Week 1 - Notes - Complete.pdf",
+       "pages": [1, 4],
+       "box": [72, 122, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q1.1",
+       "source": "Quiz 1, question 1",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 1,
+         "rect": [72, 333, 503, 446]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 1,
+         "rect": [72, 333, 503, 560]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t01-02",
+     "name": "The problem of the decision analyst",
+     "goal": "Separate elicitation (what the client wants, knows and believes) from calculation.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 1 - Notes - Complete.pdf",
+       "pages": [4, 8],
+       "box": [72, 122, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "name": "Past papers",
+   "files": [
+    {
+     "name": "Summer 2026",
+     "file": "ST234/Past Papers/ST234 Exam 2026.pdf"
+    },
+    {
+     "name": "Summer 2025",
+     "file": "ST234/Past Papers/ST234 Exam 2025.pdf"
+    },
+    {
+     "name": "Summer 2024",
+     "file": "ST234/Past Papers/ST234 Exam 2024.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Exercise sheets",
+   "files": [
+    {
+     "name": "Sheet 1",
+     "file": "ST234/Exercise Sheets/Questions Sheet 1.pdf"
+    },
+    {
+     "name": "Sheet 2",
+     "file": "ST234/Exercise Sheets/Questions Sheet 2.pdf"
+    },
+    {
+     "name": "Sheet 3",
+     "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf"
+    },
+    {
+     "name": "Sheet 4",
+     "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf"
+    },
+    {
+     "name": "Sheet 5",
+     "file": "ST234/Exercise Sheets/Questions Sheet 5.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Answers",
+   "files": [
+    {
+     "name": "Quiz 1 answers",
+     "file": "ST234/Solutions/Quiz 1 - Solutions.pdf"
+    },
+    {
+     "name": "Sheet 1 answers",
+     "file": "ST234/Solutions/Sheet 1 - Solutions.pdf"
+    },
+    {
+     "name": "Quiz 2 answers",
+     "file": "ST234/Solutions/Quiz 2 - Solutions.pdf"
+    },
+    {
+     "name": "Sheet 2 answers",
+     "file": "ST234/Solutions/Sheet 2 - Solutions.pdf"
+    },
+    {
+     "name": "Quiz 3 answers",
+     "file": "ST234/Solutions/Quiz 3 - Solutions.pdf"
+    },
+    {
+     "name": "Sheet 3 answers",
+     "file": "ST234/Solutions/Sheet 3 - Solutions.pdf"
+    },
+    {
+     "name": "Sheet 4 answers",
+     "file": "ST234/Solutions/Sheet 4 - Solutions.pdf"
+    },
+    {
+     "name": "Sheet 5 answers",
+     "file": "ST234/Solutions/Sheet 5 - Solutions.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Lecture notes",
+   "files": [
+    {
+     "name": "Introduction",
+     "file": "ST234/Lecture Notes/Introduction - Notes.pdf"
+    },
+    {
+     "name": "Von Neumann theorem with proof",
+     "file": "ST234/Lecture Notes/Von Neumann theorem with proof.pdf"
+    },
+    {
+     "name": "Week 1",
+     "file": "ST234/Lecture Notes/Week 1 - Notes - Complete.pdf"
+    },
+    {
+     "name": "Week 2",
+     "file": "ST234/Lecture Notes/Week 2 - Notes.pdf"
+    },
+    {
+     "name": "Week 3",
+     "file": "ST234/Lecture Notes/Week 3 - Notes - Complete.pdf"
+    },
+    {
+     "name": "Week 4",
+     "file": "ST234/Lecture Notes/Week 4 - Notes - Complete.pdf"
+    },
+    {
+     "name": "Week 5",
+     "file": "ST234/Lecture Notes/Week 5 - Notes - Complete.pdf"
+    },
+    {
+     "name": "Week 6",
+     "file": "ST234/Lecture Notes/Week 6 - Notes - Complete.pdf"
+    },
+    {
+     "name": "Week 7",
+     "file": "ST234/Lecture Notes/Week 7 - Notes - Complete.pdf"
+    },
+    {
+     "name": "Week 8",
+     "file": "ST234/Lecture Notes/Week 8 - Notes - Complete.pdf"
+    },
+    {
+     "name": "Week 9-10, Prospect Theory",
+     "file": "ST234/Lecture Notes/Week 9-10 - Prospect Theory (notes).pdf"
+    },
+    {
+     "name": "Week 10, Paradoxes and Fallacies",
+     "file": "ST234/Lecture Notes/Week 10 - Paradoxes and Fallacies.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Lecture slides",
+   "files": [
+    {
+     "name": "Introduction",
+     "file": "ST234/Lecture Slides/Introduction - Slides.pdf"
+    },
+    {
+     "name": "Week 1, Part 1, Examples and introduction",
+     "file": "ST234/Lecture Slides/Week 1 - Part 1 - Examples and introduction.pdf"
+    },
+    {
+     "name": "Week 1, Part 2, Probability",
+     "file": "ST234/Lecture Slides/Week 1 - Part 2 - Probability - Complete.pdf"
+    },
+    {
+     "name": "Week 2, Part 1, Probability (cont)",
+     "file": "ST234/Lecture Slides/Week 2 - Part 1 - Probability (cont).pdf"
+    },
+    {
+     "name": "Week 2, Part 2, Elicitation",
+     "file": "ST234/Lecture Slides/Week 2 - Part 2 - Elicitation.pdf"
+    },
+    {
+     "name": "Week 3, Part 1, Conditioning",
+     "file": "ST234/Lecture Slides/Week 3 - Part 1 - Conditioning - Complete.pdf"
+    },
+    {
+     "name": "Week 3, Part 2, EMV and decision tree",
+     "file": "ST234/Lecture Slides/Week 3 - Part 2 - EMV and decision tree - Complete.pdf"
+    },
+    {
+     "name": "Week 4, Part 1, A more complex example",
+     "file": "ST234/Lecture Slides/Week 4 - Part 1 - A more complex example - Complete.pdf"
+    },
+    {
+     "name": "Week 4, Part 2, EMV (end) and first alternatives",
+     "file": "ST234/Lecture Slides/Week 4 - Part 2 - EMV (end) and first alternatives - Complete.pdf"
+    },
+    {
+     "name": "Week 5, Part 1, Intro to utility",
+     "file": "ST234/Lecture Slides/Week 5 - Part 1 - Intro to utility.pdf"
+    },
+    {
+     "name": "Week 5, Part 2, Utility functions",
+     "file": "ST234/Lecture Slides/Week 5 - Part 2 - Utility functions - Complete.pdf"
+    },
+    {
+     "name": "Week 6, Part 1, Introduction to games",
+     "file": "ST234/Lecture Slides/Week 6 - Part 1 - Introduction to games.pdf"
+    },
+    {
+     "name": "Week 6, Part 2, Separability and dominance",
+     "file": "ST234/Lecture Slides/Week 6 - Part 2 - Separability and dominance.pdf"
+    },
+    {
+     "name": "Week 6, Part 3, ISD and intro to zero-sum games",
+     "file": "ST234/Lecture Slides/Week 6 - Part 3 - ISD and intro to zero-sum games.pdf"
+    },
+    {
+     "name": "Week 7, Part 1, Mixed strategies (intro)",
+     "file": "ST234/Lecture Slides/Week 7 - Part 1 - Mixed strategies (intro) - Complete.pdf"
+    },
+    {
+     "name": "Week 7, Part 2, Mixed strategies (graphical solution)",
+     "file": "ST234/Lecture Slides/Week 7 - Part 2 - Mixed strategies (graphical solution) - Complete.pdf"
+    },
+    {
+     "name": "Week 7, Part 3, Mixed strategies (end)",
+     "file": "ST234/Lecture Slides/Week 7 - Part 3 - Mixed strategies (end) - Complete.pdf"
+    },
+    {
+     "name": "Week 8, Part 1, Optimality and equilibrium",
+     "file": "ST234/Lecture Slides/Week 8 - Part 1 - Optimality and equilibrium - Complete.pdf"
+    },
+    {
+     "name": "Week 8, Part 2, Cooperative games",
+     "file": "ST234/Lecture Slides/Week 8 - Part 2 - Cooperative games.pdf"
+    },
+    {
+     "name": "Week 9-10, Prospect Theory",
+     "file": "ST234/Lecture Slides/Week 9-10 - Prospect Theory (slides).pdf"
+    }
+   ]
+  }
+ ]
+}
