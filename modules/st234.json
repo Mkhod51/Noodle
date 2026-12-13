@@ -885,6 +885,406 @@
      ]
     }
    ]
+  },
+  {
+   "id": "t05",
+   "name": "EMV and decision trees",
+   "subtopics": [
+    {
+     "id": "t05-01",
+     "name": "Decision space, outcomes and loss",
+     "goal": "Set up a decision problem as D, Θ and a loss function.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 3 - Notes - Complete.pdf",
+       "pages": [9, 10],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t05-02",
+     "name": "The EMV decision rule",
+     "goal": "Choose the decision with the smallest expected loss, or the largest expected reward.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 3 - Notes - Complete.pdf",
+       "pages": [10, 11],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q1.6",
+       "source": "Quiz 1, question 6",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 4,
+         "rect": [72, 125, 502, 222.6]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 4,
+         "rect": [72, 125, 502, 351]
+        }
+       ]
+      },
+      {
+       "id": "S2.4",
+       "source": "Exercise sheet 2, question 4",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 2.pdf",
+         "page": 2,
+         "rect": [84, 70.4, 529, 270]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 8,
+         "rect": [66, 71.5, 530, 518]
+        }
+       ]
+      },
+      {
+       "id": "Q1.13",
+       "source": "Quiz 1, question 13",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 7,
+         "rect": [72, 246.7, 503, 332.3]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 7,
+         "rect": [72, 246.7, 503, 627]
+        }
+       ]
+      },
+      {
+       "id": "X25.2a5",
+       "source": "Summer 2025, question 2(a)(v), 5 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 3,
+         "rect": [90, 109.0, 535, 318]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 4,
+         "rect": [112, 84.6, 534, 217.1]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 12,
+         "rect": [90, 109.0, 535, 318]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 14,
+         "rect": [57, 84.6, 534, 597]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t05-03",
+     "name": "Drawing and solving a decision tree",
+     "goal": "Draw left to right, then solve right to left.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 3 - Notes - Complete.pdf",
+       "pages": [12, 16],
+       "box": [72, 124, 548, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q2.7",
+       "source": "Quiz 2, question 7",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 4,
+         "rect": [72, 203.1, 503, 336.6]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 4,
+         "rect": [72, 203.1, 503, 581]
+        }
+       ]
+      },
+      {
+       "id": "X24.1a",
+       "source": "Summer 2024, question 1(a), 10 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 2,
+         "rect": [90, 107.5, 534, 488.2]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 9,
+         "rect": [57, 109.0, 534, 745]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 10,
+         "rect": [57, 87, 533, 348]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t05-04",
+     "name": "Drilling for oil",
+     "goal": "Solve a tree where you can pay for a survey first.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 4 - Notes - Complete.pdf",
+       "pages": [1, 8],
+       "box": [0, 121, 545, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S2.3",
+       "source": "Exercise sheet 2, question 3",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 2.pdf",
+         "page": 1,
+         "rect": [84, 396.1, 530, 662]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 2,
+         "rect": [66, 443.2, 529, 731]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 3,
+         "rect": [83, 71, 530, 475]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 4,
+         "rect": [104, 71, 551, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 5,
+         "rect": [83, 70, 529, 724]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 6,
+         "rect": [110, 71, 529, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 7,
+         "rect": [141, 71, 530, 548]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t05-05",
+     "name": "The value of information",
+     "goal": "Work out the most you should pay for imperfect and for perfect information.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 4 - Notes - Complete.pdf",
+       "pages": [8, 10],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S2.5",
+       "source": "Exercise sheet 2, question 5",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 2.pdf",
+         "page": 2,
+         "rect": [84, 287.6, 529, 740]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 8,
+         "rect": [66, 527.4, 530, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 9,
+         "rect": [83, 71, 529, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 10,
+         "rect": [87, 71, 529, 278]
+        }
+       ]
+      },
+      {
+       "id": "X26.2a1",
+       "source": "Summer 2026, question 2(a)(i)-(vi), 19 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 4,
+         "rect": [90, 109.0, 525, 401]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 4,
+         "rect": [115, 407.4, 524, 441.9]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 4,
+         "rect": [113, 441.9, 524, 473.6]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 4,
+         "rect": [110, 473.6, 524, 533.9]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 4,
+         "rect": [110, 533.9, 524, 579.7]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 4,
+         "rect": [112, 579.7, 524, 640.0]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 4,
+         "rect": [110, 640.0, 524, 689]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 14,
+         "rect": [57, 407.4, 533, 635]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 14,
+         "rect": [57, 637.9, 533, 710]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 15,
+         "rect": [57, 87, 533, 471.0]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 15,
+         "rect": [57, 471.0, 533, 742]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 16,
+         "rect": [57, 87, 533, 124.4]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 16,
+         "rect": [57, 124.4, 533, 339.8]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 16,
+         "rect": [57, 339.8, 533, 649.4]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 16,
+         "rect": [57, 649.4, 533, 750]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 17,
+         "rect": [57, 87, 533, 154]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t05-06",
+     "name": "Extensive and normal form",
+     "goal": "Solve a problem in terms of its unknown probabilities.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 4 - Notes - Complete.pdf",
+       "pages": [10, 12],
+       "box": [72, 125, 570, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S2.6",
+       "source": "Exercise sheet 2, question 6",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 2.pdf",
+         "page": 3,
+         "rect": [84, 70.4, 530, 504]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 10,
+         "rect": [66, 297.7, 529, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 11,
+         "rect": [84, 70, 530, 301]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "files": [
