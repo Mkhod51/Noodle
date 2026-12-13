@@ -64,6 +64,386 @@
      "questions": []
     }
    ]
+  },
+  {
+   "id": "t02",
+   "name": "Probability",
+   "subtopics": [
+    {
+     "id": "t02-01",
+     "name": "Sample spaces and events",
+     "goal": "Write down Ω and the events of interest as subsets of it.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 1 - Notes - Complete.pdf",
+       "pages": [9, 10],
+       "box": [72, 122, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S1.2",
+       "source": "Exercise sheet 1, question 2",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 1.pdf",
+         "page": 1,
+         "rect": [84, 216.6, 529, 297.8]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 1 - Solutions.pdf",
+         "page": 1,
+         "rect": [66, 433.2, 529, 659.5]
+        }
+       ]
+      },
+      {
+       "id": "S1.3",
+       "source": "Exercise sheet 1, question 3",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 1.pdf",
+         "page": 1,
+         "rect": [84, 297.8, 529, 444.6]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 1 - Solutions.pdf",
+         "page": 1,
+         "rect": [66, 659.5, 529, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 1 - Solutions.pdf",
+         "page": 2,
+         "rect": [82, 71, 529, 237]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-02",
+     "name": "Algebras and σ-algebras",
+     "goal": "State the rules an algebra must satisfy, and build a small one around the events you care about.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 1 - Notes - Complete.pdf",
+       "pages": [10, 11],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S1.4",
+       "source": "Exercise sheet 1, question 4",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 1.pdf",
+         "page": 1,
+         "rect": [84, 444.6, 530, 591.7]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 1 - Solutions.pdf",
+         "page": 2,
+         "rect": [66, 237.8, 530, 588]
+        }
+       ]
+      },
+      {
+       "id": "S1.6",
+       "source": "Exercise sheet 1, question 6",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 1.pdf",
+         "page": 1,
+         "rect": [84, 658.5, 529, 691]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 1 - Solutions.pdf",
+         "page": 3,
+         "rect": [66, 157.1, 529, 239]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-03",
+     "name": "Atoms",
+     "goal": "Define atoms, and write any event as a union of them.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 1 - Notes - Complete.pdf",
+       "pages": [12, 12],
+       "box": [72, 125, 503, 756]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S1.5",
+       "source": "Exercise sheet 1, question 5",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 1.pdf",
+         "page": 1,
+         "rect": [84, 591.7, 530, 658.5]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 1 - Solutions.pdf",
+         "page": 2,
+         "rect": [66, 590.3, 529, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 1 - Solutions.pdf",
+         "page": 3,
+         "rect": [89, 70, 529, 157.1]
+        }
+       ]
+      },
+      {
+       "id": "X25.1a",
+       "source": "Summer 2025, question 1(a), 10 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 2,
+         "rect": [90, 109.0, 524, 280.0]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 9,
+         "rect": [57, 109.0, 533, 742]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 10,
+         "rect": [57, 87, 533, 212]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-04",
+     "name": "The two-headed coin",
+     "goal": "Combine two sources of randomness in one model, then update on what you see.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 1 - Notes - Complete.pdf",
+       "pages": [13, 14],
+       "box": [72, 125, 502, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q1.7",
+       "source": "Quiz 1, question 7",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 4,
+         "rect": [72, 376, 503, 441]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 4,
+         "rect": [72, 376, 503, 613]
+        }
+       ]
+      },
+      {
+       "id": "X25.1b",
+       "source": "Summer 2025, question 1(b), 12 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 2,
+         "rect": [66, 280.0, 525, 568]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 10,
+         "rect": [57, 213.8, 533, 714]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 11,
+         "rect": [57, 87, 533, 674]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-05",
+     "name": "Axioms of probability and mass functions",
+     "goal": "State the axioms, and build a probability measure from the atoms.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 1 - Notes - Complete.pdf",
+       "pages": [14, 16],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S1.7",
+       "source": "Exercise sheet 1, question 7",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 1.pdf",
+         "page": 2,
+         "rect": [84, 71.2, 529, 244.4]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 1 - Solutions.pdf",
+         "page": 3,
+         "rect": [66, 239.8, 530, 670]
+        }
+       ]
+      },
+      {
+       "id": "X26.1a",
+       "source": "Summer 2026, question 1(a), 19 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 2,
+         "rect": [90, 109.0, 533, 505]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 10,
+         "rect": [57, 109.0, 533, 746]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 11,
+         "rect": [57, 84, 533, 618]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-06",
+     "name": "Symmetry, urns and spinners",
+     "goal": "Assign probabilities by counting equally likely atoms.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 1 - Notes - Complete.pdf",
+       "pages": [16, 18],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S1.1",
+       "source": "Exercise sheet 1, question 1",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 1.pdf",
+         "page": 1,
+         "rect": [84, 82.8, 529, 216.6]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 1 - Solutions.pdf",
+         "page": 1,
+         "rect": [67, 157.2, 530, 433.2]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-07",
+     "name": "What a probability means",
+     "goal": "Compare long-run frequency with degree of belief, and be precise about what is sampled.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 1 - Notes - Complete.pdf",
+       "pages": [19, 20],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q1.8",
+       "source": "Quiz 1, question 8",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 5,
+         "rect": [72, 125, 503, 203]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 5,
+         "rect": [72, 125, 503, 294]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-08",
+     "name": "Bertrand's paradox",
+     "goal": "The sheet marks this one as not examinable.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S1.8",
+       "source": "Exercise sheet 1, question 8",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 1.pdf",
+         "page": 2,
+         "rect": [75, 244.4, 529, 647]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 1 - Solutions.pdf",
+         "page": 4,
+         "rect": [53, 71.2, 530, 708]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
