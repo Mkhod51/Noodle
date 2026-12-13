@@ -444,6 +444,182 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t03",
+   "name": "Beliefs and betting",
+   "subtopics": [
+    {
+     "id": "t03-01",
+     "name": "Probability defined by bets",
+     "goal": "Define P(A) as the price you would pay for a bet on A.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 2 - Notes.pdf",
+       "pages": [1, 1],
+       "box": [72, 122, 503, 756]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q1.4",
+       "source": "Quiz 1, question 4",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 372.5, 467, 427]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 372.5, 503, 488]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t03-02",
+     "name": "Symmetry of bets",
+     "goal": "Show that k equally likely events each get probability 1/k, and use urns and spinners as reference bets.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 2 - Notes.pdf",
+       "pages": [1, 4],
+       "box": [72, 122, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t03-03",
+     "name": "Coherence and Dutch books",
+     "goal": "Spot incoherent probabilities, and build the bets that exploit them.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 2 - Notes.pdf",
+       "pages": [5, 5],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X26.1b",
+       "source": "Summer 2026, question 1(b), 8 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 3,
+         "rect": [66, 84.6, 538, 435]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 12,
+         "rect": [57, 84.6, 538, 750]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 13,
+         "rect": [57, 87, 533, 220]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t03-04",
+     "name": "Odds and the horse race",
+     "goal": "Turn odds into probabilities, and find stakes that win whatever happens.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 2 - Notes.pdf",
+       "pages": [6, 7],
+       "box": [72, 123, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q1.9",
+       "source": "Quiz 1, question 9",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 5,
+         "rect": [72, 340, 503, 453]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 5,
+         "rect": [72, 340, 503, 527]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t03-05",
+     "name": "Eliciting beliefs",
+     "goal": "Find someone's probability by comparing with a spinner or an urn.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 2 - Notes.pdf",
+       "pages": [4, 4],
+       "box": [72, 125, 503, 756]
+      },
+      {
+       "file": "ST234/Lecture Notes/Week 2 - Notes.pdf",
+       "pages": [8, 9],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t03-06",
+     "name": "Why rational beliefs obey the axioms",
+     "goal": "Use a Dutch book to show that beliefs must add up. The proof of Theorem 2 is not examinable, but Sheet 2 asks for one case.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 2 - Notes.pdf",
+       "pages": [10, 11],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S2.1",
+       "source": "Exercise sheet 2, question 1",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 2.pdf",
+         "page": 1,
+         "rect": [84, 113.7, 529, 211]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 1,
+         "rect": [67, 159.7, 530, 613]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "files": [
