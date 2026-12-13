@@ -620,6 +620,271 @@
      ]
     }
    ]
+  },
+  {
+   "id": "t04",
+   "name": "Conditioning and expectation",
+   "subtopics": [
+    {
+     "id": "t04-01",
+     "name": "Conditional probability and independence",
+     "goal": "Condition on an event, and test whether two events are independent.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 3 - Notes - Complete.pdf",
+       "pages": [1, 1],
+       "box": [72, 122, 502, 756]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q1.3",
+       "source": "Quiz 1, question 3",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 125, 502, 272]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 125, 503, 362]
+        }
+       ]
+      },
+      {
+       "id": "Q1.11",
+       "source": "Quiz 1, question 11",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 6,
+         "rect": [72, 167.3, 503, 241.0]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 6,
+         "rect": [72, 167.3, 503, 403]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t04-02",
+     "name": "Law of Total Probability and the partition theorem",
+     "goal": "Split a probability over a partition.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 3 - Notes - Complete.pdf",
+       "pages": [1, 3],
+       "box": [72, 122, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t04-03",
+     "name": "Bayes' Law",
+     "goal": "Turn P(B | A) into P(A | B), and explain why a positive test can still mean little.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 3 - Notes - Complete.pdf",
+       "pages": [3, 4],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q1.12",
+       "source": "Quiz 1, question 12",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 6,
+         "rect": [72, 444.1, 503, 567]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 6,
+         "rect": [72, 444.1, 503, 672]
+        },
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 7,
+         "rect": [82, 125, 396, 213]
+        }
+       ]
+      },
+      {
+       "id": "Q1.5",
+       "source": "Quiz 1, question 5",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 512.4, 502, 645.8]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 512.4, 502, 714]
+        }
+       ]
+      },
+      {
+       "id": "X24.4c",
+       "source": "Summer 2024, question 4(c), 4 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 7,
+         "rect": [66, 84.6, 525, 293]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 27,
+         "rect": [57, 84.6, 533, 548]
+        }
+       ]
+      },
+      {
+       "id": "S2.2",
+       "source": "Exercise sheet 2, question 2",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 2.pdf",
+         "page": 1,
+         "rect": [84, 222.5, 530, 385]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 1,
+         "rect": [66, 637.9, 530, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 2 - Solutions.pdf",
+         "page": 2,
+         "rect": [87, 70, 530, 426]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t04-04",
+     "name": "The two-children paradox",
+     "goal": "See how the exact wording of what you know changes the answer.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 3 - Notes - Complete.pdf",
+       "pages": [5, 6],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t04-05",
+     "name": "Random variables and independence",
+     "goal": "Treat a random variable as a function on Ω.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 3 - Notes - Complete.pdf",
+       "pages": [6, 7],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t04-06",
+     "name": "Expectation and variance",
+     "goal": "Use the rules of expectation, and tell uncorrelated from independent.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 3 - Notes - Complete.pdf",
+       "pages": [7, 8],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q1.14",
+       "source": "Quiz 1, question 14",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 8,
+         "rect": [72, 125, 502, 186.7]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 8,
+         "rect": [72, 125, 503, 290]
+        }
+       ]
+      },
+      {
+       "id": "Q1.10",
+       "source": "Quiz 1, question 10",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 5,
+         "rect": [72, 537.3, 502, 579]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 5,
+         "rect": [72, 537.3, 503, 733]
+        }
+       ]
+      },
+      {
+       "id": "Q1.2",
+       "source": "Quiz 1, question 2",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 2,
+         "rect": [72, 125, 419, 246.5]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 1 - Solutions.pdf",
+         "page": 2,
+         "rect": [72, 125, 503, 699]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "files": [
