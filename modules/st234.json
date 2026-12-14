@@ -1285,6 +1285,253 @@
      ]
     }
    ]
+  },
+  {
+   "id": "t06",
+   "name": "Alternatives to EMV",
+   "subtopics": [
+    {
+     "id": "t06-01",
+     "name": "The St Petersburg paradox",
+     "goal": "Show that a game can have infinite EMV and still not be worth much.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 4 - Notes - Complete.pdf",
+       "pages": [13, 13],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t06-02",
+     "name": "Maximin, maximax and optimism-pessimism",
+     "goal": "Choose without probabilities, and find the values of α that make a decision best.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 4 - Notes - Complete.pdf",
+       "pages": [14, 15],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q2.5",
+       "source": "Quiz 2, question 5",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 125, 502, 274]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 125, 502, 553]
+        }
+       ]
+      },
+      {
+       "id": "S3.8",
+       "source": "Exercise sheet 3, question 8",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf",
+         "page": 3,
+         "rect": [66, 69.6, 534, 310]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
+         "page": 5,
+         "rect": [66, 71.2, 529, 726]
+        }
+       ]
+      },
+      {
+       "id": "Q2.13",
+       "source": "Quiz 2, question 13",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 8,
+         "rect": [72, 447.2, 503, 593.0]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 8,
+         "rect": [72, 447.2, 503, 714]
+        },
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 9,
+         "rect": [82, 125, 356, 320]
+        }
+       ]
+      },
+      {
+       "id": "Q3.10",
+       "source": "Quiz 3, question 10",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 8,
+         "rect": [72, 577.3, 502, 689]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 8,
+         "rect": [72, 577.3, 502, 689]
+        },
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 9,
+         "rect": [82, 125, 502, 625]
+        }
+       ],
+       "hint": "Which decision does the optimism-pessimism rule choose, for each value of the degree of optimism?"
+      },
+      {
+       "id": "X25.2a1",
+       "source": "Summer 2025, question 2(a)(i)-(iv) and (vi), 15 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 3,
+         "rect": [90, 109.0, 535, 318]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 3,
+         "rect": [115, 331.8, 525, 381]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 3,
+         "rect": [113, 381.2, 525, 470.3]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 3,
+         "rect": [110, 470.3, 528, 559.5]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 3,
+         "rect": [110, 559.5, 524, 681]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 4,
+         "rect": [110, 217.1, 524, 277.3]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 12,
+         "rect": [57, 331.8, 533, 699]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 12,
+         "rect": [113, 702.1, 525, 749]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 13,
+         "rect": [57, 84, 533, 214]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 13,
+         "rect": [57, 214.1, 533, 387]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 13,
+         "rect": [57, 387.1, 533, 708]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 14,
+         "rect": [57, 597.3, 533, 741]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 15,
+         "rect": [57, 87, 533, 153.7]
+        }
+       ]
+      },
+      {
+       "id": "X24.3a",
+       "source": "Summer 2024, question 3(a), 10 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 4,
+         "rect": [90, 108.2, 524, 457]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 19,
+         "rect": [57, 108.7, 533, 726]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 20,
+         "rect": [57, 87, 533, 750]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 21,
+         "rect": [57, 87, 533, 227]
+        }
+       ]
+      },
+      {
+       "id": "X26.2b",
+       "source": "Summer 2026, question 2(b), 10 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 5,
+         "rect": [66, 350.3, 525, 727]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 19,
+         "rect": [57, 404.6, 533, 721]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 20,
+         "rect": [57, 87, 533, 546]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 21,
+         "rect": [57, 87, 533, 750]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "files": [
