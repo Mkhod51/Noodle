@@ -1532,6 +1532,555 @@
      ]
     }
    ]
+  },
+  {
+   "id": "t07",
+   "name": "Utility",
+   "subtopics": [
+    {
+     "id": "t07-01",
+     "name": "Preferences and their axioms",
+     "goal": "State the axioms of rational preference, and prove or break each one for a given relation.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 5 - Notes - Complete.pdf",
+       "pages": [1, 2],
+       "box": [72, 122, 503, 756]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q2.2",
+       "source": "Quiz 2, question 2",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 1,
+         "rect": [72, 517.2, 503, 583]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 1,
+         "rect": [72, 517.2, 503, 720]
+        },
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 2,
+         "rect": [82, 124, 440, 203]
+        }
+       ]
+      },
+      {
+       "id": "Q2.3",
+       "source": "Quiz 2, question 3",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 2,
+         "rect": [72, 226.0, 503, 359.5]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 2,
+         "rect": [72, 226.0, 503, 543]
+        }
+       ]
+      },
+      {
+       "id": "S3.6",
+       "source": "Exercise sheet 3, question 6",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf",
+         "page": 2,
+         "rect": [66, 388.3, 529, 506]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
+         "page": 3,
+         "rect": [66, 683.4, 529, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
+         "page": 4,
+         "rect": [84, 71, 529, 189]
+        }
+       ]
+      },
+      {
+       "id": "S3.7",
+       "source": "Exercise sheet 3, question 7",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf",
+         "page": 2,
+         "rect": [66, 519.7, 529, 744]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
+         "page": 4,
+         "rect": [66, 196.1, 530, 750]
+        }
+       ]
+      },
+      {
+       "id": "X24.4a",
+       "source": "Summer 2024, question 4(a), 15 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 6,
+         "rect": [90, 109.0, 549, 531]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 24,
+         "rect": [57, 108.9, 549, 753]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 25,
+         "rect": [57, 84, 533, 680]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t07-02",
+     "name": "Utility functions and how to elicit them",
+     "goal": "Build a utility from bets, and find a certain monetary equivalent.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 5 - Notes - Complete.pdf",
+       "pages": [3, 4],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q2.6",
+       "source": "Quiz 2, question 6",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 605, 503, 690.5]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 605, 503, 729]
+        },
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 4,
+         "rect": [82, 125, 503, 177]
+        }
+       ]
+      },
+      {
+       "id": "S3.5",
+       "source": "Exercise sheet 3, question 5",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf",
+         "page": 2,
+         "rect": [66, 242.9, 529, 375]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
+         "page": 3,
+         "rect": [66, 466, 529, 676]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t07-03",
+     "name": "Attitudes to risk",
+     "goal": "Read risk aversion off the shape of U, using Jensen's inequality.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 5 - Notes - Complete.pdf",
+       "pages": [5, 6],
+       "box": [72, 125, 546, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q2.4",
+       "source": "Quiz 2, question 4",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 2,
+         "rect": [72, 567.2, 464, 655]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 2,
+         "rect": [72, 567.2, 464, 683]
+        }
+       ]
+      },
+      {
+       "id": "Q3.8",
+       "source": "Quiz 3, question 8",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 6,
+         "rect": [72, 543.5, 502, 622.2]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 6,
+         "rect": [72, 543.5, 502, 729]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t07-04",
+     "name": "Choosing by expected utility",
+     "goal": "Replace money by utility in a decision problem and solve it.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 5 - Notes - Complete.pdf",
+       "pages": [6, 9],
+       "box": [58, 124, 521, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q2.1",
+       "source": "Quiz 2, question 1",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 1,
+         "rect": [72, 254.5, 503, 364.1]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 1,
+         "rect": [72, 254.5, 503, 493]
+        }
+       ]
+      },
+      {
+       "id": "Q2.12",
+       "source": "Quiz 2, question 12",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 8,
+         "rect": [72, 125, 503, 210.7]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 8,
+         "rect": [72, 125, 503, 402]
+        }
+       ]
+      },
+      {
+       "id": "S3.4",
+       "source": "Exercise sheet 3, question 4",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf",
+         "page": 2,
+         "rect": [66, 69.6, 529, 226]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
+         "page": 3,
+         "rect": [66, 71.2, 529, 458]
+        }
+       ]
+      },
+      {
+       "id": "S3.1",
+       "source": "Exercise sheet 3, question 1",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf",
+         "page": 1,
+         "rect": [67, 134.3, 530, 308]
+        },
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf",
+         "page": 1,
+         "rect": [66, 731, 408, 760.0]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
+         "page": 1,
+         "rect": [67, 156, 530, 585]
+        }
+       ]
+      },
+      {
+       "id": "S3.2",
+       "source": "Exercise sheet 3, question 2",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf",
+         "page": 1,
+         "rect": [66, 315.8, 529, 448]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
+         "page": 1,
+         "rect": [66, 611, 529, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
+         "page": 2,
+         "rect": [84, 70, 529, 366]
+        }
+       ]
+      },
+      {
+       "id": "S3.3",
+       "source": "Exercise sheet 3, question 3",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf",
+         "page": 1,
+         "rect": [66, 469.5, 529, 615]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
+         "page": 2,
+         "rect": [66, 385.4, 529, 750]
+        }
+       ]
+      },
+      {
+       "id": "Q2.10",
+       "source": "Quiz 2, question 10",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 6,
+         "rect": [72, 125, 503, 354.1]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 6,
+         "rect": [72, 125, 503, 698]
+        }
+       ]
+      },
+      {
+       "id": "Q3.3",
+       "source": "Quiz 3, question 3",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 2,
+         "rect": [72, 311.6, 503, 568.6]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 2,
+         "rect": [72, 311.6, 503, 698]
+        },
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 3,
+         "rect": [86, 124, 486, 279]
+        }
+       ]
+      },
+      {
+       "id": "X25.2a7",
+       "source": "Summer 2025, question 2(a)(vii), 3 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 3,
+         "rect": [90, 109.0, 535, 318]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 4,
+         "rect": [112, 84.6, 534, 217.1]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 4,
+         "rect": [66, 277.3, 525, 437]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 12,
+         "rect": [90, 109.0, 535, 318]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 14,
+         "rect": [57, 84.6, 534, 597]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 15,
+         "rect": [57, 153.7, 533, 537]
+        }
+       ]
+      },
+      {
+       "id": "X26.2a7",
+       "source": "Summer 2026, question 2(a)(vii)-(ix), 9 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 4,
+         "rect": [90, 109.0, 525, 401]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 5,
+         "rect": [107, 84.4, 525, 240.7]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 5,
+         "rect": [104, 240.7, 525, 286.7]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 5,
+         "rect": [110, 286.7, 524, 350]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 14,
+         "rect": [90, 109.0, 525, 401]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 18,
+         "rect": [57, 84.4, 533, 386.2]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 18,
+         "rect": [57, 386.2, 533, 703.7]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 18,
+         "rect": [110, 703.7, 524, 753]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 19,
+         "rect": [57, 84, 533, 401]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t07-05",
+     "name": "Deal intervals and risk premium",
+     "goal": "Find the prices both sides would accept, and what a risk seeker pays for a bet.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 5 - Notes - Complete.pdf",
+       "pages": [10, 11],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q2.8",
+       "source": "Quiz 2, question 8",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 5,
+         "rect": [72, 125, 503, 284]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 5,
+         "rect": [72, 125, 503, 531]
+        }
+       ]
+      },
+      {
+       "id": "Q2.9",
+       "source": "Quiz 2, question 9",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 5,
+         "rect": [72, 554.3, 502, 601.9]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 5,
+         "rect": [72, 554.3, 502, 646]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "files": [
