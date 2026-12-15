@@ -2477,6 +2477,299 @@
      ]
     }
    ]
+  },
+  {
+   "id": "t09",
+   "name": "Mixed strategies",
+   "subtopics": [
+    {
+     "id": "t09-01",
+     "name": "Mixed strategies and expected payoff",
+     "goal": "Compute the expected reward when one or both players randomise.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 7 - Notes - Complete.pdf",
+       "pages": [1, 1],
+       "box": [72, 122, 503, 756]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t09-02",
+     "name": "Maximin again, and the minimax theorem",
+     "goal": "State the Von Neumann theorem, and find the value of a 2 by 2 game.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 7 - Notes - Complete.pdf",
+       "pages": [2, 4],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q3.4",
+       "source": "Quiz 3, question 4",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 313.1, 502, 446.5]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 313.1, 502, 610]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t09-03",
+     "name": "The graphical method",
+     "goal": "Solve a game where one player has two moves.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 7 - Notes - Complete.pdf",
+       "pages": [4, 8],
+       "box": [72, 124, 549, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S4.4",
+       "source": "Exercise sheet 4, question 4",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 2,
+         "rect": [85, 237.8, 529, 401]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 3,
+         "rect": [84, 369.0, 530, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 4,
+         "rect": [104, 115, 530, 664]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t09-04",
+     "name": "Remove dominated moves, then solve",
+     "goal": "Shrink a bigger zero-sum game until the graph works. This has been on all three past papers.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 7 - Notes - Complete.pdf",
+       "pages": [9, 9],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q3.6",
+       "source": "Quiz 3, question 6",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 4,
+         "rect": [72, 519.6, 502, 641.1]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 4,
+         "rect": [72, 519.6, 502, 730]
+        },
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 5,
+         "rect": [82, 125, 503, 717]
+        }
+       ]
+      },
+      {
+       "id": "X24.1b",
+       "source": "Summer 2024, question 1(b), 14 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 2,
+         "rect": [66, 488.2, 525, 744]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 10,
+         "rect": [57, 349.0, 533, 750]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 11,
+         "rect": [57, 87, 533, 712]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 12,
+         "rect": [57, 87, 533, 743]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 13,
+         "rect": [57, 84, 533, 511]
+        }
+       ]
+      },
+      {
+       "id": "X25.3b6",
+       "source": "Summer 2025, question 3(b)(vi), 10 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 6,
+         "rect": [66, 130.4, 525, 313]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 20,
+         "rect": [57, 228.5, 533, 748]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 21,
+         "rect": [57, 87, 533, 395]
+        }
+       ]
+      },
+      {
+       "id": "X26.3a",
+       "source": "Summer 2026, question 3(a), 10 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 6,
+         "rect": [90, 109.0, 524, 336]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 22,
+         "rect": [57, 109.0, 533, 741]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 23,
+         "rect": [57, 87, 533, 750]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 24,
+         "rect": [57, 87, 533, 364]
+        }
+       ]
+      },
+      {
+       "id": "S4.5",
+       "source": "Exercise sheet 4, question 5",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 2,
+         "rect": [85, 406.7, 530, 550]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 5,
+         "rect": [84, 71.0, 530, 633]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t09-05",
+     "name": "Pick a hand",
+     "goal": "Solve a 2 by 2 game by making the opponent indifferent.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 7 - Notes - Complete.pdf",
+       "pages": [10, 11],
+       "box": [72, 123, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t09-06",
+     "name": "The penalty kick",
+     "goal": "Solve a 3 by 3 game with a system of equations.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 7 - Notes - Complete.pdf",
+       "pages": [12, 13],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S4.6",
+       "source": "Exercise sheet 4, question 6",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 2,
+         "rect": [85, 555.5, 529, 710]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 6,
+         "rect": [84, 71.2, 537, 362]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t09-07",
+     "name": "Proof of the minimax theorem",
+     "goal": "The notes say this proof is not examinable.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Von Neumann theorem with proof.pdf",
+       "pages": [1, 11],
+       "box": [18, 16, 1017, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [],
+     "optional": true
+    }
+   ]
   }
  ],
  "files": [
