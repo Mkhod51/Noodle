@@ -2081,6 +2081,402 @@
      ]
     }
    ]
+  },
+  {
+   "id": "t08",
+   "name": "Games and dominance",
+   "subtopics": [
+    {
+     "id": "t08-01",
+     "name": "What a game is",
+     "goal": "Write a two-player game as a payoff matrix.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 6 - Notes - Complete.pdf",
+       "pages": [1, 2],
+       "box": [72, 122, 503, 756]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t08-02",
+     "name": "The Prisoner's Dilemma and the dating game",
+     "goal": "Set up the two standard games that are not zero-sum.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 6 - Notes - Complete.pdf",
+       "pages": [3, 3],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t08-03",
+     "name": "Competitive and symmetric games, and expected reward",
+     "goal": "Classify a game, and see what is wrong with averaging over the opponent.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 6 - Notes - Complete.pdf",
+       "pages": [4, 5],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t08-04",
+     "name": "Separability",
+     "goal": "Split a payoff into one part per player, and solve the game from it.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 6 - Notes - Complete.pdf",
+       "pages": [5, 7],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S4.1",
+       "source": "Exercise sheet 4, question 1",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 1,
+         "rect": [85, 127.4, 529, 476]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 1,
+         "rect": [84, 155.6, 529, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 2,
+         "rect": [104, 70, 529, 417]
+        }
+       ]
+      },
+      {
+       "id": "Q3.14",
+       "source": "Quiz 3, question 14",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 10,
+         "rect": [72, 281, 311, 366.5]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 10,
+         "rect": [72, 281, 502, 409]
+        }
+       ],
+       "hint": "True or false? Say why."
+      },
+      {
+       "id": "Q3.5",
+       "source": "Quiz 3, question 5",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 633.6, 503, 687]
+        },
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 4,
+         "rect": [242, 123, 332, 178]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 633.6, 503, 687]
+        },
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 4,
+         "rect": [82, 123, 502, 459]
+        }
+       ]
+      },
+      {
+       "id": "Q3.12",
+       "source": "Quiz 3, question 12",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 10,
+         "rect": [72, 125, 238, 150.9]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 10,
+         "rect": [72, 125, 321, 169]
+        }
+       ],
+       "hint": "True or false? Say why."
+      },
+      {
+       "id": "Q3.15",
+       "source": "Quiz 3, last question (printed as a second Q14)",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 10,
+         "rect": [72, 433, 503, 613.9]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 10,
+         "rect": [72, 433, 503, 717]
+        }
+       ]
+      },
+      {
+       "id": "X25.3a",
+       "source": "Summer 2025, question 3(a), 9 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 5,
+         "rect": [90, 109.0, 524, 393]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 16,
+         "rect": [57, 109.0, 533, 746]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 17,
+         "rect": [57, 84, 533, 334]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t08-05",
+     "name": "Rationality and common knowledge",
+     "goal": "Say what each player knows about what the other knows.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 6 - Notes - Complete.pdf",
+       "pages": [8, 8],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t08-06",
+     "name": "Dominant moves",
+     "goal": "Find a dominant move, and the best reply to it.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 6 - Notes - Complete.pdf",
+       "pages": [9, 10],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q3.11",
+       "source": "Quiz 3, question 11",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 9,
+         "rect": [72, 657.3, 502, 688]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 9,
+         "rect": [72, 657.3, 503, 726]
+        }
+       ],
+       "hint": "True or false? Say why."
+      },
+      {
+       "id": "S4.3",
+       "source": "Exercise sheet 4, question 3",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 2,
+         "rect": [85, 69.6, 529, 232]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 3,
+         "rect": [84, 71.2, 529, 353]
+        }
+       ]
+      },
+      {
+       "id": "Q3.1",
+       "source": "Quiz 3, question 1",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 1,
+         "rect": [72, 254.5, 502, 358]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 1,
+         "rect": [72, 254.5, 502, 488]
+        }
+       ],
+       "hint": "The answer options were not printed. Is it zero-sum? Separable? Symmetric? Does it have a discriminating solution?"
+      }
+     ]
+    },
+    {
+     "id": "t08-07",
+     "name": "Iterated strict domination",
+     "goal": "Delete dominated moves one at a time until the game is solved or stuck.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 6 - Notes - Complete.pdf",
+       "pages": [11, 11],
+       "box": [72, 125, 503, 756]
+      },
+      {
+       "file": "ST234/Lecture Notes/Week 6 - Notes - Complete.pdf",
+       "pages": [10, 10],
+       "box": [72, 125, 503, 757]
+      },
+      {
+       "file": "ST234/Lecture Notes/Week 6 - Notes - Complete.pdf",
+       "pages": [12, 12],
+       "box": [72, 125, 503, 756]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S4.2",
+       "source": "Exercise sheet 4, question 2",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 1,
+         "rect": [85, 492.4, 529, 644]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 2,
+         "rect": [84, 428.5, 530, 747]
+        }
+       ]
+      },
+      {
+       "id": "Q3.2",
+       "source": "Quiz 3, question 2",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 1,
+         "rect": [72, 520.4, 503, 637]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 1,
+         "rect": [72, 520.4, 503, 710]
+        },
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 2,
+         "rect": [97, 123, 432, 280]
+        }
+       ]
+      },
+      {
+       "id": "Q3.7",
+       "source": "Quiz 3, question 7",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 6,
+         "rect": [72, 125, 502, 268.2]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 6,
+         "rect": [72, 125, 502, 520]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t08-08",
+     "name": "Zero-sum games and maximin",
+     "goal": "Use one matrix for both players, and find the maximin move.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 6 - Notes - Complete.pdf",
+       "pages": [13, 15],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "Q3.13",
+       "source": "Quiz 3, question 13",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 10,
+         "rect": [72, 179, 383, 204.8]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 3 - Solutions.pdf",
+         "page": 10,
+         "rect": [72, 179, 503, 272]
+        }
+       ],
+       "hint": "True or false? Say why."
+      }
+     ]
+    }
+   ]
   }
  ],
  "files": [
