@@ -2770,6 +2770,276 @@
      "optional": true
     }
    ]
+  },
+  {
+   "id": "t10",
+   "name": "Optimality and equilibrium",
+   "subtopics": [
+    {
+     "id": "t10-01",
+     "name": "Pareto optimality",
+     "goal": "Find the Pareto optimal pairs, from the matrix or from a plot.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 8 - Notes - Complete.pdf",
+       "pages": [1, 1],
+       "box": [72, 122, 503, 756]
+      },
+      {
+       "file": "ST234/Lecture Slides/Week 8 - Part 1 - Optimality and equilibrium - Complete.pdf",
+       "pages": [4, 6],
+       "box": [0, 0, 363, 272]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t10-02",
+     "name": "Nash equilibrium",
+     "goal": "Find every pure equilibrium by marking best replies, and a mixed one by indifference.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 8 - Notes - Complete.pdf",
+       "pages": [2, 3],
+       "box": [72, 125, 503, 757]
+      },
+      {
+       "file": "ST234/Lecture Slides/Week 8 - Part 1 - Optimality and equilibrium - Complete.pdf",
+       "pages": [28, 31],
+       "box": [0, 0, 363, 272]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S4.7",
+       "source": "Exercise sheet 4, question 7",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 3,
+         "rect": [85, 69.6, 529, 248]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 6,
+         "rect": [84, 368.4, 529, 684]
+        }
+       ]
+      },
+      {
+       "id": "S4.8",
+       "source": "Exercise sheet 4, question 8",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 3,
+         "rect": [85, 253.8, 529, 432]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 7,
+         "rect": [84, 71.2, 529, 416]
+        }
+       ]
+      },
+      {
+       "id": "X26.3b",
+       "source": "Summer 2026, question 3(b), 8 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 6,
+         "rect": [90, 343.4, 526, 645]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 24,
+         "rect": [57, 371.8, 533, 753]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 25,
+         "rect": [57, 87, 533, 535]
+        }
+       ]
+      },
+      {
+       "id": "X26.3c",
+       "source": "Summer 2026, question 3(c), 7 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 7,
+         "rect": [66, 84.6, 525, 294]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 26,
+         "rect": [57, 84.6, 533, 744]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t10-03",
+     "name": "Nash solvable games",
+     "goal": "Decide whether the equilibria are interchangeable.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 8 - Notes - Complete.pdf",
+       "pages": [4, 4],
+       "box": [72, 125, 503, 756]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t10-04",
+     "name": "Strictly and completely weakly solvable games",
+     "goal": "Test a game against all three meanings of solvable.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 8 - Notes - Complete.pdf",
+       "pages": [4, 5],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S4.9",
+       "source": "Exercise sheet 4, question 9",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 3,
+         "rect": [85, 438.0, 529, 606]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 7,
+         "rect": [84, 428.1, 530, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 8,
+         "rect": [132, 97, 530, 373]
+        }
+       ]
+      },
+      {
+       "id": "X24.2a",
+       "source": "Summer 2024, question 2(a), 9 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 3,
+         "rect": [90, 108.8, 524, 325]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 14,
+         "rect": [57, 108.8, 533, 690]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 15,
+         "rect": [57, 87, 533, 469]
+        }
+       ]
+      },
+      {
+       "id": "X25.3b1",
+       "source": "Summer 2025, question 3(b)(i)-(v), 11 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 5,
+         "rect": [90, 400.5, 273, 419.9]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 5,
+         "rect": [115, 419.9, 524, 465.7]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 5,
+         "rect": [113, 465.7, 524, 497.1]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 5,
+         "rect": [110, 497.1, 521, 528.3]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 5,
+         "rect": [110, 528.3, 524, 693]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 6,
+         "rect": [112, 84.6, 524, 130.4]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 17,
+         "rect": [57, 361.4, 533, 475.6]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 17,
+         "rect": [57, 475.6, 533, 575.3]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 17,
+         "rect": [57, 575.3, 533, 703.7]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 17,
+         "rect": [110, 703.7, 524, 753]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 18,
+         "rect": [57, 80, 533, 750]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 19,
+         "rect": [57, 87, 533, 137]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 20,
+         "rect": [57, 84.6, 533, 228.5]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "files": [
