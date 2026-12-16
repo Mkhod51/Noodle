@@ -3040,6 +3040,177 @@
      ]
     }
    ]
+  },
+  {
+   "id": "t11",
+   "name": "Cooperative games",
+   "subtopics": [
+    {
+     "id": "t11-01",
+     "name": "Coalitions and the characteristic function",
+     "goal": "Write down v(S) for every coalition.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 8 - Notes - Complete.pdf",
+       "pages": [6, 8],
+       "box": [72, 122, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t11-02",
+     "name": "The four fairness axioms",
+     "goal": "Name and explain symmetry, dummy player, additivity and efficiency.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 8 - Notes - Complete.pdf",
+       "pages": [8, 9],
+       "box": [72, 122, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t11-03",
+     "name": "The Shapley value",
+     "goal": "State the formula, explain it, and use it.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 8 - Notes - Complete.pdf",
+       "pages": [10, 11],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S4.10",
+       "source": "Exercise sheet 4, question 10",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 4,
+         "rect": [79, 69.6, 530, 197]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 8,
+         "rect": [79, 383.7, 529, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 9,
+         "rect": [111, 71, 437, 253]
+        }
+       ]
+      },
+      {
+       "id": "X25.4a",
+       "source": "Summer 2025, question 4(a), 21 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 7,
+         "rect": [90, 109.0, 536, 471]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 22,
+         "rect": [57, 109.0, 536, 734]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 23,
+         "rect": [57, 87, 533, 700]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 24,
+         "rect": [57, 87, 533, 361]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t11-04",
+     "name": "Shapley by joining order, and voting games",
+     "goal": "Average marginal contributions over all joining orders, including for votes.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 8 - Notes - Complete.pdf",
+       "pages": [12, 12],
+       "box": [72, 125, 503, 756]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S4.11",
+       "source": "Exercise sheet 4, question 11",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 4,
+         "rect": [79, 203.1, 529, 362]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 9,
+         "rect": [79, 277.2, 530, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 10,
+         "rect": [110, 70, 529, 266]
+        }
+       ]
+      },
+      {
+       "id": "X24.2b",
+       "source": "Summer 2024, question 2(b), 17 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 3,
+         "rect": [66, 331.8, 533, 675]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 15,
+         "rect": [57, 477.1, 533, 753]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 16,
+         "rect": [57, 98, 533, 750]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 17,
+         "rect": [57, 87, 533, 750]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 18,
+         "rect": [57, 87, 533, 300]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "files": [
