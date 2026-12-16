@@ -3211,6 +3211,219 @@
      ]
     }
    ]
+  },
+  {
+   "id": "t12",
+   "name": "Prospect theory",
+   "subtopics": [
+    {
+     "id": "t12-01",
+     "name": "Normative and descriptive theory",
+     "goal": "Show that common choices contradict expected utility.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 9-10 - Prospect Theory (notes).pdf",
+       "pages": [1, 2],
+       "box": [72, 122, 503, 756]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t12-02",
+     "name": "Reference points and loss aversion",
+     "goal": "Describe the value function, and how it differs from a utility.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 9-10 - Prospect Theory (notes).pdf",
+       "pages": [3, 4],
+       "box": [72, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t12-03",
+     "name": "Probability weighting",
+     "goal": "Describe how people distort probabilities, and use the Tversky and Kahneman function.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 9-10 - Prospect Theory (notes).pdf",
+       "pages": [4, 7],
+       "box": [71, 125, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S5.4",
+       "source": "Exercise sheet 5, question 4",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 5.pdf",
+         "page": 2,
+         "rect": [85, 355.8, 530, 623]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 5 - Solutions.pdf",
+         "page": 5,
+         "rect": [85, 69.6, 530, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 5 - Solutions.pdf",
+         "page": 6,
+         "rect": [139, 69, 529, 305]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t12-04",
+     "name": "The Prelec function",
+     "goal": "Say what α and β do to the curve.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 9-10 - Prospect Theory (notes).pdf",
+       "pages": [8, 12],
+       "box": [72, 121, 524, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S5.5",
+       "source": "Exercise sheet 5, question 5",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 5.pdf",
+         "page": 3,
+         "rect": [85, 69.6, 530, 240]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 5 - Solutions.pdf",
+         "page": 6,
+         "rect": [85, 319.1, 530, 760.0]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t12-05",
+     "name": "The value of a prospect",
+     "goal": "Compute V from v and w, and choose the largest.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 9-10 - Prospect Theory (notes).pdf",
+       "pages": [13, 15],
+       "box": [72, 124, 503, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t12-06",
+     "name": "Certainty effect and common ratio",
+     "goal": "Explain with v and w a pair of choices that expected utility cannot.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 9-10 - Prospect Theory (notes).pdf",
+       "pages": [16, 18],
+       "box": [72, 125, 535, 757]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S5.6",
+       "source": "Exercise sheet 5, question 6",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 5.pdf",
+         "page": 3,
+         "rect": [85, 260.4, 529, 661]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 5 - Solutions.pdf",
+         "page": 7,
+         "rect": [85, 69.6, 530, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 5 - Solutions.pdf",
+         "page": 8,
+         "rect": [105, 88, 530, 475]
+        }
+       ]
+      },
+      {
+       "id": "X24.3b",
+       "source": "Summer 2024, question 3(b), 15 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 4,
+         "rect": [90, 463.0, 524, 753]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 5,
+         "rect": [66, 84, 552, 304]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 21,
+         "rect": [57, 235.9, 533, 750]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 22,
+         "rect": [57, 87, 533, 604]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2024.pdf",
+         "page": 23,
+         "rect": [57, 84, 552, 744]
+        }
+       ]
+      },
+      {
+       "id": "X26.4",
+       "source": "Summer 2026, question 4, 10 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 8,
+         "rect": [66, 84.6, 525, 514]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 27,
+         "rect": [57, 84.6, 533, 709]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2026.pdf",
+         "page": 28,
+         "rect": [57, 84, 533, 509]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "files": [
