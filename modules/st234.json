@@ -3424,6 +3424,204 @@
      ]
     }
    ]
+  },
+  {
+   "id": "t13",
+   "name": "Paradoxes and fallacies",
+   "subtopics": [
+    {
+     "id": "t13-01",
+     "name": "The Allais paradox",
+     "goal": "Show that the usual choices break the independence axiom.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 10 - Paradoxes and Fallacies.pdf",
+       "pages": [2, 11],
+       "box": [0, 0, 363, 272]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t13-02",
+     "name": "The Ellsberg paradox",
+     "goal": "Show that people avoid unknown probabilities.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 10 - Paradoxes and Fallacies.pdf",
+       "pages": [12, 20],
+       "box": [0, 0, 363, 272]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t13-03",
+     "name": "The gambler's and hot hand fallacies",
+     "goal": "Define both, and tell them apart.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 10 - Paradoxes and Fallacies.pdf",
+       "pages": [21, 29],
+       "box": [0, 0, 363, 272]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t13-04",
+     "name": "Random sequences and runs",
+     "goal": "Judge whether a sequence looks random, and compute expected numbers of runs.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 10 - Paradoxes and Fallacies.pdf",
+       "pages": [30, 33],
+       "box": [0, 0, 363, 272]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "S5.1",
+       "source": "Exercise sheet 5, question 1",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 5.pdf",
+         "page": 1,
+         "rect": [85, 154.2, 530, 450]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 5 - Solutions.pdf",
+         "page": 1,
+         "rect": [85, 155.3, 530, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 5 - Solutions.pdf",
+         "page": 2,
+         "rect": [108, 69, 529, 557]
+        }
+       ]
+      },
+      {
+       "id": "S5.2",
+       "source": "Exercise sheet 5, question 2",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 5.pdf",
+         "page": 1,
+         "rect": [85, 473.3, 530, 628]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 5 - Solutions.pdf",
+         "page": 2,
+         "rect": [85, 611.7, 530, 760.0]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 5 - Solutions.pdf",
+         "page": 3,
+         "rect": [109, 69, 530, 483]
+        }
+       ]
+      },
+      {
+       "id": "S5.3",
+       "source": "Exercise sheet 5, question 3",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 5.pdf",
+         "page": 2,
+         "rect": [85, 69.6, 529, 336]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 5 - Solutions.pdf",
+         "page": 3,
+         "rect": [85, 523.6, 529, 749]
+        },
+        {
+         "file": "ST234/Solutions/Sheet 5 - Solutions.pdf",
+         "page": 4,
+         "rect": [108, 69, 530, 639]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t13-05",
+     "name": "Anchoring",
+     "goal": "Describe how an irrelevant number changes an estimate.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 10 - Paradoxes and Fallacies.pdf",
+       "pages": [34, 51],
+       "box": [0, 0, 363, 272]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t13-06",
+     "name": "The framing effect",
+     "goal": "Describe how wording changes attitudes to risk.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 10 - Paradoxes and Fallacies.pdf",
+       "pages": [52, 61],
+       "box": [0, 0, 363, 272]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t13-07",
+     "name": "The conjunction fallacy",
+     "goal": "Say which rule of probability it breaks, and why people make it.",
+     "notes": [
+      {
+       "file": "ST234/Lecture Notes/Week 10 - Paradoxes and Fallacies.pdf",
+       "pages": [62, 88],
+       "box": [0, 0, 363, 272]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X25.4b",
+       "source": "Summer 2025, question 4(b), 4 marks",
+       "question": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 7,
+         "rect": [66, 478.6, 525, 663]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 24,
+         "rect": [57, 371.6, 533, 750]
+        },
+        {
+         "file": "ST234/Past Papers/ST234 Exam 2025.pdf",
+         "page": 25,
+         "rect": [57, 84, 533, 198]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "files": [
