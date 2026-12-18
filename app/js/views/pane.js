@@ -34,8 +34,8 @@ export function createPane({ mod, sub, progress, settings, active, file, onFocus
     viewer?.destroy();
     viewer = createViewer(scroller);
     const doc = tab.kind === 'questions' ? questionsDoc(viewer, mod, sub, progress)
-      : tab.kind === 'file' ? await fileDoc(viewer, tab.file)
-        : pagesDoc(viewer, sub[tab.kind], openFile);
+      : tab.kind === 'file' ? await fileDoc(viewer, mod, tab.file, scroller)
+        : pagesDoc(viewer, mod, sub[tab.kind], openFile);
     if (mine !== turn) return;
     scroller.replaceChildren(doc);
     zoom();

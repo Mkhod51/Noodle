@@ -1,14 +1,19 @@
-import { h } from '../dom.js';
+import { h, icon } from '../dom.js';
 import { tick } from '../widgets.js';
+import { bookOf, linksFor } from '../book.js';
+import { questionText } from '../questions.js';
+import { toHtml } from '../markdown.js';
 
 const block = (children) => h('div', { class: 'doc' }, children);
 
 // The pages of a subtopic, with a way into the full file at that point.
-export function pagesDoc(viewer, ranges, openFile) {
-  return block(ranges.map((r) => [
+export function pagesDoc(viewer, mod, ranges, openFile) {
+  const book = bookOf(mod, ranges[0].file);
+  const jump = (name, range) => range && h('button', { type: 'button', class: 'btn', onclick: () => openFile(book.file, range[0]) }, name);
+  return block([book && h('p', { class: 'book-jump' }, jump('Contents', book.contents), jump('Index', book.index)), ranges.map((r) => [
     viewer.pages(r.file, r.pages[0], r.pages[1], r.box),
     h('p', { class: 'doc-more' }, h('button', { type: 'button', class: 'btn', onclick: () => openFile(r.file, r.pages[0]) }, 'Open the whole file here')),
-  ]));
+  ])]);
 }
 
 export function questionsDoc(viewer, mod, sub, progress) {
@@ -24,30 +29,89 @@ export function questionsDoc(viewer, mod, sub, progress) {
   };
   drawLeft();
   return block([left, sub.questions.map((q) => {
-    const answer = h('div', { class: 'answer', hidden: true });
-    const show = q.answer && h('button', { type: 'button', class: 'btn', 'aria-expanded': 'false' }, 'Show answer');
-    show?.addEventListener('click', () => {
-      const open = answer.hidden;
-      if (open && !answer.childElementCount) answer.append(h('p', { class: 'soft' }, 'Official answer'), ...viewer.crops(q.answer));
-      answer.hidden = !open;
-      show.textContent = open ? 'Hide answer' : 'Show answer';
-      show.setAttribute('aria-expanded', String(open));
-    });
     const card = h('section', { class: 'question', 'data-done': String(progress.isAnswered(mod, q)) },
       h('header', {}, tick(`Done: ${q.source}`, progress.isAnswered(mod, q), () => {
         const now = progress.toggleAnswered(mod, q);
         card.dataset.done = String(now);
         drawLeft();
         return now;
-      }), h('strong', {}, q.source), show),
-      viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), answer);
+      }), h('strong', {}, q.source), copyButton(mod, q)),
+      viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), answerFold(viewer, mod, q));
     return card;
   })]);
 }
 
-export async function fileDoc(viewer, file) {
+// Copies the question as text, with its maths as LaTeX, ready to paste into a chat.
+function copyButton(mod, q) {
+  const label = h('span', {}, 'Copy');
+  const button = h('button', { type: 'button', class: 'btn copy', 'aria-label': `Copy ${q.source}` }, icon('copy', 14), label);
+  let timer = null;
+  button.addEventListener('click', async () => {
+    const { question } = await questionText(mod, q);
+    const ok = question && await navigator.clipboard.writeText(`${mod.code}, ${q.source}\n\n${question}${q.hint ? `\n\n${q.hint}` : ''}\n`).then(() => true, () => false);
+    button.dataset.state = ok ? 'copied' : 'failed';
+    button.firstChild.replaceWith(icon(ok ? 'check' : 'close', 14));
+    label.textContent = ok ? 'Copied' : 'No text yet';
+    clearTimeout(timer);
+    timer = setTimeout(() => { delete button.dataset.state; button.firstChild.replaceWith(icon('copy', 14)); label.textContent = 'Copy'; }, 1600);
+  });
+  return button;
+}
+
+// The answer drops down under its question. Official answers come first, ours are labelled.
+function answerFold(viewer, mod, q) {
+  const inner = h('div', { class: 'answer' });
+  const body = h('div', { class: 'fold-body', inert: true }, h('div', {}, inner));
+  const button = h('button', { type: 'button', class: 'fold', 'aria-expanded': 'false' }, icon('right', 14), 'Answer', h('span', { class: 'soft' }, q.answer ? 'Official' : 'Written by Claude'));
+  let filled = false;
+  button.addEventListener('click', async () => {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    if (open && !filled) {
+      filled = true;
+      if (q.answer) inner.append(...viewer.crops(q.answer));
+      const { answer } = await questionText(mod, q);
+      if (answer) {
+        const text = h('div', { class: 'written' });
+        text.innerHTML = toHtml(answer);
+        inner.append(...(q.answer ? [h('p', { class: 'soft from' }, 'Extra explanation, written by Claude')] : []), text);
+      } else if (!q.answer) {
+        filled = false;
+        inner.replaceChildren(h('p', { class: 'soft' }, 'No answer yet. Settings has a button that checks for new files.'));
+      }
+    }
+    button.setAttribute('aria-expanded', String(open));
+    body.inert = !open;
+    body.dataset.open = String(open);
+  });
+  return [button, body];
+}
+
+// A whole file. Books also get a bar for jumping around, and links on their contents and index pages.
+export async function fileDoc(viewer, mod, file, scroller) {
+  const book = bookOf(mod, file);
   try {
-    return block(await viewer.whole(file));
+    if (!book) return block(await viewer.whole(file));
+    let sheets = [];
+    const been = [];
+    const back = h('button', { type: 'button', class: 'btn', hidden: true, onclick: () => { scroller.scrollTop = been.pop() * scroller.scrollHeight; back.hidden = !been.length; } }, icon('left', 14), 'Back');
+    const go = (page) => {
+      const sheet = sheets[page - 1];
+      if (!sheet) return;
+      been.push(scroller.scrollTop / scroller.scrollHeight);
+      back.hidden = false;
+      sheet.scrollIntoView();
+    };
+    const box = h('input', { type: 'text', inputmode: 'numeric', size: '4', 'aria-label': 'Go to page', placeholder: 'Page' });
+    const form = h('form', { onsubmit: (e) => {
+      e.preventDefault();
+      const page = Number.parseInt(box.value, 10);
+      if (page > 0) go(page + book.offset);
+      box.value = '';
+      box.blur();
+    } }, box);
+    const jump = (name, range) => range && h('button', { type: 'button', class: 'btn', onclick: () => go(range[0]) }, name);
+    sheets = await viewer.whole(file, linksFor(book, go));
+    return h('div', { class: 'doc book' }, h('div', { class: 'book-bar' }, jump('Contents', book.contents), jump('Index', book.index), form, back), sheets);
   } catch {
     return h('div', { class: 'doc empty' }, h('h2', {}, 'This file could not be opened'), h('p', { class: 'soft' }, 'It may be missing from your course files. Settings has a button that checks for new files.'));
   }
