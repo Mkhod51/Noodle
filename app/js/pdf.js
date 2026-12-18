@@ -22,8 +22,9 @@ const sharpness = () => Math.min(3, Math.max(2, window.devicePixelRatio || 1));
 
 // One page, or one rectangle [left, top, right, bottom] of it in PDF points.
 class Sheet {
-  constructor(file, page, rect, kind = 'page') {
+  constructor(file, page, rect, kind = 'page', links = null) {
     Object.assign(this, { file, number: page, rect, kind, drawn: 0, task: null, near: false });
+    this.links = links;
     this.el = document.createElement('div');
     this.el.className = `sheet ${kind}`;
     this.shape(rect ? rect[2] - rect[0] : 612, rect ? rect[3] - rect[1] : 792);
@@ -89,6 +90,32 @@ class Sheet {
     layer.style.translate = `${-x * scale}px ${-y * scale}px`;
     this.el.append(layer);
     await new pdfjs.TextLayer({ textContentSource: this.page.streamTextContent(), container: layer, viewport: this.page.getViewport({ scale }) }).render();
+    if (this.links && layer.isConnected) this.link(layer);
+  }
+
+  // Page numbers on contents and index pages become buttons that jump there.
+  link(layer) {
+    this.el.querySelectorAll('.page-link').forEach((x) => x.remove());
+    const home = this.el.getBoundingClientRect();
+    const range = document.createRange();
+    const spans = [...layer.querySelectorAll('span')].filter((s) => s.firstChild?.nodeType === 3).map((s) => {
+      const box = s.getBoundingClientRect();
+      return { text: s.textContent, node: s.firstChild, left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+    });
+    for (const hit of this.links.find(spans)) {
+      range.setStart(hit.node, hit.start);
+      range.setEnd(hit.node, hit.end);
+      const box = range.getBoundingClientRect();
+      const left = hit.left ?? box.left;
+      const a = document.createElement('button');
+      a.type = 'button';
+      a.className = `page-link${hit.left === undefined ? '' : ' row'}`;
+      a.setAttribute('aria-label', `Go to page ${hit.page}`);
+      a.title = `Go to page ${hit.page}`;
+      a.style.cssText = `left:${left - home.left}px;top:${box.top - home.top}px;width:${box.right - left}px;height:${box.height}px`;
+      a.addEventListener('click', () => this.links.go(hit.page));
+      this.el.append(a);
+    }
   }
 
   clear() {
@@ -131,11 +158,12 @@ export function createViewer(scroller) {
     redraw: () => { for (const s of sheets.values()) if (s.near) s.draw(); },
     // Give every page of a whole file the shape of its first page before anything is drawn,
     // so jumping to page 300 lands on page 300.
-    async whole(file) {
+    // linksFor(page) says which pages carry links to other pages.
+    async whole(file, linksFor = () => null) {
       const doc = await open(file);
       const v = (await doc.getPage(1)).getViewport({ scale: 1 });
       return Array.from({ length: doc.numPages }, (_, i) => {
-        const sheet = new Sheet(file, i + 1);
+        const sheet = new Sheet(file, i + 1, undefined, 'page', linksFor(i + 1, doc.numPages));
         sheet.shape(v.width, v.height);
         return add(sheet);
       });
