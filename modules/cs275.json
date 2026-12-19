@@ -3822,6 +3822,17 @@
      ],
      "questions": [
       {
+       "id": "B12.1",
+       "source": "Textbook exercise 12.1, p. 225",
+       "question": [
+        {
+         "file": "CS275/Textbook.pdf",
+         "page": 247,
+         "rect": [70, 201, 416, 247]
+        }
+       ]
+      },
+      {
        "id": "B12.2",
        "source": "Textbook exercise 12.2, p. 225",
        "question": [
@@ -3895,19 +3906,7 @@
        "box": [39, 31, 443, 692]
       }
      ],
-     "questions": [
-      {
-       "id": "B12.1",
-       "source": "Textbook exercise 12.1, p. 225",
-       "question": [
-        {
-         "file": "CS275/Textbook.pdf",
-         "page": 247,
-         "rect": [70, 201, 416, 247]
-        }
-       ]
-      }
-     ]
+     "questions": []
     },
     {
      "id": "t13-04",
@@ -5319,7 +5318,10 @@
    "files": [
     {
      "name": "Introduction to Probability for Computing",
-     "file": "CS275/Textbook.pdf"
+     "file": "CS275/Textbook.pdf",
+     "contents": [6, 13],
+     "index": [566, 572],
+     "offset": 22
     }
    ]
   },
