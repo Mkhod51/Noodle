@@ -1551,6 +1551,24 @@
      "textbook": [],
      "questions": [
       {
+       "id": "S3.5",
+       "source": "Exercise sheet 3, question 5",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf",
+         "page": 2,
+         "rect": [66, 242.9, 529, 375]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
+         "page": 3,
+         "rect": [66, 466, 529, 676]
+        }
+       ]
+      },
+      {
        "id": "Q2.2",
        "source": "Quiz 2, question 2",
        "question": [
@@ -1669,49 +1687,7 @@
       }
      ],
      "textbook": [],
-     "questions": [
-      {
-       "id": "Q2.6",
-       "source": "Quiz 2, question 6",
-       "question": [
-        {
-         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
-         "page": 3,
-         "rect": [72, 605, 503, 690.5]
-        }
-       ],
-       "answer": [
-        {
-         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
-         "page": 3,
-         "rect": [72, 605, 503, 729]
-        },
-        {
-         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
-         "page": 4,
-         "rect": [82, 125, 503, 177]
-        }
-       ]
-      },
-      {
-       "id": "S3.5",
-       "source": "Exercise sheet 3, question 5",
-       "question": [
-        {
-         "file": "ST234/Exercise Sheets/Questions Sheet 3.pdf",
-         "page": 2,
-         "rect": [66, 242.9, 529, 375]
-        }
-       ],
-       "answer": [
-        {
-         "file": "ST234/Solutions/Sheet 3 - Solutions.pdf",
-         "page": 3,
-         "rect": [66, 466, 529, 676]
-        }
-       ]
-      }
-     ]
+     "questions": []
     },
     {
      "id": "t07-03",
@@ -1777,6 +1753,29 @@
      ],
      "textbook": [],
      "questions": [
+      {
+       "id": "Q2.6",
+       "source": "Quiz 2, question 6",
+       "question": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 605, 503, 690.5]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 3,
+         "rect": [72, 605, 503, 729]
+        },
+        {
+         "file": "ST234/Solutions/Quiz 2 - Solutions.pdf",
+         "page": 4,
+         "rect": [82, 125, 503, 177]
+        }
+       ]
+      },
       {
        "id": "Q2.1",
        "source": "Quiz 2, question 1",
@@ -2510,6 +2509,24 @@
      "textbook": [],
      "questions": [
       {
+       "id": "S4.6",
+       "source": "Exercise sheet 4, question 6",
+       "question": [
+        {
+         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
+         "page": 2,
+         "rect": [85, 555.5, 529, 710]
+        }
+       ],
+       "answer": [
+        {
+         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
+         "page": 6,
+         "rect": [84, 71.2, 537, 362]
+        }
+       ]
+      },
+      {
        "id": "Q3.4",
        "source": "Quiz 3, question 4",
        "question": [
@@ -2733,26 +2750,7 @@
       }
      ],
      "textbook": [],
-     "questions": [
-      {
-       "id": "S4.6",
-       "source": "Exercise sheet 4, question 6",
-       "question": [
-        {
-         "file": "ST234/Exercise Sheets/Questions Sheet 4.pdf",
-         "page": 2,
-         "rect": [85, 555.5, 529, 710]
-        }
-       ],
-       "answer": [
-        {
-         "file": "ST234/Solutions/Sheet 4 - Solutions.pdf",
-         "page": 6,
-         "rect": [84, 71.2, 537, 362]
-        }
-       ]
-      }
-     ]
+     "questions": []
     },
     {
      "id": "t09-07",
