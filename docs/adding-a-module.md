@@ -1,11 +1,74 @@
 # Adding a module
 
-1. Put the module's PDFs in the private Noodle-assets repo, in a folder named after it, such as `CS258/`.
-2. Create `modules/cs258.json`, laid out as below.
-3. Add `"cs258"` to `modules/index.json`. The main menu follows that order.
-4. Run `npm run check`. It lists any missing file, wrong page or repeated id.
+A module is a folder of PDFs in the private Noodle-assets repo, plus one JSON file here. The app needs no code changes.
 
-Never put PDFs in this repo, because it is public.
+**The quick way:** open Claude Code in this folder and type `/add-module CS258 ~/Degree/Year2/CS258`. It follows the steps below.
+
+## 1. Copy in the PDFs
+
+Copy the module's PDFs into Noodle-assets, in a folder named after the module. Leave out submissions, marks and anything personal.
+
+```bash
+cd "$HOME/Library/Application Support/Noodle/assets"
+mkdir CS258
+```
+
+```
+CS258/Textbook.pdf
+CS258/Lecture Notes/Week 1.pdf
+CS258/Problem Sets/ps1.pdf
+CS258/Past Papers/Summer 2026.pdf
+CS258/questions/          made in step 5
+```
+
+## 2. Start the module file
+
+```bash
+npm run new-module -- CS258 "Database Systems"
+```
+
+This makes `modules/cs258.json`, adds the module to the main menu and lists its PDFs, one group per folder. Tidy the names, because the student sees them. Put the groups in this order: Textbook, Past papers, Problem sets, Lecture notes, then anything else.
+
+## 3. Write the topics
+
+Read all the notes first, then split the module the way its lectures do. A subtopic is one sitting: roughly 2 to 8 pages of notes with one clear goal. CS275 has 18 topics with about 6 subtopics each.
+
+- `goal` is one sentence saying what the student can do afterwards.
+- `notes` and `textbook` are page ranges, counted from the PDF's first page as 1. A textbook's printed numbers are usually different.
+- Mark extra material `"optional": true`. It is left out of the progress percentage.
+
+## 4. Cut out the questions
+
+Go through every problem set, quiz, exercise sheet and past paper, and file each question under the subtopic it tests most. Textbook exercises count too. If a subtopic has none, leave `"questions": []` and the app says so. Never invent questions.
+
+```bash
+npm run page -- "CS258/Problem Sets/ps1.pdf" 2
+npm run page -- "CS258/Problem Sets/ps1.pdf" 2 60,120,540,260
+```
+
+The first saves a picture of the page with a ruler and prints each line of text with its position. The second shows exactly what a `rect` will cut out. **Look at every crop**: the whole question must be in it, with its figure, and nothing from its neighbours. A question that runs over a page has two entries in `question`.
+
+If there is an official solution, add its crop as `answer`.
+
+## 5. Write the text and answers
+
+Each question needs `CS258/questions/<question id>.md` in Noodle-assets, for the Copy button and the Answer drop-down. See [Writing answers](writing-answers.md).
+
+## 6. Check it
+
+```bash
+npm run check
+npm test
+npm start
+```
+
+`npm run check` finds missing files, wrong pages, repeated ids, questions without text or an answer, and maths that won't display. Then open the module and click through a few subtopics.
+
+## 7. Save it
+
+Commit and push both repos, a topic at a time. Noodle-assets must still be private, and nothing from the course may go in this one.
+
+## The module file
 
 ```json
 {
@@ -22,14 +85,14 @@ Never put PDFs in this repo, because it is public.
           "id": "t01-01",
           "name": "Keys",
           "goal": "Tell candidate, primary and foreign keys apart.",
-          "notes": [{ "file": "CS258/notes/01.pdf", "pages": [3, 6] }],
+          "notes": [{ "file": "CS258/Lecture Notes/Week 1.pdf", "pages": [3, 6] }],
           "textbook": [],
           "questions": [
             {
-              "id": "ps1-2",
+              "id": "P1.2",
               "source": "Problem set 1, question 2",
-              "question": [{ "file": "CS258/ps1.pdf", "page": 1, "rect": [60, 120, 540, 260] }],
-              "answer": [{ "file": "CS258/ps1-solutions.pdf", "page": 1, "rect": [60, 120, 540, 400] }]
+              "question": [{ "file": "CS258/Problem Sets/ps1.pdf", "page": 1, "rect": [60, 120, 540, 260] }],
+              "answer": [{ "file": "CS258/Problem Sets/ps1-solutions.pdf", "page": 1, "rect": [60, 120, 540, 400] }]
             }
           ]
         }
@@ -37,16 +100,13 @@ Never put PDFs in this repo, because it is public.
     }
   ],
   "files": [
-    { "name": "Problem sets", "files": [{ "name": "Problem set 1", "file": "CS258/ps1.pdf" }] }
+    { "name": "Textbook", "files": [{ "name": "Database System Concepts", "file": "CS258/Textbook.pdf", "contents": [6, 13], "index": [566, 572], "offset": 22 }] }
   ]
 }
 ```
 
-- `file` is a path inside Noodle-assets.
-- `pages` is the first and last page, counting the PDF's first page as 1. A textbook's printed page numbers are usually different.
-- `box` is optional on notes and textbook pages. It trims the white margins, in the same units as `rect`.
-- `rect` is the part of the page to show: left, top, right, bottom, in points from the top left corner. A4 is 595 by 842. A question that runs over two pages has two entries.
-- `answer` is optional. Without it there is no Show answer button.
-- `questions: []` shows the "no questions" message.
-- `optional: true` on a subtopic leaves it out of the progress percentage.
-- Don't change an `id` once you have ticked things, because progress is saved against it.
+- `rect` and `box` are left, top, right, bottom, in points from the page's top left corner. A4 is 595 by 842.
+- `box` is optional on notes and textbook ranges, and trims the white margins.
+- `answer` is only for official answers.
+- `contents`, `index` and `offset` are optional on any file and make its page numbers clickable. The first two are PDF page ranges. `offset` is the PDF page minus the printed page.
+- Question ids only use letters, digits, dots and dashes, because they are also file names. Never change an `id` later: ticks are saved against it.
