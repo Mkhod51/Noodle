@@ -21,7 +21,7 @@ const [folder] = await packager({
   icon: path.join(root, 'build', 'icon.icns'),
   asar: true,
   // Course files never go in the app, so the download can be public.
-  ignore: [/^\/(assets|dist|build|docs|scripts|test|\.git|\.github)($|\/)/, /^\/(README\.md|\.gitignore)$/],
+  ignore: [/^\/(assets|dist|build|docs|scripts|test|\.git|\.github|\.claude)($|\/)/, /^\/([A-Z]+\.md|\.gitignore)$/],
 });
 
 const app = path.join(folder, 'Noodle.app');
