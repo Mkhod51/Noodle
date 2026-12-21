@@ -4,11 +4,13 @@ import { LEVELS } from './progress.js';
 export const bar = (percent) => h('span', { class: 'bar', 'aria-hidden': 'true' }, h('span', { style: { '--to': `${percent}%` } }));
 
 export function tick(label, on, toggle) {
-  const el = h('button', { type: 'button', class: 'tick', role: 'checkbox', 'aria-label': label, 'aria-checked': String(on) }, h('span', {}, icon('check', 15)));
+  const el = h('button', { type: 'button', class: 'tick', role: 'checkbox', 'aria-label': label }, h('span', {}, icon('check', 15)));
+  el.show = (now) => el.setAttribute('aria-checked', String(now));
+  el.show(on);
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     const now = toggle();
-    el.setAttribute('aria-checked', String(now));
+    el.show(now);
     el.classList.toggle('pop', now);
   });
   return el;

@@ -16,7 +16,7 @@ export function pagesDoc(viewer, mod, ranges, openFile) {
   ])]);
 }
 
-export function questionsDoc(viewer, mod, sub, progress) {
+export function questionsDoc(viewer, mod, sub, progress, onAnswered) {
   if (!sub.questions.length) {
     return h('div', { class: 'doc empty' }, h('h2', {}, 'No questions for this one'),
       h('p', {}, `Nothing in your files covers ${sub.name}.`),
@@ -27,18 +27,22 @@ export function questionsDoc(viewer, mod, sub, progress) {
     const n = sub.questions.filter((q) => !progress.isAnswered(mod, q)).length;
     left.textContent = n ? `${n} of ${sub.questions.length} left to do` : `All ${sub.questions.length} done`;
   };
-  drawLeft();
-  return block([left, sub.questions.map((q) => {
-    const card = h('section', { class: 'question', 'data-done': String(progress.isAnswered(mod, q)) },
-      h('header', {}, tick(`Done: ${q.source}`, progress.isAnswered(mod, q), () => {
-        const now = progress.toggleAnswered(mod, q);
-        card.dataset.done = String(now);
-        drawLeft();
-        return now;
-      }), h('strong', {}, q.source), copyButton(mod, q)),
+  const drawn = [];
+  const doc = block([left, sub.questions.map((q) => {
+    const box = tick(`Done: ${q.source}`, false, () => {
+      const now = progress.toggleAnswered(mod, q);
+      onAnswered();
+      return now;
+    });
+    const card = h('section', { class: 'question' },
+      h('header', {}, box, h('strong', {}, q.source), copyButton(mod, q)),
       viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), answerFold(viewer, mod, q));
+    drawn.push(() => { const now = progress.isAnswered(mod, q); box.show(now); card.dataset.done = String(now); });
     return card;
   })]);
+  doc.sync = () => { drawLeft(); drawn.forEach((show) => show()); };
+  doc.sync();
+  return doc;
 }
 
 // Copies the question as text, with its maths as LaTeX, ready to paste into a chat.

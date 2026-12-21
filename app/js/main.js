@@ -27,6 +27,8 @@ async function install() {
 
 function go(place, { replace = false } = {}) {
   if (replace) history.pop();
+  // The main menu is the start, so there is nothing to go back to from it.
+  if (place.view === 'menu') history.length = 0;
   history.push(place);
   draw();
 }

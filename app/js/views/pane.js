@@ -3,8 +3,21 @@ import { createTabs, subtopicTabs, fileName } from '../tabs.js';
 import { createViewer } from '../pdf.js';
 import { pagesDoc, questionsDoc, fileDoc } from './documents.js';
 
+let openPicker = null;
+
+// Closes the list of files, if it is open, and says which side it was on.
+function closePicker() {
+  if (!openPicker) return null;
+  const { picker, away } = openPicker;
+  openPicker = null;
+  removeEventListener('pointerdown', away, true);
+  removeEventListener('keydown', away, true);
+  picker.remove();
+  return picker.dataset.side;
+}
+
 // One side of the study view: a row of tabs and the document under it.
-export function createPane({ mod, sub, progress, settings, active, file, onFocus }) {
+export function createPane({ mod, sub, progress, settings, active, file, onFocus, onAnswered }) {
   const tabs = createTabs(sub ? subtopicTabs(sub) : [], active);
   if (file) tabs.openFile(file, fileName(mod, file));
   const strip = h('div', { class: 'tabs', role: 'tablist' });
@@ -33,7 +46,7 @@ export function createPane({ mod, sub, progress, settings, active, file, onFocus
     drawTabs(fresh);
     viewer?.destroy();
     viewer = createViewer(scroller);
-    const doc = tab.kind === 'questions' ? questionsDoc(viewer, mod, sub, progress)
+    const doc = tab.kind === 'questions' ? questionsDoc(viewer, mod, sub, progress, onAnswered)
       : tab.kind === 'file' ? await fileDoc(viewer, mod, tab.file, scroller)
         : pagesDoc(viewer, mod, sub[tab.kind], openFile);
     if (mine !== turn) return;
@@ -53,11 +66,10 @@ export function createPane({ mod, sub, progress, settings, active, file, onFocus
 
   // The list of every file in the module, under the plus button.
   function pick(button) {
-    const old = document.querySelector('.picker');
-    old?.remove();
-    if (old && old.dataset.side === el.dataset.side) return;
+    const old = closePicker();
+    if (old === el.dataset.side) return;
     const picker = h('div', { class: 'picker', 'data-side': el.dataset.side }, mod.files.map((folder) => h('div', {}, h('p', { class: 'soft' }, folder.name),
-      folder.files.map((f) => h('button', { type: 'button', onclick: () => { picker.remove(); openFile(f.file); } }, f.name)))));
+      folder.files.map((f) => h('button', { type: 'button', onclick: () => { closePicker(); openFile(f.file); } }, f.name)))));
     const box = button.getBoundingClientRect();
     picker.style.top = `${box.bottom + 6}px`;
     picker.style.right = `${Math.max(12, window.innerWidth - box.right)}px`;
@@ -65,13 +77,13 @@ export function createPane({ mod, sub, progress, settings, active, file, onFocus
     picker.querySelector('button')?.focus();
     const away = (e) => {
       if (e.type === 'keydown' ? e.key !== 'Escape' : picker.contains(e.target) || button.contains(e.target)) return;
-      e.stopPropagation();
-      picker.remove();
-      removeEventListener('pointerdown', away, true);
-      removeEventListener('keydown', away, true);
+      // Escape only closes the list. A click closes it and still does what it was meant to.
+      if (e.type === 'keydown') e.stopPropagation();
+      closePicker();
     };
     addEventListener('pointerdown', away, true);
     addEventListener('keydown', away, true);
+    openPicker = { picker, away };
   }
 
   function zoom() {
@@ -82,7 +94,9 @@ export function createPane({ mod, sub, progress, settings, active, file, onFocus
     el, draw, openFile,
     closeTab: () => close(tabs.active().id),
     zoom() { zoom(); viewer?.redraw(); },
-    destroy() { turn += 1; viewer?.destroy(); document.querySelector('.picker')?.remove(); },
+    // Questions can be open on both sides, so a tick on one shows on the other.
+    sync: () => scroller.firstElementChild?.sync?.(),
+    destroy() { turn += 1; viewer?.destroy(); closePicker(); },
   };
   return pane;
 }

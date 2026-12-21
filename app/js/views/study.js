@@ -16,7 +16,7 @@ export function studyView({ mod, sub, file, progress, settings, go, back, assets
   };
   let focused = null;
   const panes = [];
-  const common = { mod, sub, progress, settings, onFocus: (p) => { focused = p; } };
+  const common = { mod, sub, progress, settings, onFocus: (p) => { focused = p; }, onAnswered: () => panes.forEach((p) => p.sync()) };
 
   const done = sub && h('button', { type: 'button', class: 'btn primary done' });
   const drawDone = () => { if (done) done.textContent = progress.isDone(mod, sub) ? 'Done, undo' : 'Mark done'; };
