@@ -1,0 +1,49 @@
+# Noodle: context for agents
+
+A Mac study app for one student. Each subtopic opens its notes, textbook pages and questions side by side. Plain JavaScript in Electron, no framework, no build step.
+
+## Two repos
+
+| Repo | Holds | Visibility |
+| --- | --- | --- |
+| `Noodle` (this one) | The app, and `modules/*.json`, which only point at files and pages | **Public** |
+| `Noodle-assets` | PDFs, and the text and answer of every question | **Private** |
+
+**Never put course material in this repo**: no PDFs, screenshots, question text or answers, including in tests, docs and commit messages. `assets/` is ignored by git.
+
+On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. The app and the scripts both read it from there. `NOODLE_ASSETS=/some/folder` points them somewhere else.
+
+## What the student wants
+
+- Dark, muted, quiet screens, with small satisfying animations. Nothing childish or crowded.
+- Everything opens inside the app, never in Preview.
+- Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
+- No chat or AI features in the app. The Copy button exists so questions can be pasted elsewhere.
+- Answers we wrote are labelled as ours. Official ones come first.
+
+## Common jobs
+
+- **Add a module**: follow [docs/adding-a-module.md](docs/adding-a-module.md), or run the `add-module` skill. No app code changes.
+- **Write or fix answers**: follow [docs/writing-answers.md](docs/writing-answers.md).
+- **Change the app**: see the map below, then run `npm test` and `npm run check`.
+- **Release**: `npm run dist` on a Mac makes `dist/Noodle-mac.zip`. Ask the student before publishing a release.
+
+## Map
+
+```
+app/main.cjs, app/main/   window, saving, course files, menu bar
+app/js/main.js            moves between screens
+app/js/views/             one file per screen; documents.js draws notes, questions and whole files
+app/js/pdf.js             draws PDF pages and crops
+app/js/book.js            finds the page numbers to link on contents and index pages
+app/js/questions.js       loads a question's text and answer; markdown.js displays them
+app/js/progress.js        ticks, confidence, exam dates
+modules/                  index.json is the order on the main menu, then one file per module
+scripts/                  new-module, page, check-modules, build-mac, install
+```
+
+## Rules
+
+- Never change an existing `id` in `modules/`. Progress is saved against them.
+- Never overwrite, rename or delete the student's own files. `progress.json` is theirs.
+- Pure logic goes in its own file with a test. Commit in small steps.
