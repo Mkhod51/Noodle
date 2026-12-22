@@ -1,5 +1,6 @@
 import { loadModules } from './modules.js';
 import { createProgress } from './progress.js';
+import { createActivity } from './activity.js';
 import { createPlaces } from './places.js';
 import { createSettings } from './settings.js';
 import { toast } from './dom.js';
@@ -11,7 +12,8 @@ import { settingsView } from './views/settings.js';
 const root = document.getElementById('app');
 const saved = await window.noodle.load();
 const settings = createSettings(saved.settings, window.noodle.save);
-const progress = createProgress(saved, window.noodle.save);
+const activity = createActivity(saved.activity, window.noodle.save);
+const progress = createProgress(saved, window.noodle.save, activity.record);
 const places = createPlaces(saved.places, window.noodle.save);
 const modules = await loadModules();
 let assets = await window.noodle.assetsStatus();

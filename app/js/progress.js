@@ -2,7 +2,8 @@
 // so it can be tested on its own. `data` is the saved file, `save` writes one key of it.
 export const LEVELS = ['Lost', 'Shaky', 'Okay', 'Solid'];
 
-export function createProgress(data, save) {
+// `log` hears about every tick and untick, for the activity grid.
+export function createProgress(data, save, log = () => {}) {
   const done = data.done || {};
   const answered = data.answered || {};
   const confidence = data.confidence || {};
@@ -11,6 +12,7 @@ export function createProgress(data, save) {
   const flip = (map, name, key) => {
     if (map[key]) delete map[key]; else map[key] = true;
     save(name, map);
+    log(`${name === 'done' ? 'sub' : 'q'}:${key}`, !!map[key]);
     return !!map[key];
   };
   const counted = (list) => list.filter((s) => !s.optional);

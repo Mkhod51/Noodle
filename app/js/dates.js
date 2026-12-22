@@ -8,6 +8,9 @@ export const validDate = (iso) => {
   return date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 };
 
+// The day where you are, as 2027-05-15.
+export const isoDay = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+
 // Whole calendar days from today to the date, whatever the time or the clock change.
 export function daysUntil(iso, now = new Date()) {
   const [y, m, d] = parts(iso);
