@@ -2,7 +2,9 @@
 .side { flex: none; width: 240px; position: sticky; top: 0; }
 .side-progress { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
 .side-progress strong { font-size: 30px; font-weight: 650; line-height: 1; }
-.side-conf { margin-top: 10px; }
+.side-questions { margin-top: 14px; }
+.side-questions .bar { margin-top: 6px; }
+.side-conf { margin-top: 12px; }
 .side-exam { width: calc(100% + 24px); margin: 18px -12px; padding: 12px; display: flex; flex-direction: column; border-radius: 10px; background: var(--panel); transition: background 0.15s; }
 .side-exam:hover { background: var(--raised); }
 .side-exam strong { font-size: 18px; font-weight: 600; }
@@ -24,7 +26,9 @@
 .sub { min-height: 46px; display: flex; align-items: center; gap: 4px; }
 .sub-name { flex: 1; min-width: 0; line-height: 1.3; }
 .sub[data-done='true'] .sub-name { color: var(--soft); }
-.sub-count { flex: none; width: 118px; white-space: nowrap; text-align: right; padding: 0 14px 0 8px; }
+.sub-count { flex: none; width: 142px; white-space: nowrap; text-align: right; padding: 0 14px 0 8px; }
+
+.sub-count.all { color: var(--accent); }
 
 .files-title { min-height: 40px; }
 .files { margin: 0; padding: 0; list-style: none; }

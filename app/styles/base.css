@@ -32,6 +32,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 .bar { display: block; height: 4px; border-radius: 9px; background: var(--raised); overflow: hidden; }
 .bar > span { display: block; height: 100%; width: var(--to); border-radius: 9px; background: var(--accent); transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); animation: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.bar.quiet { height: 2px; }
+.bar.quiet > span { background: color-mix(in srgb, var(--accent) 60%, var(--soft)); }
 @keyframes grow { from { width: 0; } }
 
 .tick { width: 36px; height: 36px; flex: none; display: grid; place-items: center; }

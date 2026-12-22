@@ -8,7 +8,8 @@
 .menu-name { display: flex; gap: 10px; min-width: 0; }
 .menu-name .soft, .menu-next { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-percent { font-weight: 600; }
-.menu-open .bar, .menu-next { grid-column: 1 / -1; }
+.menu-open .bar { grid-column: 1 / -1; }
+.menu-open .bar.quiet { margin-top: -4px; }
 .menu-exam { flex: none; width: 178px; display: flex; flex-direction: column; justify-content: center; padding: 14px 18px; border-radius: 12px; transition: background 0.15s; }
 .menu-exam strong { font-size: 18px; font-weight: 600; }
 .placeholder { color: var(--accent); }

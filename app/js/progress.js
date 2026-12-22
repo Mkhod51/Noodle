@@ -27,6 +27,13 @@ export function createProgress(data, save) {
     isAnswered: (mod, q) => !!answered[id(mod, q)],
     toggleAnswered: (mod, q) => flip(answered, 'answered', id(mod, q)),
 
+    // Optional subtopics count here, because their questions are still there to do.
+    questions(mod, subs = mod.subtopics) {
+      const all = subs.flatMap((s) => s.questions);
+      const n = all.filter((q) => answered[id(mod, q)]).length;
+      return { done: n, total: all.length, percent: all.length ? Math.round((100 * n) / all.length) : 0 };
+    },
+
     confidence: (mod, sub) => confidence[id(mod, sub)] || 0,
     setConfidence(mod, sub, level) {
       const key = id(mod, sub);

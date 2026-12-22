@@ -1,7 +1,9 @@
 import { h, icon } from './dom.js';
 import { LEVELS } from './progress.js';
 
-export const bar = (percent) => h('span', { class: 'bar', 'aria-hidden': 'true' }, h('span', { style: { '--to': `${percent}%` } }));
+export const questionCount = ({ done, total }) => (total ? `${done} of ${total} question${total === 1 ? '' : 's'}` : 'No questions');
+
+export const bar = (percent, quiet = false) => h('span', { class: quiet ? 'bar quiet' : 'bar', 'aria-hidden': 'true' }, h('span', { style: { '--to': `${percent}%` } }));
 
 export function tick(label, on, toggle) {
   const el = h('button', { type: 'button', class: 'tick', role: 'checkbox', 'aria-label': label }, h('span', {}, icon('check', 15)));

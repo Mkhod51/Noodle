@@ -1,5 +1,5 @@
 import { h, icon, iconButton } from '../dom.js';
-import { bar } from '../widgets.js';
+import { bar, questionCount } from '../widgets.js';
 import { countdown, longDate } from '../dates.js';
 
 // The main menu: one row per module, with progress and the exam countdown.
@@ -8,12 +8,15 @@ export function menuView({ modules, progress, go, assets, install }) {
     const p = progress.module(mod);
     const exam = progress.exam(mod);
     const next = progress.next(mod);
+    const q = progress.questions(mod);
     return h('li', { class: 'menu-row' },
       h('button', { type: 'button', class: 'menu-open', onclick: () => go({ view: 'module', mod: mod.id }) },
         h('span', { class: 'menu-name' }, h('strong', {}, mod.code), h('span', { class: 'soft' }, mod.name)),
         h('span', { class: 'menu-percent num' }, `${p.percent}%`),
         bar(p.percent),
-        h('span', { class: 'menu-next soft' }, next ? `Next: ${next.name}` : 'Everything ticked')),
+        q.total > 0 && bar(q.percent, true),
+        h('span', { class: 'menu-next soft' }, next ? `Next: ${next.name}` : 'Everything ticked'),
+        h('span', { class: 'soft num' }, questionCount(q))),
       h('button', { type: 'button', class: 'menu-exam', title: 'Change the exam date', onclick: () => go({ view: 'settings', focus: mod.id }) },
         h('strong', { class: 'num' }, countdown(exam.date)),
         h('span', { class: 'soft' }, longDate(exam.date)),

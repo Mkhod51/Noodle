@@ -65,3 +65,13 @@ test('neighbours cross from one topic to the next and stop at the ends', () => {
   assert.equal(neighbour(m, m.subtopics[1], 1).id, 'c');
   assert.equal(neighbour(m, m.subtopics[0], -1), null);
 });
+
+test('questions are counted for a subtopic and a module, optional ones included', () => {
+  const m = mod();
+  m.subtopics[0].questions = [{ id: 'q1' }, { id: 'q2' }];
+  m.subtopics[4].questions = [{ id: 'q3' }, { id: 'q4' }];
+  const { p } = setup({ answered: { 'm/q1': true, 'other/q2': true } });
+  assert.deepEqual(p.questions(m, [m.subtopics[0]]), { done: 1, total: 2, percent: 50 });
+  assert.deepEqual(p.questions(m), { done: 1, total: 4, percent: 25 });
+  assert.equal(p.questions(m, [m.subtopics[1]]).total, 0);
+});

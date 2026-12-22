@@ -1,8 +1,6 @@
 import { h, icon, iconButton } from '../dom.js';
-import { bar, tick, confidenceDots } from '../widgets.js';
+import { bar, tick, confidenceDots, questionCount } from '../widgets.js';
 import { countdown, longDate } from '../dates.js';
-
-const plural = (n) => (n ? `${n} question${n === 1 ? '' : 's'}` : 'No questions');
 
 // One module: topics on the right, exam and files on the left.
 export function moduleView({ mod, progress, go, assets, state }) {
@@ -12,10 +10,12 @@ export function moduleView({ mod, progress, go, assets, state }) {
   const drawSummary = () => {
     const p = progress.module(mod);
     const c = progress.averageConfidence(mod);
-    summary.replaceChildren(
+    const q = progress.questions(mod);
+    summary.replaceChildren(...[
       h('div', { class: 'side-progress' }, h('strong', { class: 'num' }, `${p.percent}%`), h('span', { class: 'soft num' }, `${p.done} of ${p.total} subtopics`)),
       bar(p.percent),
-      h('p', { class: 'soft side-conf' }, c ? `Average confidence ${c.average.toFixed(1)} of 4` : 'No confidence ratings yet'));
+      q.total > 0 && h('div', { class: 'side-questions' }, h('span', { class: 'soft num' }, questionCount(q)), bar(q.percent, true)),
+      h('p', { class: 'soft side-conf' }, c ? `Average confidence ${c.average.toFixed(1)} of 4` : 'No confidence ratings yet')].filter(Boolean));
   };
   drawSummary();
 
@@ -45,6 +45,7 @@ export function moduleView({ mod, progress, go, assets, state }) {
       const drawCount = () => { const p = progress.topic(mod, topic); count.textContent = p.total ? `${p.done}/${p.total}` : ''; };
       drawCount();
       const list = h('div', { class: 'subs' }, topic.note && h('p', { class: 'soft topic-note' }, topic.note), topic.subtopics.map((sub) => {
+        const q = progress.questions(mod, [sub]);
         const row = h('div', { class: 'sub', 'data-done': String(progress.isDone(mod, sub)) },
           tick(`Done: ${sub.name}`, progress.isDone(mod, sub), () => {
             const now = progress.toggleDone(mod, sub);
@@ -55,7 +56,7 @@ export function moduleView({ mod, progress, go, assets, state }) {
           }),
           h('span', { class: 'sub-name' }, sub.name, sub.optional && h('span', { class: 'soft' }, ' (optional)')),
           confidenceDots(progress.confidence(mod, sub)),
-          h('span', { class: 'sub-count soft num' }, plural(sub.questions.length)),
+          h('span', { class: `sub-count num ${q.total && q.done === q.total ? 'all' : 'soft'}` }, questionCount(q)),
           h('button', { type: 'button', class: sub === next ? 'btn primary' : 'btn', 'aria-label': `Study ${sub.name}`, onclick: () => go({ view: 'study', mod: mod.id, sub: sub.id }) }, 'Study'));
         return row;
       }));
