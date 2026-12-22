@@ -1,7 +1,8 @@
 import { h, icon, iconButton } from '../dom.js';
 import { createTabs, subtopicTabs, fileName } from '../tabs.js';
 import { createViewer } from '../pdf.js';
-import { fromAnchor, hasFile, toAnchor } from '../places.js';
+import { fromAnchor, toAnchor } from '../places.js';
+import { hasFile } from '../refs.js';
 import { pagesDoc, questionsDoc, fileDoc } from './documents.js';
 
 let openPicker = null;
@@ -19,7 +20,7 @@ function closePicker() {
 
 // One side of the study view: a row of tabs and the document under it.
 // `kept` is what state() gave last time, and onChange says there is something new to keep.
-export function createPane({ mod, sub, progress, settings, active, file, kept = {}, onFocus, onAnswered, onChange }) {
+export function createPane({ mod, sub, progress, settings, active, file, kept = {}, onFocus, onAnswered, onChange, onOpen }) {
   const tabs = createTabs(sub ? subtopicTabs(sub) : [], active);
   if (file) tabs.openFile(file, fileName(mod, file));
   for (const f of kept.files || []) if (hasFile(mod, f)) tabs.openFile(f, fileName(mod, f));
@@ -35,7 +36,7 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
   let viewer = null;
   let turn = 0;
 
-  const openFile = (path, page) => { remember(); tabs.openFile(path, fileName(mod, path), page); draw(true); };
+  const openFile = (path, page) => { onOpen(path); remember(); tabs.openFile(path, fileName(mod, path), page); draw(true); };
   const boxes = () => {
     const zero = scroller.getBoundingClientRect().top - scroller.scrollTop;
     return [...scroller.querySelectorAll('.doc > .sheet, .question')].map((x) => { const b = x.getBoundingClientRect(); return { top: b.top - zero, height: b.height }; });

@@ -2,6 +2,7 @@ import { loadModules } from './modules.js';
 import { createProgress } from './progress.js';
 import { createActivity } from './activity.js';
 import { createPlaces } from './places.js';
+import { createRefs } from './refs.js';
 import { createSettings } from './settings.js';
 import { toast } from './dom.js';
 import { menuView } from './views/menu.js';
@@ -10,11 +11,17 @@ import { studyView } from './views/study.js';
 import { settingsView } from './views/settings.js';
 
 const root = document.getElementById('app');
-const saved = await window.noodle.load();
-const settings = createSettings(saved.settings, window.noodle.save);
-const activity = createActivity(saved.activity, window.noodle.save);
-const progress = createProgress(saved, window.noodle.save, activity.record);
-const places = createPlaces(saved.places, window.noodle.save);
+const data = await window.noodle.load();
+const saved = {
+  get: (key) => data[key],
+  set(key, value) { data[key] = value; window.noodle.save(key, value); },
+};
+const settings = createSettings(data.settings, window.noodle.save);
+const activity = createActivity(data.activity, window.noodle.save);
+const progress = createProgress(data, window.noodle.save, activity.record);
+const places = createPlaces(data.places, window.noodle.save);
+const recent = createRefs(data.recent, (list) => saved.set('recent', list), { newestFirst: true, limit: 12 });
+const pins = createRefs(data.pins, (list) => saved.set('pins', list));
 const modules = await loadModules();
 let assets = await window.noodle.assetsStatus();
 
@@ -58,12 +65,10 @@ function openTopicOf({ mod, sub }) {
 }
 
 // Study goes on top of its module, so Back leads somewhere familiar.
-function resume() {
-  const last = places.last(modules);
-  if (!last) return;
-  if (!visited.has(last.mod.id)) visited.set(last.mod.id, { view: 'module', mod: last.mod.id });
-  history.push(visited.get(last.mod.id));
-  go({ view: 'study', mod: last.mod.id, sub: last.sub?.id, file: last.file });
+function openPlace({ mod, sub, file }) {
+  if (!visited.has(mod.id)) visited.set(mod.id, { view: 'module', mod: mod.id });
+  history.push(visited.get(mod.id));
+  go({ view: 'study', mod: mod.id, sub: sub?.id, file });
 }
 
 let shown = null;
@@ -74,7 +79,7 @@ function draw() {
   const place = history[history.length - 1];
   shown = place;
   const mod = modules.find((m) => m.id === place.mod);
-  const common = { modules, progress, settings, places, resume, go, back, assets, install, state: place };
+  const common = { modules, progress, settings, places, recent, pins, activity, saved, resume: () => openPlace(places.last(modules)), go, back, assets, install, state: place };
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
   else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file });
   else if (place.view === 'settings') screen = { el: settingsView(common) };
@@ -97,7 +102,7 @@ function command(name) {
 
 window.noodle.onCommand(command);
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !e.defaultPrevented && e.target.tagName !== 'INPUT') back();
+  if (e.key === 'Escape' && !e.defaultPrevented && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) back();
 });
 
 draw();

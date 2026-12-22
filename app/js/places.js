@@ -1,5 +1,7 @@
 // Remembers where you were: for each subtopic or file, the tabs, scroll position and open answers of
 // both sides, and which one you had open last. No screen in here, so it can be tested on its own.
+import { placeOf, refOf } from './refs.js';
+
 export function createPlaces(saved, save) {
   const all = saved?.all || {};
   let last = saved?.last || null;
@@ -13,23 +15,13 @@ export function createPlaces(saved, save) {
       write();
     },
     visit(mod, { sub, file }) {
-      last = sub ? { mod: mod.id, sub: sub.id } : { mod: mod.id, file };
+      last = refOf({ mod, sub, file });
       write();
     },
     // Null when there is nothing to go back to, or it has since left the module.
-    last(modules) {
-      const mod = last && modules.find((m) => m.id === last.mod);
-      if (!mod) return null;
-      if (last.sub) {
-        const sub = mod.subtopics.find((s) => s.id === last.sub);
-        return sub ? { mod, sub } : null;
-      }
-      return hasFile(mod, last.file) ? { mod, file: last.file } : null;
-    },
+    last: (modules) => placeOf(modules, last),
   };
 }
-
-export const hasFile = (mod, file) => mod.files.some((folder) => folder.files.some((f) => f.file === file));
 
 // A scroll position is [n, part]: the nth page or question, and how far down it, so it survives a resized window.
 // tops and heights belong to those pages, y is the scroll position.

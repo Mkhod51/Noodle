@@ -1,5 +1,5 @@
 import { h, iconButton } from '../dom.js';
-import { confidencePicker } from '../widgets.js';
+import { confidencePicker, pinButton } from '../widgets.js';
 import { neighbour } from '../modules.js';
 import { fileName } from '../tabs.js';
 import { missing } from './menu.js';
@@ -8,7 +8,8 @@ import { createPane } from './pane.js';
 const LIMIT = (v) => Math.min(75, Math.max(25, v));
 
 // Study: two sides, each with its own tabs. `sub` is a subtopic, or `file` is a single file on its own.
-export function studyView({ mod, sub, file, progress, settings, places, go, back, assets, install }) {
+export function studyView({ mod, sub, file, progress, settings, places, recent, pins, go, back, assets, install }) {
+  const place = { mod, sub, file };
   const title = sub ? sub.name : fileName(mod, file);
   const move = (step) => {
     const to = sub && neighbour(mod, sub, step);
@@ -16,7 +17,7 @@ export function studyView({ mod, sub, file, progress, settings, places, go, back
   };
   let focused = null;
   const panes = [];
-  const common = { mod, sub, progress, settings, onFocus: (p) => { focused = p; }, onAnswered: () => panes.forEach((p) => p.sync()), onChange: () => keep() };
+  const common = { mod, sub, progress, settings, onFocus: (p) => { focused = p; }, onAnswered: () => panes.forEach((p) => p.sync()), onChange: () => keep(), onOpen: (path) => recent.add({ mod, file: path }) };
   const where = { sub, file };
   const kept = places.sides(mod, where);
   // A side that isn't on screen keeps what it had.
@@ -34,6 +35,7 @@ export function studyView({ mod, sub, file, progress, settings, places, go, back
     h('div', { class: 'study-title' }, h('strong', {}, title), h('span', { class: 'soft' }, sub ? sub.topic.name : mod.code)),
     h('span', { class: 'fill' }),
     sub && confidencePicker(progress.confidence(mod, sub), (n) => progress.setConfidence(mod, sub, n)),
+    pinButton(pins, place),
     splitButton,
     sub && iconButton('left', 'Previous subtopic', () => move(-1), { disabled: !neighbour(mod, sub, -1) }),
     sub && iconButton('right', 'Next subtopic', () => move(1), { disabled: !neighbour(mod, sub, 1) }),
@@ -84,6 +86,7 @@ export function studyView({ mod, sub, file, progress, settings, places, go, back
     panes.forEach((p, i) => { p.el.dataset.side = i; });
     focused = panes[0];
     places.visit(mod, where);
+    recent.add(place);
     el.append(area);
     layout();
     panes[0].draw();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlaces, fromAnchor, hasFile, toAnchor } from '../app/js/places.js';
+import { createPlaces, fromAnchor, toAnchor } from '../app/js/places.js';
 
 const mod = { id: 'm', subtopics: [{ id: 'a' }, { id: 'b' }], files: [{ files: [{ file: 'x.pdf' }] }] };
 
@@ -22,7 +22,6 @@ test('a place that no longer exists is not offered', () => {
   assert.equal(at({ mod: 'gone', sub: 'a' }), null);
   assert.equal(at({ mod: 'm', file: 'y.pdf' }), null);
   assert.equal(at({ mod: 'm', file: 'x.pdf' }).file, 'x.pdf');
-  assert.equal(hasFile(mod, 'y.pdf'), false);
 });
 
 test('a scroll position lands on the same part of the same page at another size', () => {
