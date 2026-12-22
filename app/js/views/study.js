@@ -8,7 +8,7 @@ import { createPane } from './pane.js';
 const LIMIT = (v) => Math.min(75, Math.max(25, v));
 
 // Study: two sides, each with its own tabs. `sub` is a subtopic, or `file` is a single file on its own.
-export function studyView({ mod, sub, file, progress, settings, go, back, assets, install }) {
+export function studyView({ mod, sub, file, progress, settings, places, go, back, assets, install }) {
   const title = sub ? sub.name : fileName(mod, file);
   const move = (step) => {
     const to = sub && neighbour(mod, sub, step);
@@ -16,7 +16,11 @@ export function studyView({ mod, sub, file, progress, settings, go, back, assets
   };
   let focused = null;
   const panes = [];
-  const common = { mod, sub, progress, settings, onFocus: (p) => { focused = p; }, onAnswered: () => panes.forEach((p) => p.sync()) };
+  const common = { mod, sub, progress, settings, onFocus: (p) => { focused = p; }, onAnswered: () => panes.forEach((p) => p.sync()), onChange: () => keep() };
+  const where = { sub, file };
+  const kept = places.sides(mod, where);
+  // A side that isn't on screen keeps what it had.
+  const keep = () => places.keep(mod, where, panes.map((p) => p.state()));
 
   const done = sub && h('button', { type: 'button', class: 'btn primary done' });
   const drawDone = () => { if (done) done.textContent = progress.isDone(mod, sub) ? 'Done, undo' : 'Mark done'; };
@@ -65,18 +69,21 @@ export function studyView({ mod, sub, file, progress, settings, go, back, assets
 
   function toggleSplit() {
     if (!sub || !assets.ready) return;
+    panes.forEach((p) => p.state());
     settings.set('two', !settings.get('two'));
     layout();
+    panes[0].restore();
   }
 
   const el = h('div', { class: 'study' }, header);
   if (!assets.ready) el.append(h('div', { class: 'study-missing' }, missing(install)));
   else {
     // Reading on the left and questions on the right, unless there is nothing to read.
-    panes.push(createPane({ ...common, file, active: sub?.textbook.length && !sub.notes.length ? 'textbook' : 'notes' }));
-    if (sub) panes.push(createPane({ ...common, active: 'questions' }));
+    panes.push(createPane({ ...common, file, kept: kept[0], active: sub?.textbook.length && !sub.notes.length ? 'textbook' : 'notes' }));
+    if (sub) panes.push(createPane({ ...common, kept: kept[1], active: 'questions' }));
     panes.forEach((p, i) => { p.el.dataset.side = i; });
     focused = panes[0];
+    places.visit(mod, where);
     el.append(area);
     layout();
     panes[0].draw();
@@ -84,7 +91,10 @@ export function studyView({ mod, sub, file, progress, settings, go, back, assets
 
   return {
     el,
-    destroy: () => panes.forEach((p) => p.destroy()),
+    destroy() {
+      if (panes.length) keep();
+      panes.forEach((p) => p.destroy());
+    },
     commands: {
       next: () => move(1),
       previous: () => move(-1),

@@ -1,5 +1,6 @@
 import { loadModules } from './modules.js';
 import { createProgress } from './progress.js';
+import { createPlaces } from './places.js';
 import { createSettings } from './settings.js';
 import { toast } from './dom.js';
 import { menuView } from './views/menu.js';
@@ -11,10 +12,12 @@ const root = document.getElementById('app');
 const saved = await window.noodle.load();
 const settings = createSettings(saved.settings, window.noodle.save);
 const progress = createProgress(saved, window.noodle.save);
+const places = createPlaces(saved.places, window.noodle.save);
 const modules = await loadModules();
 let assets = await window.noodle.assetsStatus();
 
 const history = [{ view: 'menu' }];
+const visited = new Map();
 let screen = null;
 
 async function install() {
@@ -29,25 +32,53 @@ function go(place, { replace = false } = {}) {
   if (replace) history.pop();
   // The main menu is the start, so there is nothing to go back to from it.
   if (place.view === 'menu') history.length = 0;
+  // A module comes back with the same topic open, scrolled to the same line.
+  if (place.view === 'module' && !place.folder && !replace) {
+    place = visited.get(place.mod) || place;
+    visited.set(place.mod, place);
+  }
   history.push(place);
   draw();
 }
 
 function back() {
-  if (history.length > 1) history.pop();
+  const left = history.length > 1 ? history.pop() : null;
+  if (left?.view === 'study' && left.sub) openTopicOf(left);
   draw();
 }
 
+// Back from a subtopic opens the topic it is in, which may not be the one you started from.
+function openTopicOf({ mod, sub }) {
+  const place = history[history.length - 1];
+  if (place.view !== 'module') return;
+  const topic = modules.find((m) => m.id === mod).subtopics.find((s) => s.id === sub).topic.id;
+  if (place.topic !== topic) { place.topic = topic; place.scroll = 0; }
+}
+
+// Study goes on top of its module, so Back leads somewhere familiar.
+function resume() {
+  const last = places.last(modules);
+  if (!last) return;
+  if (!visited.has(last.mod.id)) visited.set(last.mod.id, { view: 'module', mod: last.mod.id });
+  history.push(visited.get(last.mod.id));
+  go({ view: 'study', mod: last.mod.id, sub: last.sub?.id, file: last.file });
+}
+
+let shown = null;
+
 function draw() {
+  if (shown && screen) shown.scroll = screen.el.scrollTop;
   screen?.destroy?.();
   const place = history[history.length - 1];
+  shown = place;
   const mod = modules.find((m) => m.id === place.mod);
-  const common = { modules, progress, settings, go, back, assets, install, state: place };
+  const common = { modules, progress, settings, places, resume, go, back, assets, install, state: place };
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
   else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file });
   else if (place.view === 'settings') screen = { el: settingsView(common) };
   else screen = { el: menuView(common) };
   root.replaceChildren(screen.el);
+  if (place.scroll) screen.el.scrollTop = place.scroll;
 }
 
 const ZOOM = { 'zoom-in': (z) => Math.min(2.5, z + 0.15), 'zoom-out': (z) => Math.max(0.5, z - 0.15), 'zoom-fit': () => 1 };

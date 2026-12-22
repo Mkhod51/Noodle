@@ -16,7 +16,7 @@ export function pagesDoc(viewer, mod, ranges, openFile) {
   ])]);
 }
 
-export function questionsDoc(viewer, mod, sub, progress, onAnswered) {
+export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange }) {
   if (!sub.questions.length) {
     return h('div', { class: 'doc empty' }, h('h2', {}, 'No questions for this one'),
       h('p', {}, `Nothing in your files covers ${sub.name}.`),
@@ -28,20 +28,24 @@ export function questionsDoc(viewer, mod, sub, progress, onAnswered) {
     left.textContent = n ? `${n} of ${sub.questions.length} left to do` : `All ${sub.questions.length} done`;
   };
   const drawn = [];
+  const opening = [];
   const doc = block([left, sub.questions.map((q) => {
     const box = tick(`Done: ${q.source}`, false, () => {
       const now = progress.toggleAnswered(mod, q);
       onAnswered();
       return now;
     });
+    const fold = answerFold(viewer, mod, q, (open) => { if (open) openAnswers.add(q.id); else openAnswers.delete(q.id); onChange(); });
+    if (openAnswers.has(q.id)) opening.push(fold.open());
     const card = h('section', { class: 'question' },
       h('header', {}, box, h('strong', {}, q.source), copyButton(mod, q)),
-      viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), answerFold(viewer, mod, q));
+      viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), fold.parts);
     drawn.push(() => { const now = progress.isAnswered(mod, q); box.show(now); card.dataset.done = String(now); });
     return card;
   })]);
   doc.sync = () => { drawLeft(); drawn.forEach((show) => show()); };
   doc.sync();
+  await Promise.all(opening);
   return doc;
 }
 
@@ -63,13 +67,12 @@ function copyButton(mod, q) {
 }
 
 // The answer drops down under its question. Official answers come first, ours are labelled.
-function answerFold(viewer, mod, q) {
+function answerFold(viewer, mod, q, onToggle) {
   const inner = h('div', { class: 'answer' });
   const body = h('div', { class: 'fold-body', inert: true }, h('div', {}, inner));
   const button = h('button', { type: 'button', class: 'fold', 'aria-expanded': 'false' }, icon('right', 14), 'Answer', h('span', { class: 'soft' }, q.answer ? 'Official' : 'Written by Claude'));
   let filled = false;
-  button.addEventListener('click', async () => {
-    const open = button.getAttribute('aria-expanded') !== 'true';
+  const show = async (open) => {
     if (open && !filled) {
       filled = true;
       if (q.answer) inner.append(...viewer.crops(q.answer));
@@ -86,8 +89,13 @@ function answerFold(viewer, mod, q) {
     button.setAttribute('aria-expanded', String(open));
     body.inert = !open;
     body.dataset.open = String(open);
+  };
+  button.addEventListener('click', async () => {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    await show(open);
+    onToggle(open);
   });
-  return [button, body];
+  return { parts: [button, body], open: () => show(true) };
 }
 
 // A whole file. Books also get a bar for jumping around, and links on their contents and index pages.

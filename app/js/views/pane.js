@@ -1,6 +1,7 @@
 import { h, icon, iconButton } from '../dom.js';
 import { createTabs, subtopicTabs, fileName } from '../tabs.js';
 import { createViewer } from '../pdf.js';
+import { fromAnchor, hasFile, toAnchor } from '../places.js';
 import { pagesDoc, questionsDoc, fileDoc } from './documents.js';
 
 let openPicker = null;
@@ -17,19 +18,31 @@ function closePicker() {
 }
 
 // One side of the study view: a row of tabs and the document under it.
-export function createPane({ mod, sub, progress, settings, active, file, onFocus, onAnswered }) {
+// `kept` is what state() gave last time, and onChange says there is something new to keep.
+export function createPane({ mod, sub, progress, settings, active, file, kept = {}, onFocus, onAnswered, onChange }) {
   const tabs = createTabs(sub ? subtopicTabs(sub) : [], active);
   if (file) tabs.openFile(file, fileName(mod, file));
+  for (const f of kept.files || []) if (hasFile(mod, f)) tabs.openFile(f, fileName(mod, f));
+  tabs.select(kept.active || active);
   const strip = h('div', { class: 'tabs', role: 'tablist' });
   const scroller = h('div', { class: 'scroller', tabindex: '0' });
   const el = h('section', { class: 'pane', onpointerdown: () => onFocus(pane), onfocusin: () => onFocus(pane) },
     h('div', { class: 'tab-row' }, strip, iconButton('plus', 'Open a file in a new tab', (e) => pick(e.currentTarget))), h('div', { class: 'sheet-area' }, scroller));
-  const places = new Map();
+  const places = new Map(Object.entries(kept.scroll || {}));
+  const openAnswers = new Set(kept.answers || []);
+  // The tab whose pages are on screen. Until they are, the scroll position means nothing.
+  let shown = null;
   let viewer = null;
   let turn = 0;
 
   const openFile = (path, page) => { remember(); tabs.openFile(path, fileName(mod, path), page); draw(true); };
-  const remember = () => { const t = tabs.active(); if (t) places.set(t.id, scroller.scrollTop / Math.max(1, scroller.scrollHeight)); };
+  const boxes = () => {
+    const zero = scroller.getBoundingClientRect().top - scroller.scrollTop;
+    return [...scroller.querySelectorAll('.doc > .sheet, .question')].map((x) => { const b = x.getBoundingClientRect(); return { top: b.top - zero, height: b.height }; });
+  };
+  const remember = () => { if (shown && scroller.isConnected && scroller.clientHeight) places.set(shown, toAnchor(boxes(), scroller.scrollTop)); };
+  let timer = null;
+  scroller.addEventListener('scroll', () => { if (shown && !timer) timer = setTimeout(() => { timer = null; onChange(); }, 400); });
 
   function drawTabs(fresh) {
     const now = tabs.active();
@@ -42,11 +55,12 @@ export function createPane({ mod, sub, progress, settings, active, file, onFocus
 
   async function draw(fresh = false) {
     const mine = ++turn;
+    shown = null;
     const tab = tabs.active();
     drawTabs(fresh);
     viewer?.destroy();
     viewer = createViewer(scroller);
-    const doc = tab.kind === 'questions' ? questionsDoc(viewer, mod, sub, progress, onAnswered)
+    const doc = tab.kind === 'questions' ? await questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange })
       : tab.kind === 'file' ? await fileDoc(viewer, mod, tab.file, scroller)
         : pagesDoc(viewer, mod, sub[tab.kind], openFile);
     if (mine !== turn) return;
@@ -55,7 +69,9 @@ export function createPane({ mod, sub, progress, settings, active, file, onFocus
     if (tab.page) {
       scroller.querySelectorAll('.sheet')[tab.page - 1]?.scrollIntoView();
       tab.page = undefined;
-    } else scroller.scrollTop = (places.get(tab.id) || 0) * scroller.scrollHeight;
+    } else scroller.scrollTop = fromAnchor(boxes(), places.get(tab.id));
+    shown = tab.id;
+    onChange();
   }
 
   function close(id) {
@@ -92,11 +108,17 @@ export function createPane({ mod, sub, progress, settings, active, file, onFocus
 
   const pane = {
     el, draw, openFile,
+    // Moving a pane on the page loses its scroll position.
+    restore() { if (shown) scroller.scrollTop = fromAnchor(boxes(), places.get(shown)); },
+    state() {
+      remember();
+      return { files: tabs.list().filter((t) => t.kind === 'file').map((t) => t.file), active: tabs.active()?.id, scroll: Object.fromEntries(places), answers: [...openAnswers] };
+    },
     closeTab: () => close(tabs.active().id),
     zoom() { zoom(); viewer?.redraw(); },
     // Questions can be open on both sides, so a tick on one shows on the other.
     sync: () => scroller.firstElementChild?.sync?.(),
-    destroy() { turn += 1; viewer?.destroy(); closePicker(); },
+    destroy() { turn += 1; shown = null; clearTimeout(timer); viewer?.destroy(); closePicker(); },
   };
   return pane;
 }

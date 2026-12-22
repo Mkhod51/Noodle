@@ -1,9 +1,11 @@
 import { h, icon, iconButton } from '../dom.js';
 import { bar, questionCount } from '../widgets.js';
+import { fileName } from '../tabs.js';
 import { countdown, longDate } from '../dates.js';
 
 // The main menu: one row per module, with progress and the exam countdown.
-export function menuView({ modules, progress, go, assets, install }) {
+export function menuView({ modules, progress, places, resume, go, assets, install }) {
+  const last = assets.ready && places.last(modules);
   const rows = modules.map((mod) => {
     const p = progress.module(mod);
     const exam = progress.exam(mod);
@@ -28,6 +30,9 @@ export function menuView({ modules, progress, go, assets, install }) {
     h('main', { class: 'menu-main' },
       h('h1', {}, 'Noodle'),
       !assets.ready && missing(install),
+      last && h('button', { type: 'button', class: 'menu-continue', onclick: resume },
+        h('span', { class: 'menu-place' }, h('strong', {}, last.sub ? last.sub.name : fileName(last.mod, last.file)), h('span', { class: 'soft' }, `${last.mod.code}, ${last.sub ? last.sub.topic.name : 'whole file'}`)),
+        h('span', { class: 'btn primary' }, 'Continue')),
       h('ul', { class: 'menu-list' }, rows)));
 }
 
