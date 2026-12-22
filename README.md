@@ -20,8 +20,8 @@ brew install gh && gh auth login && gh auth setup-git
 
 ## What it does
 
-- **Main menu**: each module with its progress and the days left until its exam.
-- **Module page**: every topic and subtopic, with ticks, a confidence rating from 1 to 4, and the textbook, past papers, problem sets and notes.
+- **Main menu**: each module with its progress, the questions you've done and the days left until its exam. **Continue** goes back to where you stopped, with the same tabs, page and open answers.
+- **Module page**: every topic and subtopic, with ticks, questions done, a confidence rating from 1 to 4, and the textbook, past papers, problem sets and notes.
 - **Study**: two sides with a divider you can drag. Each side has tabs for Notes, Textbook and Questions, and **+** opens any other file. The textbook's contents and index pages are clickable, and you can type a page number.
 - **Questions**: cut straight from the papers. **Copy** gives you the text to paste anywhere, and **Answer** drops down underneath. Answers are official where there is one, and marked as written by Claude where there isn't. If a subtopic has no questions, it says so.
 - **Settings**: exam dates, colour theme, dark or white pages, and the course files.

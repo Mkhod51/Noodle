@@ -37,7 +37,8 @@ app/js/views/             one file per screen; documents.js draws notes, questio
 app/js/pdf.js             draws PDF pages and crops
 app/js/book.js            finds the page numbers to link on contents and index pages
 app/js/questions.js       loads a question's text and answer; markdown.js displays them
-app/js/progress.js        ticks, confidence, exam dates
+app/js/progress.js        ticks, questions done, confidence, exam dates
+app/js/places.js          tabs, scroll and open answers for each subtopic, and what Continue opens
 modules/                  index.json is the order on the main menu, then one file per module
 scripts/                  new-module, page, check-modules, build-mac, install
 ```
