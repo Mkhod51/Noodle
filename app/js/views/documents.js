@@ -27,26 +27,32 @@ export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, ope
     const n = sub.questions.filter((q) => !progress.isAnswered(mod, q)).length;
     left.textContent = n ? `${n} of ${sub.questions.length} left to do` : `All ${sub.questions.length} done`;
   };
-  const drawn = [];
-  const opening = [];
-  const doc = block([left, sub.questions.map((q) => {
-    const box = tick(`Done: ${q.source}`, false, () => {
-      const now = progress.toggleAnswered(mod, q);
-      onAnswered();
-      return now;
-    });
-    const fold = answerFold(viewer, mod, q, (open) => { if (open) openAnswers.add(q.id); else openAnswers.delete(q.id); onChange(); });
-    if (openAnswers.has(q.id)) opening.push(fold.open());
-    const card = h('section', { class: 'question' },
-      h('header', {}, box, h('strong', {}, q.source), copyButton(mod, q)),
-      viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), fold.parts);
-    drawn.push(() => { const now = progress.isAnswered(mod, q); box.show(now); card.dataset.done = String(now); });
-    return card;
-  })]);
-  doc.sync = () => { drawLeft(); drawn.forEach((show) => show()); };
+  const cards = sub.questions.map((q) => questionCard(viewer, mod, q, progress, {
+    onAnswered,
+    open: openAnswers.has(q.id),
+    onToggle(open) { if (open) openAnswers.add(q.id); else openAnswers.delete(q.id); onChange(); },
+  }));
+  const doc = block([left, cards.map((c) => c.el)]);
+  doc.sync = () => { drawLeft(); cards.forEach((c) => c.sync()); };
   doc.sync();
-  await Promise.all(opening);
+  await Promise.all(cards.map((c) => c.ready));
   return doc;
+}
+
+// One question: its tick, Copy button, picture and answer. `ready` waits for an answer that starts open.
+export function questionCard(viewer, mod, q, progress, { onAnswered, onToggle = () => {}, open = false }) {
+  const box = tick(`Done: ${q.source}`, progress.isAnswered(mod, q), () => {
+    const now = progress.toggleAnswered(mod, q);
+    onAnswered();
+    return now;
+  });
+  const fold = answerFold(viewer, mod, q, onToggle);
+  const el = h('section', { class: 'question' },
+    h('header', {}, box, h('strong', {}, q.source), copyButton(mod, q)),
+    viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), fold.parts);
+  const sync = () => { const now = progress.isAnswered(mod, q); box.show(now); el.dataset.done = String(now); };
+  sync();
+  return { el, sync, ready: open ? fold.open() : null };
 }
 
 // Copies the question as text, with its maths as LaTeX, ready to paste into a chat.
