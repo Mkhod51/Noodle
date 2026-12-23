@@ -1,12 +1,16 @@
-import { h, icon, iconButton } from '../dom.js';
+import { h, iconButton } from '../dom.js';
 import { bar, questionCount } from '../widgets.js';
-import { fileName } from '../tabs.js';
-import { countdown, longDate } from '../dates.js';
+import { countdown, isoDay, longDate } from '../dates.js';
+import { createViewer } from '../pdf.js';
+import { placeName, refOf, sameRef } from '../refs.js';
+import { questionOfTheDay, revisit } from '../suggest.js';
+import { activityPanel, dayPanel, notePanel, pinnedPanel, recentPanel, revisitPanel } from './panels.js';
 
-// The main menu: one row per module, with progress and the exam countdown.
-export function menuView({ modules, progress, places, resume, go, assets, install }) {
+// The main menu: where you stopped and the modules first, then the quieter panels.
+export function menuView({ modules, progress, places, recent, pins, activity, saved, openPlace, go, assets, install }) {
   const last = assets.ready && places.last(modules);
-  const rows = modules.map((mod) => {
+
+  const moduleRow = (mod) => {
     const p = progress.module(mod);
     const exam = progress.exam(mod);
     const next = progress.next(mod);
@@ -23,17 +27,49 @@ export function menuView({ modules, progress, places, resume, go, assets, instal
         h('strong', { class: 'num' }, countdown(exam.date)),
         h('span', { class: 'soft' }, longDate(exam.date)),
         exam.placeholder && h('span', { class: 'placeholder' }, 'Placeholder date')));
-  });
+  };
 
-  return h('div', { class: 'screen menu' },
+  const el = h('div', { class: 'screen menu' });
+  const viewer = createViewer(el);
+  const list = h('ul', { class: 'menu-list' });
+  // Each slot is redrawn on its own, so ticking the question of the day doesn't close its answer.
+  const slot = (draw) => {
+    const box = h('div', { class: 'slot' });
+    const redraw = () => box.replaceChildren(...[draw()].filter(Boolean));
+    redraw();
+    return { box, redraw };
+  };
+  const drawList = () => list.replaceChildren(...modules.map(moduleRow));
+  const activitySlot = slot(() => activityPanel(activity));
+  const revisitSlot = slot(() => revisitPanel(revisit(modules, progress), openPlace));
+  const pinnedSlot = slot(() => pinnedPanel(pins, modules, openPlace, () => pinnedSlot.redraw()));
+  const seen = recent.places(modules).filter((p) => !last || !sameRef(refOf(p), refOf(last)));
+  drawList();
+
+  const today = isoDay(new Date());
+  const pick = questionOfTheDay(modules, progress, saved.get('daily'), today);
+  if (pick) saved.set('daily', { day: today, mod: pick.mod.id, q: pick.q.id });
+
+  el.append(
     h('header', { class: 'topbar drag' }, h('span', { class: 'fill' }), iconButton('settings', 'Settings', () => go({ view: 'settings' }))),
     h('main', { class: 'menu-main' },
       h('h1', {}, 'Noodle'),
       !assets.ready && missing(install),
-      last && h('button', { type: 'button', class: 'menu-continue', onclick: resume },
-        h('span', { class: 'menu-place' }, h('strong', {}, last.sub ? last.sub.name : fileName(last.mod, last.file)), h('span', { class: 'soft' }, `${last.mod.code}, ${last.sub ? last.sub.topic.name : 'whole file'}`)),
-        h('span', { class: 'btn primary' }, 'Continue')),
-      h('ul', { class: 'menu-list' }, rows)));
+      h('div', { class: 'menu-cols' },
+        h('div', { class: 'menu-wide' },
+          last && h('button', { type: 'button', class: 'menu-continue', onclick: () => openPlace(last) },
+            h('span', { class: 'menu-place' }, h('strong', {}, placeName(last)), h('span', { class: 'soft' }, `${last.mod.code}, ${last.sub ? last.sub.topic.name : 'whole file'}`)),
+            h('span', { class: 'btn primary' }, 'Continue')),
+          list,
+          activitySlot.box,
+          assets.ready && dayPanel(pick, viewer, progress, openPlace, () => { drawList(); activitySlot.redraw(); revisitSlot.redraw(); })),
+        h('div', { class: 'menu-narrow' },
+          revisitSlot.box,
+          pinnedSlot.box,
+          recentPanel(seen, openPlace),
+          notePanel(saved.get('note') || '', (text) => saved.set('note', text))))));
+
+  return { el, destroy: () => viewer.destroy() };
 }
 
 export function missing(install) {

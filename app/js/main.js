@@ -79,11 +79,11 @@ function draw() {
   const place = history[history.length - 1];
   shown = place;
   const mod = modules.find((m) => m.id === place.mod);
-  const common = { modules, progress, settings, places, recent, pins, activity, saved, resume: () => openPlace(places.last(modules)), go, back, assets, install, state: place };
+  const common = { modules, progress, settings, places, recent, pins, activity, saved, openPlace, go, back, assets, install, state: place };
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
   else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file });
   else if (place.view === 'settings') screen = { el: settingsView(common) };
-  else screen = { el: menuView(common) };
+  else screen = menuView(common);
   root.replaceChildren(screen.el);
   if (place.scroll) screen.el.scrollTop = place.scroll;
 }
