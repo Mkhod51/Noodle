@@ -1,16 +1,20 @@
 import { h, icon, iconButton } from '../dom.js';
-import { bar, tick, confidenceDots, questionCount } from '../widgets.js';
-import { countdown, longDate } from '../dates.js';
+import { bar, tick, confidenceDots, pinButton, questionCount } from '../widgets.js';
+import { countdown, daysUntil, longDate } from '../dates.js';
+import { pace } from '../suggest.js';
 
 // One module: topics on the right, exam and files on the left.
-export function moduleView({ mod, progress, go, assets, state }) {
+export function moduleView({ mod, progress, pins, go, assets, state }) {
   const next = progress.next(mod);
   const openTopic = state.topic ?? (next || mod.subtopics[0]).topic.id;
   const summary = h('div', {});
+  const exam = progress.exam(mod);
+  const speed = h('span', { class: 'soft side-pace' });
   const drawSummary = () => {
     const p = progress.module(mod);
     const c = progress.averageConfidence(mod);
     const q = progress.questions(mod);
+    speed.textContent = pace(p.total - p.done, daysUntil(exam.date)) || '';
     summary.replaceChildren(...[
       h('div', { class: 'side-progress' }, h('strong', { class: 'num' }, `${p.percent}%`), h('span', { class: 'soft num' }, `${p.done} of ${p.total} subtopics`)),
       bar(p.percent),
@@ -19,11 +23,10 @@ export function moduleView({ mod, progress, go, assets, state }) {
   };
   drawSummary();
 
-  const exam = progress.exam(mod);
   const side = h('aside', { class: 'side' }, summary,
     h('button', { type: 'button', class: 'side-exam', title: 'Change the exam date', onclick: () => go({ view: 'settings', focus: mod.id }) },
       h('span', { class: 'soft' }, 'Exam'), h('strong', { class: 'num' }, countdown(exam.date)), h('span', { class: 'soft' }, longDate(exam.date)),
-      exam.placeholder && h('span', { class: 'placeholder' }, 'Placeholder date')),
+      exam.placeholder && h('span', { class: 'placeholder' }, 'Placeholder date'), speed),
     h('nav', { class: 'side-files', 'aria-label': 'Files' }, mod.files.map((folder) => h('button', {
       type: 'button', 'aria-current': state.folder === folder.name ? 'true' : null,
       onclick: () => go({ view: 'module', mod: mod.id, folder: state.folder === folder.name ? undefined : folder.name }, { replace: true }),
@@ -34,9 +37,9 @@ export function moduleView({ mod, progress, go, assets, state }) {
 
   function files() {
     return h('main', { class: 'mod-main' }, h('h2', { class: 'files-title' }, folder.name),
-      h('ul', { class: 'files' }, folder.files.map((f) => h('li', {}, h('button', {
+      h('ul', { class: 'files' }, folder.files.map((f) => h('li', { class: 'file' }, h('button', {
         type: 'button', disabled: !assets.ready, onclick: () => go({ view: 'study', mod: mod.id, file: f.file }),
-      }, h('span', {}, f.name), icon('right', 14))))));
+      }, h('span', {}, f.name), icon('right', 14)), pinButton(pins, { mod, file: f.file })))));
   }
 
   function topics() {
