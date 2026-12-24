@@ -19,6 +19,7 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 - Everything opens inside the app, never in Preview.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
 - No chat or AI features in the app. The Copy button exists so questions can be pasted elsewhere.
+- The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
 - Answers we wrote are labelled as ours. Official ones come first.
 
 ## Common jobs
@@ -33,11 +34,14 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 ```
 app/main.cjs, app/main/   window, saving, course files, menu bar
 app/js/main.js            moves between screens
-app/js/views/             one file per screen; documents.js draws notes, questions and whole files
+app/js/views/             one file per screen; panels.js is the main menu's panels, documents.js draws notes, questions and whole files
 app/js/pdf.js             draws PDF pages and crops
 app/js/book.js            finds the page numbers to link on contents and index pages
 app/js/questions.js       loads a question's text and answer; markdown.js displays them
 app/js/progress.js        ticks, questions done, confidence, exam dates
+app/js/activity.js        what was ticked on each day, for the grid on the main menu
+app/js/refs.js            saved pointers to a subtopic or file, used by recent and pins
+app/js/suggest.js         what to revisit, the question of the day, exam pace
 app/js/places.js          tabs, scroll and open answers for each subtopic, and what Continue opens
 modules/                  index.json is the order on the main menu, then one file per module
 scripts/                  new-module, page, check-modules, build-mac, install
