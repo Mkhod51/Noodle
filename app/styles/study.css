@@ -5,7 +5,10 @@
 .study-title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .study-bar .conf { margin-right: 8px; }
 .study-bar .conf-name { min-width: 46px; text-align: right; }
-.done { min-width: 104px; }
+.done { min-width: 114px; }
+/* Moving to the next subtopic only changes the pages, so only they fade. */
+.study.within { animation: none; }
+.study.within .split { animation: ink 0.16s ease-out; }
 .study-missing { max-width: 640px; margin: 8vh auto 0; }
 
 .split { flex: 1; min-height: 0; display: flex; }
@@ -47,6 +50,11 @@
 [data-pages='white'] .sheet:not(.failed) { background: #fff; border-radius: 4px; }
 [data-pages='white'] .crop { outline: 10px solid #fff; border-radius: 0; }
 [data-pages='white'] .question > .crop, [data-pages='white'] .answer > .crop { margin-inline: 10px; max-width: calc(100% - 20px); }
+/* The white border is drawn outside the picture, so everything next to it needs that much more room. */
+[data-pages='white'] .question > header { margin-bottom: 18px; }
+[data-pages='white'] .question > .crop + :is(.fold, .hint) { margin-top: 28px; }
+[data-pages='white'] .answer:has(> .crop:first-child) { padding-top: 32px; }
+[data-pages='white'] .answer .crop + .from { margin-top: 34px; }
 
 .textLayer { --scale-round-x: 1px; --scale-round-y: 1px; position: absolute; left: 0; top: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; text-size-adjust: none; caret-color: transparent; z-index: 1; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
 .textLayer :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; }
@@ -59,21 +67,18 @@
 .question { margin-bottom: 38px; }
 .question > header { display: flex; align-items: center; gap: 4px; min-height: 38px; margin: 0 0 8px -8px; }
 /* Zooming widens the pages. Everything around them stays inside the pane, and written answers get bigger instead. */
-.question > header, .fold, .fold + .fold-body .from, .hint { max-width: 100cqw; }
+.question > header, .fold, .answer .from, .hint { max-width: 100cqw; }
 .question > header strong { flex: 1; min-width: 0; font-weight: 600; line-height: 1.3; }
 .question[data-done='true'] > header strong { color: var(--soft); }
 .hint { margin-top: 10px; }
 .copy { flex: none; min-width: 92px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .copy[data-state='copied'] { color: var(--accent); }
-.fold { width: 100%; height: 38px; margin-top: 12px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 9px; background: var(--raised); font-weight: 500; }
+.fold { width: 100%; height: 38px; margin-top: 18px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 9px; background: var(--raised); font-weight: 500; }
 .fold .soft { margin-left: auto; font-weight: 400; }
 .fold .icon { transition: transform 0.22s ease-out; }
 .fold[aria-expanded='true'] .icon { transform: rotate(90deg); }
-.fold-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.26s ease-out; }
-.fold-body[data-open='true'] { grid-template-rows: 1fr; }
-.fold-body > div { min-height: 0; overflow: hidden; }
-.answer { padding: 18px 12px 4px; }
-.answer .from { margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.answer { padding: 22px 12px 12px; }
+.answer .from { margin: 24px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }
 .written { max-width: calc(100cqw - 24px); font-size: calc(1em * var(--zoom, 1)); line-height: 1.6; }
 .written > * + * { margin-top: 12px; }
 .written ul, .written ol { padding-left: 22px; }

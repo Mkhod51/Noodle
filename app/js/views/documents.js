@@ -1,5 +1,5 @@
 import { h, icon } from '../dom.js';
-import { tick } from '../widgets.js';
+import { reveal, tick } from '../widgets.js';
 import { bookOf, linksFor } from '../book.js';
 import { questionText } from '../questions.js';
 import { toHtml } from '../markdown.js';
@@ -75,7 +75,7 @@ function copyButton(mod, q) {
 // The answer drops down under its question. Official answers come first, ours are labelled.
 function answerFold(viewer, mod, q, onToggle) {
   const inner = h('div', { class: 'answer' });
-  const body = h('div', { class: 'fold-body', inert: true }, h('div', {}, inner));
+  const body = reveal(false, inner);
   const button = h('button', { type: 'button', class: 'fold', 'aria-expanded': 'false' }, icon('right', 14), 'Answer', h('span', { class: 'soft' }, q.answer ? 'Official' : 'Written by Claude'));
   let filled = false;
   const show = async (open) => {
@@ -93,8 +93,7 @@ function answerFold(viewer, mod, q, onToggle) {
       }
     }
     button.setAttribute('aria-expanded', String(open));
-    body.inert = !open;
-    body.dataset.open = String(open);
+    body.show(open);
   };
   button.addEventListener('click', async () => {
     const open = button.getAttribute('aria-expanded') !== 'true';
