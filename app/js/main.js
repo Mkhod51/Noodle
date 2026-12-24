@@ -41,18 +41,23 @@ function go(place, { replace = false } = {}) {
   if (replace) history.pop();
   // The main menu is the start, so there is nothing to go back to from it.
   if (place.view === 'menu') history.length = 0;
-  // A module comes back with the same topic open, scrolled to the same line.
-  if (place.view === 'module' && !place.folder && !replace) {
-    place = visited.get(place.mod) || place;
-    visited.set(place.mod, place);
-  }
+  if (place.view === 'module') place = modulePlace(place.mod);
   history.push(place);
-  draw();
+  draw(replace);
+}
+
+// A module comes back with the same topic open, scrolled to the same line.
+function modulePlace(id) {
+  if (!visited.has(id)) visited.set(id, { view: 'module', mod: id });
+  const place = visited.get(id);
+  delete place.folder;
+  return place;
 }
 
 function back() {
-  const left = history.length > 1 ? history.pop() : null;
-  if (left?.view === 'study' && left.sub) openTopicOf(left);
+  if (history.length === 1) return;
+  const left = history.pop();
+  if (left.view === 'study' && left.sub) openTopicOf(left);
   draw();
 }
 
@@ -66,14 +71,14 @@ function openTopicOf({ mod, sub }) {
 
 // Study goes on top of its module, so Back leads somewhere familiar.
 function openPlace({ mod, sub, file }) {
-  if (!visited.has(mod.id)) visited.set(mod.id, { view: 'module', mod: mod.id });
-  history.push(visited.get(mod.id));
+  history.push(modulePlace(mod.id));
   go({ view: 'study', mod: mod.id, sub: sub?.id, file });
 }
 
 let shown = null;
 
-function draw() {
+// `within` is for moving between subtopics, where the bar at the top stays and only the pages change.
+function draw(within = false) {
   if (shown && screen) shown.scroll = screen.el.scrollTop;
   screen?.destroy?.();
   const place = history[history.length - 1];
@@ -84,6 +89,7 @@ function draw() {
   else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file });
   else if (place.view === 'settings') screen = { el: settingsView(common) };
   else screen = menuView(common);
+  screen.el.classList.toggle('within', within);
   root.replaceChildren(screen.el);
   if (place.scroll) screen.el.scrollTop = place.scroll;
 }
@@ -95,7 +101,7 @@ function command(name) {
     settings.set('zoom', Math.round(ZOOM[name](settings.get('zoom')) * 100) / 100);
     screen.commands?.zoom();
   } else if (name === 'settings') { if (history[history.length - 1].view !== 'settings') go({ view: 'settings' }); }
-  else if (name === 'menu') { history.length = 1; draw(); }
+  else if (name === 'menu') { if (history.length > 1) { history.length = 1; draw(); } }
   else if (name === 'back') back();
   else screen.commands?.[name]?.();
 }

@@ -22,6 +22,7 @@ const PATHS = {
   check: 'M3.5 8.4l3 3 6-7',
   copy: 'M6 5.5h7.5V13H6zM10 5.5V3H2.5v7.5H6',
   pin: 'M5.5 2.5h5M6.5 2.5v4L4.5 9v1h7V9l-2-2.5v-4M8 10v3.5',
+  skip: 'M3.5 4l5 4-5 4zM12 4v8',
   split: 'M2.5 3.5h11v9h-11zM8 3.5v9',
   single: 'M2.5 3.5h11v9h-11z',
   settings: 'M2.5 5h6M12 5h1.5M2.5 11H4M7.5 11h6M10.2 3.4v3.2M5.8 9.4v3.2',
@@ -44,11 +45,18 @@ export function iconButton(name, label, onclick, props = {}) {
   return h('button', { type: 'button', class: 'icon-btn', 'aria-label': label, title: label, onclick, ...props }, icon(name));
 }
 
+// Fades something out, then takes it away. A timer, because with reduced motion no animation ever ends.
+export function leave(el) {
+  el.inert = true;
+  el.classList.add('leaving');
+  setTimeout(() => el.remove(), 120);
+}
+
 let timer = null;
 export function toast(text) {
   document.querySelector('.toast')?.remove();
   clearTimeout(timer);
   const el = h('div', { class: 'toast', role: 'status' }, text);
   document.body.append(el);
-  timer = setTimeout(() => el.remove(), 2600);
+  timer = setTimeout(() => leave(el), 2600);
 }

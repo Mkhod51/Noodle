@@ -34,6 +34,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .bar > span { display: block; height: 100%; width: var(--to); border-radius: 9px; background: var(--accent); transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); animation: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .bar.quiet { height: 2px; }
 .bar.quiet > span { background: color-mix(in srgb, var(--accent) 60%, var(--soft)); }
+
+.reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.24s ease-out; }
+.reveal[data-open='true'] { grid-template-rows: 1fr; }
+.reveal > div { min-width: 0; min-height: 0; overflow: hidden; }
+.leaving { opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+
 @keyframes grow { from { width: 0; } }
 
 .tick { width: 36px; height: 36px; flex: none; display: grid; place-items: center; }
@@ -69,3 +75,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .conf-dots { display: flex; gap: 3px; }
 .conf-dots i { width: 6px; height: 12px; border-radius: 2px; background: var(--raised); }
 .conf-dots i.on { background: var(--accent); }
+
+/* Skip shows up on the row you point at, and stays on the ones you skipped. */
+.skip { background: none; color: var(--soft); }
+.skip:hover { background: var(--raised); }
+.skip[aria-pressed='true'] { color: var(--accent); }
+.skip[aria-pressed='true'] path { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
+.skip[hidden] { display: none; }
+.sub .skip { margin-right: 6px; opacity: 0; transition: opacity 0.15s, transform 0.1s, background 0.2s; }
+.sub:hover .skip, .sub .skip:is(:focus-visible, [aria-pressed='true']) { opacity: 1; }

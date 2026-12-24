@@ -4,7 +4,38 @@ import { placeName } from './refs.js';
 
 export const questionCount = ({ done, total }) => (total ? `${done} of ${total} question${total === 1 ? '' : 's'}` : 'No questions');
 
-export const bar = (percent, quiet = false) => h('span', { class: quiet ? 'bar quiet' : 'bar', 'aria-hidden': 'true' }, h('span', { style: { '--to': `${percent}%` } }));
+// Keep the bar and call `set` when the number changes, so it moves from where it was.
+export function bar(percent, quiet = false) {
+  const fill = h('span');
+  const el = h('span', { class: quiet ? 'bar quiet' : 'bar', 'aria-hidden': 'true' }, fill);
+  el.set = (now) => fill.style.setProperty('--to', `${now}%`);
+  el.set(percent);
+  return el;
+}
+
+// Slides its contents open and shut. Shut contents can't be clicked or reached with Tab.
+export function reveal(open, ...children) {
+  const el = h('div', { class: 'reveal' }, h('div', {}, children));
+  el.show = (on) => { el.inert = !on; el.dataset.open = String(on); };
+  el.show(open);
+  return el;
+}
+
+// Puts a subtopic off on purpose, or brings it back.
+export function skipButton(progress, mod, sub, changed) {
+  const el = iconButton('skip', '');
+  el.classList.add('skip');
+  el.show = () => {
+    const on = progress.isSkipped(mod, sub);
+    el.hidden = progress.isDone(mod, sub);
+    el.setAttribute('aria-pressed', String(on));
+    el.setAttribute('aria-label', on ? `Stop skipping ${sub.name}` : `Skip ${sub.name} for now`);
+    el.title = on ? 'Skipped for now. Click to bring it back' : 'Skip for now';
+  };
+  el.addEventListener('click', () => { progress.toggleSkipped(mod, sub); el.show(); changed(); });
+  el.show();
+  return el;
+}
 
 // Pins a subtopic or file to the main menu, or takes it off.
 export function pinButton(pins, place, changed = () => {}) {

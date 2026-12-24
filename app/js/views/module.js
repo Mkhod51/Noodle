@@ -1,41 +1,57 @@
 import { h, icon, iconButton } from '../dom.js';
-import { bar, tick, confidenceDots, pinButton, questionCount } from '../widgets.js';
+import { bar, tick, confidenceDots, pinButton, questionCount, reveal, skipButton } from '../widgets.js';
 import { countdown, daysUntil, longDate } from '../dates.js';
 import { pace } from '../suggest.js';
 
 // One module: topics on the right, exam and files on the left.
 export function moduleView({ mod, progress, pins, go, assets, state }) {
-  const next = progress.next(mod);
-  const openTopic = state.topic ?? (next || mod.subtopics[0]).topic.id;
-  const summary = h('div', {});
+  const openTopic = state.topic ?? (progress.next(mod) || mod.subtopics[0]).topic.id;
   const exam = progress.exam(mod);
+  const q = progress.questions(mod);
+  const c = progress.averageConfidence(mod);
+  const percent = h('strong', { class: 'num' });
+  const ticked = h('span', { class: 'soft num' });
+  const progressBar = bar(progress.module(mod).percent);
+  const skipped = h('p', { class: 'soft side-skipped' });
   const speed = h('span', { class: 'soft side-pace' });
   const drawSummary = () => {
     const p = progress.module(mod);
-    const c = progress.averageConfidence(mod);
-    const q = progress.questions(mod);
+    const n = progress.skippedIn(mod);
+    percent.textContent = `${p.percent}%`;
+    ticked.textContent = `${p.done} of ${p.total} subtopics`;
+    progressBar.set(p.percent);
+    skipped.textContent = n ? `${n} skipped for now` : '';
     speed.textContent = pace(p.total - p.done, daysUntil(exam.date)) || '';
-    summary.replaceChildren(...[
-      h('div', { class: 'side-progress' }, h('strong', { class: 'num' }, `${p.percent}%`), h('span', { class: 'soft num' }, `${p.done} of ${p.total} subtopics`)),
-      bar(p.percent),
-      q.total > 0 && h('div', { class: 'side-questions' }, h('span', { class: 'soft num' }, questionCount(q)), bar(q.percent, true)),
-      h('p', { class: 'soft side-conf' }, c ? `Average confidence ${c.average.toFixed(1)} of 4` : 'No confidence ratings yet')].filter(Boolean));
   };
   drawSummary();
 
-  const side = h('aside', { class: 'side' }, summary,
+  const folderButtons = mod.files.map((folder) => h('button', {
+    type: 'button', onclick: () => showFolder(state.folder === folder.name ? undefined : folder.name),
+  }, h('span', {}, folder.name), h('span', { class: 'soft num' }, folder.files.length)));
+  const side = h('aside', { class: 'side' },
+    h('div', { class: 'side-progress' }, percent, ticked),
+    progressBar,
+    skipped,
+    q.total > 0 && h('div', { class: 'side-questions' }, h('span', { class: 'soft num' }, questionCount(q)), bar(q.percent, true)),
+    h('p', { class: 'soft side-conf' }, c ? `Average confidence ${c.average.toFixed(1)} of 4` : 'No confidence ratings yet'),
     h('button', { type: 'button', class: 'side-exam', title: 'Change the exam date', onclick: () => go({ view: 'settings', focus: mod.id }) },
       h('span', { class: 'soft' }, 'Exam'), h('strong', { class: 'num' }, countdown(exam.date)), h('span', { class: 'soft' }, longDate(exam.date)),
       exam.placeholder && h('span', { class: 'placeholder' }, 'Placeholder date'), speed),
-    h('nav', { class: 'side-files', 'aria-label': 'Files' }, mod.files.map((folder) => h('button', {
-      type: 'button', 'aria-current': state.folder === folder.name ? 'true' : null,
-      onclick: () => go({ view: 'module', mod: mod.id, folder: state.folder === folder.name ? undefined : folder.name }, { replace: true }),
-    }, h('span', {}, folder.name), h('span', { class: 'soft num' }, folder.files.length)))));
+    h('nav', { class: 'side-files', 'aria-label': 'Files' }, folderButtons));
 
-  const folder = mod.files.find((f) => f.name === state.folder);
-  const main = folder ? files() : topics();
+  // Topics and files take turns in the same place, so the rest of the page stays still.
+  const topicList = topics();
+  let main = topicList;
+  const showFolder = (name) => {
+    state.folder = name;
+    const folder = mod.files.find((f) => f.name === name);
+    folderButtons.forEach((b, i) => { if (mod.files[i] === folder) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    const now = folder ? files(folder) : topicList;
+    main.replaceWith(now);
+    main = now;
+  };
 
-  function files() {
+  function files(folder) {
     return h('main', { class: 'mod-main' }, h('h2', { class: 'files-title' }, folder.name),
       h('ul', { class: 'files' }, folder.files.map((f) => h('li', { class: 'file' }, h('button', {
         type: 'button', disabled: !assets.ready, onclick: () => go({ view: 'study', mod: mod.id, file: f.file }),
@@ -43,45 +59,82 @@ export function moduleView({ mod, progress, pins, go, assets, state }) {
   }
 
   function topics() {
-    return h('main', { class: 'mod-main' }, mod.topics.map((topic) => {
+    const study = new Map();
+    const drawNext = () => { const next = progress.next(mod); for (const [sub, button] of study) button.classList.toggle('primary', sub === next); };
+    let opened = null;
+
+    const topicSection = (topic) => {
       const count = h('span', { class: 'soft num' });
-      const drawCount = () => { const p = progress.topic(mod, topic); count.textContent = p.total ? `${p.done}/${p.total}` : ''; };
-      drawCount();
-      const list = h('div', { class: 'subs' }, topic.note && h('p', { class: 'soft topic-note' }, topic.note), topic.subtopics.map((sub) => {
+      const drawCount = () => {
+        const p = progress.topic(mod, topic);
+        const n = progress.skippedIn(mod, topic.subtopics);
+        count.textContent = [n && `${n} skipped`, p.total && `${p.done}/${p.total}`].filter(Boolean).join(', ');
+      };
+      const row = (sub) => {
         const q = progress.questions(mod, [sub]);
-        const row = h('div', { class: 'sub', 'data-done': String(progress.isDone(mod, sub)) },
-          tick(`Done: ${sub.name}`, progress.isDone(mod, sub), () => {
-            const now = progress.toggleDone(mod, sub);
-            row.dataset.done = String(now);
-            drawCount();
-            drawSummary();
-            return now;
-          }),
+        const changed = () => {
+          el.dataset.done = String(progress.isDone(mod, sub));
+          el.dataset.skipped = String(progress.isSkipped(mod, sub));
+          skip.show();
+          drawCount();
+          drawSummary();
+          drawNext();
+        };
+        const skip = skipButton(progress, mod, sub, () => changed());
+        const button = h('button', { type: 'button', class: 'btn', 'aria-label': `Study ${sub.name}`, onclick: () => go({ view: 'study', mod: mod.id, sub: sub.id }) }, 'Study');
+        study.set(sub, button);
+        const el = h('div', { class: 'sub', 'data-done': String(progress.isDone(mod, sub)), 'data-skipped': String(progress.isSkipped(mod, sub)) },
+          tick(`Done: ${sub.name}`, progress.isDone(mod, sub), () => { const now = progress.toggleDone(mod, sub); changed(); return now; }),
           h('span', { class: 'sub-name' }, sub.name, sub.optional && h('span', { class: 'soft' }, ' (optional)')),
+          skip,
           confidenceDots(progress.confidence(mod, sub)),
           h('span', { class: `sub-count num ${q.total && q.done === q.total ? 'all' : 'soft'}` }, questionCount(q)),
-          h('button', { type: 'button', class: sub === next ? 'btn primary' : 'btn', 'aria-label': `Study ${sub.name}`, onclick: () => go({ view: 'study', mod: mod.id, sub: sub.id }) }, 'Study'));
-        return row;
-      }));
-      const head = h('button', { type: 'button', class: 'topic-head', 'aria-expanded': String(topic.id === openTopic) }, icon('right', 14), h('span', { class: 'topic-name' }, topic.name), count);
-      const section = h('section', { class: 'topic' }, head, list);
-      const show = (on) => { head.setAttribute('aria-expanded', String(on)); list.hidden = !on; };
-      show(topic.id === openTopic);
+          button);
+        return el;
+      };
+      drawCount();
+      const list = reveal(topic.id === openTopic, h('div', { class: 'subs' }, topic.note && h('p', { class: 'soft topic-note' }, topic.note), topic.subtopics.map(row)));
+      const head = h('button', { type: 'button', class: 'topic-head' }, icon('right', 14), h('span', { class: 'topic-name' }, topic.name), count);
+      const section = { show(on) { head.setAttribute('aria-expanded', String(on)); list.show(on); } };
+      section.show(topic.id === openTopic);
+      if (topic.id === openTopic) opened = section;
+      // One topic is open at a time. The heading you clicked stays put while the one above it closes.
       head.addEventListener('click', () => {
-        const on = head.getAttribute('aria-expanded') !== 'true';
-        for (const other of section.parentElement.querySelectorAll('.topic-head[aria-expanded="true"]')) {
-          other.setAttribute('aria-expanded', 'false');
-          other.nextElementSibling.hidden = true;
-        }
-        show(on);
+        const on = opened !== section;
+        holdStill(head);
+        opened?.show(false);
+        section.show(on);
+        opened = on ? section : null;
         state.topic = on ? topic.id : '';
       });
-      return section;
-    }));
+      return h('section', { class: 'topic' }, head, list);
+    };
+
+    const el = h('main', { class: 'mod-main' }, mod.topics.map(topicSection));
+    drawNext();
+    return el;
   }
 
-  return h('div', { class: 'screen module' },
+  const el = h('div', { class: 'screen module' },
     h('header', { class: 'topbar drag' }, iconButton('left', 'Main menu', () => go({ view: 'menu' })),
       h('strong', {}, mod.code), h('span', { class: 'soft' }, mod.name), h('span', { class: 'fill' }), iconButton('settings', 'Settings', () => go({ view: 'settings' }))),
     h('div', { class: 'mod-cols' }, side, main));
+  if (state.folder) showFolder(state.folder);
+
+  // Scrolls along with whatever is opening and closing above `target`, until you scroll yourself.
+  let holding = 0;
+  el.addEventListener('wheel', () => { holding = 0; }, { passive: true });
+  function holdStill(target) {
+    const { top } = target.getBoundingClientRect();
+    const until = performance.now() + 300;
+    const mine = holding = until;
+    const step = () => {
+      if (holding !== mine || !el.isConnected) return;
+      el.scrollTop += target.getBoundingClientRect().top - top;
+      if (performance.now() < until) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  return el;
 }
