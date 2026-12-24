@@ -75,3 +75,23 @@ test('questions are counted for a subtopic and a module, optional ones included'
   assert.deepEqual(p.questions(m), { done: 1, total: 4, percent: 25 });
   assert.equal(p.questions(m, [m.subtopics[1]]).total, 0);
 });
+
+test('skipped subtopics are passed over, still count as left, and stop being skipped once ticked', () => {
+  const { p, saves } = setup({ done: { 'm/a': true } });
+  const m = mod();
+  const [, b, c, d] = m.subtopics;
+  assert.equal(p.toggleSkipped(m, b), true);
+  assert.deepEqual(saves.at(-1), ['skipped', { 'm/b': true }]);
+  assert.equal(p.next(m), c);
+  assert.deepEqual(p.module(m), { done: 1, total: 4, percent: 25 });
+  assert.equal(p.skippedIn(m), 1);
+  assert.equal(p.skippedIn(m, [c, d]), 0);
+  p.toggleDone(m, b);
+  assert.equal(p.isSkipped(m, b), false);
+  assert.deepEqual(saves.at(-1), ['skipped', {}]);
+  p.toggleSkipped(m, c);
+  p.toggleSkipped(m, d);
+  assert.equal(p.next(m), null);
+  assert.equal(p.toggleSkipped(m, c), false);
+  assert.equal(p.next(m), c);
+});

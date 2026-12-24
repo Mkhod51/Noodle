@@ -2,8 +2,9 @@
 import { LEVELS } from './progress.js';
 
 // Subtopics you rated 1 or 2, weakest first, then ticked ones that still have questions to do.
+// Skipped ones stay out until you unskip them.
 export function revisit(modules, progress) {
-  const all = modules.flatMap((mod) => mod.subtopics.map((sub) => {
+  const all = modules.flatMap((mod) => mod.subtopics.filter((sub) => !progress.isSkipped(mod, sub)).map((sub) => {
     const { done, total } = progress.questions(mod, [sub]);
     return { mod, sub, level: progress.confidence(mod, sub), left: total - done, done: progress.isDone(mod, sub) };
   }));

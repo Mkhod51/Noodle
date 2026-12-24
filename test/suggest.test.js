@@ -16,6 +16,8 @@ test('revisit puts the weakest first, then ticked subtopics with questions left'
   const p = progress({ done: { 'cs/a': true, 'cs/c': true }, confidence: { 'cs/b': 2, 'cs/d': 1, 'cs/c': 4 } });
   assert.deepEqual(revisit([mod], p).map((x) => [x.sub.id, x.why]), [['d', 'Lost'], ['b', 'Shaky'], ['a', '2 questions left']]);
   assert.deepEqual(revisit([mod], progress({})), []);
+  p.toggleSkipped(mod, mod.subtopics[3]);
+  assert.deepEqual(revisit([mod], p).map((x) => x.sub.id), ['b', 'a']);
 });
 
 test('the question of the day comes from ticked subtopics', () => {

@@ -6,6 +6,7 @@ export const LEVELS = ['Lost', 'Shaky', 'Okay', 'Solid'];
 export function createProgress(data, save, log = () => {}) {
   const done = data.done || {};
   const answered = data.answered || {};
+  const skipped = data.skipped || {};
   const confidence = data.confidence || {};
   const exams = data.exams || {};
   const id = (mod, item) => `${mod.id}/${item.id}`;
@@ -24,7 +25,20 @@ export function createProgress(data, save, log = () => {}) {
 
   return {
     isDone: (mod, sub) => !!done[id(mod, sub)],
-    toggleDone: (mod, sub) => flip(done, 'done', id(mod, sub)),
+    toggleDone(mod, sub) {
+      const now = flip(done, 'done', id(mod, sub));
+      if (now && skipped[id(mod, sub)]) this.toggleSkipped(mod, sub);
+      return now;
+    },
+    // Put off on purpose. It still counts as left to do, but nothing suggests it until you unskip it.
+    isSkipped: (mod, sub) => !!skipped[id(mod, sub)],
+    toggleSkipped(mod, sub) {
+      const key = id(mod, sub);
+      if (skipped[key]) delete skipped[key]; else skipped[key] = true;
+      save('skipped', skipped);
+      return !!skipped[key];
+    },
+    skippedIn: (mod, subs = mod.subtopics) => subs.filter((s) => skipped[id(mod, s)]).length,
     // A question can sit under one subtopic only, but its number can repeat in another module.
     isAnswered: (mod, q) => !!answered[id(mod, q)],
     toggleAnswered: (mod, q) => flip(answered, 'answered', id(mod, q)),
@@ -50,7 +64,7 @@ export function createProgress(data, save, log = () => {}) {
 
     topic: (mod, topic) => tally(mod, topic.subtopics),
     module: (mod) => tally(mod, mod.subtopics),
-    next: (mod) => counted(mod.subtopics).find((s) => !done[id(mod, s)]) || null,
+    next: (mod) => counted(mod.subtopics).find((s) => !done[id(mod, s)] && !skipped[id(mod, s)]) || null,
 
     // Until you set a date yourself, the one in the module file is a placeholder.
     exam: (mod) => (exams[mod.id] ? { date: exams[mod.id], placeholder: false } : { date: mod.exam.date, placeholder: !!mod.exam.placeholder }),
