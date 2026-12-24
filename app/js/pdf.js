@@ -68,7 +68,11 @@ class Sheet {
       if (this.task !== task) return;
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', `Page ${this.number}`);
-      this.el.querySelector('canvas')?.remove();
+      // Only a page's first picture fades in. A sharper one just takes its place, and moving it doesn't fade it again.
+      const old = this.el.querySelector('canvas');
+      const still = () => { canvas.style.animation = 'none'; };
+      if (old) still(); else canvas.addEventListener('animationend', still);
+      old?.remove();
       this.el.prepend(canvas);
       this.el.classList.add('ready');
       if (this.kind === 'page') await this.text(scale, x, y);

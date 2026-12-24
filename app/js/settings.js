@@ -16,13 +16,19 @@ export function createSettings(saved, save, root = document.documentElement) {
     root.dataset.theme = now.theme;
     root.dataset.pages = now.pages;
   };
+  // Colours change all at once, instead of buttons fading after the background.
+  const applyAtOnce = () => {
+    root.classList.add('still');
+    apply();
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('still')));
+  };
   apply();
   return {
     get: (key) => now[key],
     set(key, value) {
       now[key] = value;
       save('settings', now);
-      apply();
+      if (key === 'theme') applyAtOnce(); else apply();
     },
   };
 }

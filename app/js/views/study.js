@@ -1,5 +1,5 @@
 import { h, iconButton } from '../dom.js';
-import { confidencePicker, pinButton } from '../widgets.js';
+import { confidencePicker, pinButton, skipButton } from '../widgets.js';
 import { neighbour } from '../modules.js';
 import { fileName } from '../tabs.js';
 import { missing } from './menu.js';
@@ -25,8 +25,9 @@ export function studyView({ mod, sub, file, progress, settings, places, recent, 
 
   const done = sub && h('button', { type: 'button', class: 'btn primary done' });
   const drawDone = () => { if (done) done.textContent = progress.isDone(mod, sub) ? 'Done, undo' : 'Mark done'; };
-  done?.addEventListener('click', () => { progress.toggleDone(mod, sub); drawDone(); });
+  done?.addEventListener('click', () => { progress.toggleDone(mod, sub); drawDone(); skip.show(); });
   drawDone();
+  const skip = sub && skipButton(progress, mod, sub, () => {});
 
   const area = h('div', { class: 'split' });
   const splitButton = iconButton('split', 'One side or two', () => toggleSplit());
@@ -35,6 +36,7 @@ export function studyView({ mod, sub, file, progress, settings, places, recent, 
     h('div', { class: 'study-title' }, h('strong', {}, title), h('span', { class: 'soft' }, sub ? sub.topic.name : mod.code)),
     h('span', { class: 'fill' }),
     sub && confidencePicker(progress.confidence(mod, sub), (n) => progress.setConfidence(mod, sub, n)),
+    skip,
     pinButton(pins, place),
     splitButton,
     sub && iconButton('left', 'Previous subtopic', () => move(-1), { disabled: !neighbour(mod, sub, -1) }),

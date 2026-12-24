@@ -1,4 +1,4 @@
-import { h, icon, iconButton } from '../dom.js';
+import { h, icon, iconButton, leave } from '../dom.js';
 import { createTabs, subtopicTabs, fileName } from '../tabs.js';
 import { createViewer } from '../pdf.js';
 import { fromAnchor, toAnchor } from '../places.js';
@@ -14,7 +14,7 @@ function closePicker() {
   openPicker = null;
   removeEventListener('pointerdown', away, true);
   removeEventListener('keydown', away, true);
-  picker.remove();
+  leave(picker);
   return picker.dataset.side;
 }
 
@@ -95,7 +95,7 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
     const away = (e) => {
       if (e.type === 'keydown' ? e.key !== 'Escape' : picker.contains(e.target) || button.contains(e.target)) return;
       // Escape only closes the list. A click closes it and still does what it was meant to.
-      if (e.type === 'keydown') e.stopPropagation();
+      if (e.type === 'keydown') { e.stopPropagation(); button.focus(); }
       closePicker();
     };
     addEventListener('pointerdown', away, true);
@@ -116,7 +116,8 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
       return { files: tabs.list().filter((t) => t.kind === 'file').map((t) => t.file), active: tabs.active()?.id, scroll: Object.fromEntries(places), answers: [...openAnswers] };
     },
     closeTab: () => close(tabs.active().id),
-    zoom() { zoom(); viewer?.redraw(); },
+    // The page you were on stays put while they all change size.
+    zoom() { remember(); zoom(); pane.restore(); viewer?.redraw(); },
     // Questions can be open on both sides, so a tick on one shows on the other.
     sync: () => scroller.firstElementChild?.sync?.(),
     destroy() { turn += 1; shown = null; clearTimeout(timer); viewer?.destroy(); closePicker(); },
