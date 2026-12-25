@@ -20,6 +20,8 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
 - No chat or AI features in the app. The Copy button exists so questions can be pasted elsewhere.
 - The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
+- Skipped means put off on purpose: never suggested, still counted as left to do.
+- Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js and `leave` in dom.js.
 - Answers we wrote are labelled as ours. Official ones come first.
 
 ## Common jobs
@@ -38,7 +40,7 @@ app/js/views/             one file per screen; panels.js is the main menu's pane
 app/js/pdf.js             draws PDF pages and crops
 app/js/book.js            finds the page numbers to link on contents and index pages
 app/js/questions.js       loads a question's text and answer; markdown.js displays them
-app/js/progress.js        ticks, questions done, confidence, exam dates
+app/js/progress.js        ticks, skips, questions done, confidence, exam dates
 app/js/activity.js        what was ticked on each day, for the grid on the main menu
 app/js/refs.js            saved pointers to a subtopic or file, used by recent and pins
 app/js/suggest.js         what to revisit, the question of the day, exam pace
