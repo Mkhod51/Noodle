@@ -23,14 +23,14 @@ export function reveal(open, ...children) {
 
 // Puts a subtopic off on purpose, or brings it back.
 export function skipButton(progress, mod, sub, changed) {
-  const el = iconButton('skip', '');
-  el.classList.add('skip');
+  const el = h('button', { type: 'button', class: 'btn skip' });
   el.show = () => {
     const on = progress.isSkipped(mod, sub);
     el.hidden = progress.isDone(mod, sub);
+    el.textContent = on ? 'Skipped' : 'Skip';
     el.setAttribute('aria-pressed', String(on));
     el.setAttribute('aria-label', on ? `Stop skipping ${sub.name}` : `Skip ${sub.name} for now`);
-    el.title = on ? 'Skipped for now. Click to bring it back' : 'Skip for now';
+    el.title = on ? 'Bring it back' : 'Leave this for later';
   };
   el.addEventListener('click', () => { progress.toggleSkipped(mod, sub); el.show(); changed(); });
   el.show();

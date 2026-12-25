@@ -4,8 +4,7 @@
 .side-progress strong { font-size: 30px; font-weight: 650; line-height: 1; }
 .side-questions { margin-top: 14px; }
 .side-questions .bar { margin-top: 6px; }
-.side-skipped { margin-top: 10px; }
-.side-skipped:empty { display: none; }
+.side-skipped { padding-top: 10px; }
 .side-conf { margin-top: 12px; }
 .side-exam { width: calc(100% + 24px); margin: 18px -12px; padding: 12px; display: flex; flex-direction: column; border-radius: 10px; background: var(--panel); transition: background 0.15s; }
 .side-exam:hover { background: var(--raised); }

@@ -13,6 +13,7 @@ export function moduleView({ mod, progress, pins, go, assets, state }) {
   const ticked = h('span', { class: 'soft num' });
   const progressBar = bar(progress.module(mod).percent);
   const skipped = h('p', { class: 'soft side-skipped' });
+  const skippedLine = reveal(progress.skippedIn(mod) > 0, skipped);
   const speed = h('span', { class: 'soft side-pace' });
   const drawSummary = () => {
     const p = progress.module(mod);
@@ -20,7 +21,8 @@ export function moduleView({ mod, progress, pins, go, assets, state }) {
     percent.textContent = `${p.percent}%`;
     ticked.textContent = `${p.done} of ${p.total} subtopics`;
     progressBar.set(p.percent);
-    skipped.textContent = n ? `${n} skipped for now` : '';
+    if (n) skipped.textContent = `${n} skipped for now`;
+    skippedLine.show(n > 0);
     speed.textContent = pace(p.total - p.done, daysUntil(exam.date)) || '';
   };
   drawSummary();
@@ -31,7 +33,7 @@ export function moduleView({ mod, progress, pins, go, assets, state }) {
   const side = h('aside', { class: 'side' },
     h('div', { class: 'side-progress' }, percent, ticked),
     progressBar,
-    skipped,
+    skippedLine,
     q.total > 0 && h('div', { class: 'side-questions' }, h('span', { class: 'soft num' }, questionCount(q)), bar(q.percent, true)),
     h('p', { class: 'soft side-conf' }, c ? `Average confidence ${c.average.toFixed(1)} of 4` : 'No confidence ratings yet'),
     h('button', { type: 'button', class: 'side-exam', title: 'Change the exam date', onclick: () => go({ view: 'settings', focus: mod.id }) },

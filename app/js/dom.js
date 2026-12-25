@@ -22,7 +22,6 @@ const PATHS = {
   check: 'M3.5 8.4l3 3 6-7',
   copy: 'M6 5.5h7.5V13H6zM10 5.5V3H2.5v7.5H6',
   pin: 'M5.5 2.5h5M6.5 2.5v4L4.5 9v1h7V9l-2-2.5v-4M8 10v3.5',
-  skip: 'M3.5 4l5 4-5 4zM12 4v8',
   split: 'M2.5 3.5h11v9h-11zM8 3.5v9',
   single: 'M2.5 3.5h11v9h-11z',
   settings: 'M2.5 5h6M12 5h1.5M2.5 11H4M7.5 11h6M10.2 3.4v3.2M5.8 9.4v3.2',

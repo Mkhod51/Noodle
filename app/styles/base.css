@@ -78,10 +78,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .conf-dots i.on { background: var(--accent); }
 
 /* Skip shows up on the row you point at, and stays on the ones you skipped. */
-.skip { background: none; color: var(--soft); }
-.skip:hover { background: var(--raised); }
+.skip { min-width: 78px; padding: 0 10px; background: none; color: var(--soft); font-weight: 450; }
+.skip:hover { background: var(--raised); color: var(--ink); }
 .skip[aria-pressed='true'] { color: var(--accent); }
-.skip[aria-pressed='true'] path { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
 .skip[hidden] { display: none; }
 .sub .skip { margin-right: 6px; opacity: 0; transition: opacity 0.15s, transform 0.1s, background 0.2s; }
 .sub:hover .skip, .sub .skip:is(:focus-visible, [aria-pressed='true']) { opacity: 1; }

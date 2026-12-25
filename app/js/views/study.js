@@ -36,11 +36,11 @@ export function studyView({ mod, sub, file, progress, settings, places, recent, 
     h('div', { class: 'study-title' }, h('strong', {}, title), h('span', { class: 'soft' }, sub ? sub.topic.name : mod.code)),
     h('span', { class: 'fill' }),
     sub && confidencePicker(progress.confidence(mod, sub), (n) => progress.setConfidence(mod, sub, n)),
-    skip,
     pinButton(pins, place),
     splitButton,
     sub && iconButton('left', 'Previous subtopic', () => move(-1), { disabled: !neighbour(mod, sub, -1) }),
     sub && iconButton('right', 'Next subtopic', () => move(1), { disabled: !neighbour(mod, sub, 1) }),
+    skip,
     done);
 
   const handle = h('div', { class: 'handle', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize the two sides', tabindex: '0' }, h('span'));
