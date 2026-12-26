@@ -1,5 +1,5 @@
 // Checks every module file: the shape and unique ids and, when the course files are here,
-// that every page exists and every question has its text and an answer that displays properly.
+// that every page exists, and every question and quiz is complete and displays properly.
 //   npm run check
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,20 +7,41 @@ import { fileURLToPath } from 'node:url';
 import { validDate } from '../app/js/dates.js';
 import { parseQuestion, toHtmlStrict } from '../app/js/markdown.js';
 import { questionFile } from '../app/js/questions.js';
+import { hasQuiz, parseQuiz, quizFile } from '../app/js/quiz.js';
 import { assets, openPdf, root } from './lib/assets.js';
 
 // What is wrong with a question's text file, if anything. text is null when the file is missing.
 export function textProblems(text, official) {
   if (text === null) return ['has no text file'];
-  const { question, answer } = parseQuestion(text);
+  const { question, official: typed, answer } = parseQuestion(text);
   const out = [];
   if (!question) out.push('has no "# Question" part, so it cannot be copied');
   if (!answer && !official) out.push('has no "# Answer" part');
-  for (const [name, part] of [['question', question], ['answer', answer]]) {
-    if ((part.replace(/\\\$/g, '').match(/\$/g) || []).length % 2) out.push(`has a $ without a partner in its ${name}`);
-    try { toHtmlStrict(part); } catch (e) { out.push(`has maths that cannot be shown in its ${name}: ${e.message}`); }
-  }
+  if (official && !typed) out.push('has no "# Official answer" part, so its answer cannot be copied');
+  for (const [name, part] of [['question', question], ['official answer', typed], ['answer', answer]]) out.push(...mathsProblems(part, name));
   return out;
+}
+
+function mathsProblems(text, name) {
+  const out = [];
+  if ((text.replace(/\\\$/g, '').match(/\$/g) || []).length % 2) out.push(`has a $ without a partner in its ${name}`);
+  try { toHtmlStrict(text); } catch (e) { out.push(`has maths that cannot be shown in its ${name}: ${e.message}`); }
+  return out;
+}
+
+// What is wrong with a subtopic's quiz, if anything. text is null when the file is missing.
+export function quizProblems(text) {
+  if (text === null) return ['has no quiz'];
+  const quiz = parseQuiz(text);
+  return quiz.length ? quiz.flatMap((q, i) => {
+    const out = [];
+    if (q.choices.filter((c) => c.right).length !== 1) out.push('needs exactly one right choice');
+    if (q.choices.length < 3 || q.choices.length > 5) out.push('needs three to five choices');
+    if (new Set(q.choices.map((c) => c.text)).size !== q.choices.length) out.push('has the same choice twice');
+    if (!q.why) out.push('does not say why');
+    for (const part of [q.ask, q.why, ...q.choices.map((c) => c.text)]) out.push(...mathsProblems(part, 'text'));
+    return out.map((what) => `quiz question ${i + 1} ${what}`);
+  }) : ['has an empty quiz'];
 }
 
 export function problems(mod, pagesOf = () => null, textOf = null) {
@@ -54,6 +75,7 @@ export function problems(mod, pagesOf = () => null, textOf = null) {
         }
         if (textOf) for (const p of textProblems(textOf(questionFile(mod, q)), !!q.answer)) say(q.source, `${q.id} ${p}`);
       }
+      if (textOf && hasQuiz(sub)) for (const p of quizProblems(textOf(quizFile(mod, sub)))) say(`${sub.id} ${sub.name}`, p);
     }
   }
   for (const folder of mod.files) {
@@ -83,6 +105,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const textOf = (file) => { try { return fs.readFileSync(path.join(assets, file), 'utf8'); } catch { return null; } };
   const found = mods.flatMap((m) => problems(m, (f) => (here ? counts.get(f) : null), here ? textOf : null));
-  console.log(found.length ? found.join('\n') : `${mods.length} modules are fine${here ? `, all ${counts.size} files are there, and every question has its text and an answer` : ' (course files not checked)'}`);
+  console.log(found.length ? found.join('\n') : `${mods.length} modules are fine${here ? `, all ${counts.size} files are there, every question has its text and an answer, and every subtopic has a quiz` : ' (course files not checked)'}`);
   process.exit(found.length ? 1 : 0);
 }
