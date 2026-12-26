@@ -1,10 +1,13 @@
+import { hasQuiz } from './quiz.js';
+
 // The tabs in each side of the study view. Pure data, so it can be tested without a screen.
-// A tab is { id, name, kind } and kind is notes, textbook, questions or file.
+// A tab is { id, name, kind } and kind is notes, textbook, questions, quiz or file.
 export function subtopicTabs(sub) {
   const tabs = [];
   if (sub.notes.length) tabs.push({ id: 'notes', name: 'Notes', kind: 'notes' });
   if (sub.textbook.length) tabs.push({ id: 'textbook', name: 'Textbook', kind: 'textbook' });
   tabs.push({ id: 'questions', name: 'Questions', kind: 'questions', count: sub.questions.length });
+  if (hasQuiz(sub)) tabs.push({ id: 'quiz', name: 'Quiz', kind: 'quiz' });
   return tabs;
 }
 

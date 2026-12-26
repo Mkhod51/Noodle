@@ -1,0 +1,61 @@
+import { h, icon } from '../dom.js';
+import { reveal } from '../widgets.js';
+import { toHtml, toInlineHtml } from '../markdown.js';
+import { quizText } from '../quiz.js';
+
+// What you chose, until you quit or start again, so changing tabs doesn't lose it.
+const chosen = new Map();
+
+const html = (tag, className, text, make = toHtml) => {
+  const el = h(tag, { class: className });
+  el.innerHTML = make(text);
+  return el;
+};
+
+// A few multiple choice questions on one subtopic. Choosing shows the right one and why.
+export async function quizDoc(mod, sub, { onAnswered }) {
+  const quiz = await quizText(mod, sub);
+  if (!quiz.length) {
+    return h('div', { class: 'doc empty' }, h('h2', {}, 'No quiz yet'), h('p', { class: 'soft' }, 'Settings has a button that checks for new files.'));
+  }
+  const id = `${mod.id}/${sub.id}`;
+  if (!chosen.has(id)) chosen.set(id, new Map());
+  const mine = chosen.get(id);
+
+  const cards = quiz.map((q, n) => {
+    const right = q.choices.findIndex((c) => c.right);
+    const verdict = h('strong', {});
+    const why = reveal(false, h('div', { class: 'quiz-why' }, verdict, html('div', 'written', q.why)));
+    const buttons = q.choices.map((c, i) => h('button', { type: 'button', class: 'choice', onclick: () => {
+      if (mine.has(n)) return;
+      mine.set(n, i);
+      onAnswered();
+    } }, h('span', { class: 'choice-mark' }), html('span', 'choice-text', c.text, toInlineHtml)));
+    const draw = () => {
+      const pick = mine.get(n);
+      const done = pick !== undefined;
+      buttons.forEach((b, i) => {
+        const state = !done ? 'open' : i === right ? 'right' : i === pick ? 'wrong' : 'other';
+        if (b.dataset.state === state) return;
+        b.dataset.state = state;
+        b.setAttribute('aria-disabled', String(done));
+        b.firstChild.replaceChildren(state === 'right' ? icon('check', 14) : state === 'wrong' ? icon('close', 14) : 'ABCDEF'[i]);
+      });
+      if (done) verdict.textContent = pick === right ? 'Right' : `Not quite, it's ${'ABCDEF'[right]}`;
+      why.show(done);
+    };
+    const el = h('section', { class: 'quiz-question' }, html('div', 'written quiz-ask', q.ask), h('div', { class: 'choices' }, buttons), why);
+    return { el, draw, won: () => mine.get(n) === right };
+  });
+
+  const score = h('span', { class: 'soft' });
+  const end = reveal(false, h('div', { class: 'quiz-end' }, score, h('button', { type: 'button', class: 'btn', onclick: () => { mine.clear(); onAnswered(); doc.parentElement?.scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Start again')));
+  const doc = h('div', { class: 'doc quiz' }, h('p', { class: 'soft left' }, `${quiz.length} quick questions, written by Claude`), cards.map((c) => c.el), end);
+  doc.sync = () => {
+    cards.forEach((c) => c.draw());
+    score.textContent = `${cards.filter((c) => c.won()).length} of ${quiz.length} right`;
+    end.show(mine.size === quiz.length);
+  };
+  doc.sync();
+  return doc;
+}

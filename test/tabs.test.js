@@ -5,16 +5,17 @@ import { createTabs, fileName, subtopicTabs } from '../app/js/tabs.js';
 const base = { notes: [{}], textbook: [{}], questions: [1, 2] };
 
 test('a subtopic only gets the tabs it has pages for', () => {
-  assert.deepEqual(subtopicTabs(base).map((t) => t.id), ['notes', 'textbook', 'questions']);
-  assert.deepEqual(subtopicTabs({ ...base, textbook: [] }).map((t) => t.id), ['notes', 'questions']);
-  assert.equal(subtopicTabs({ ...base, questions: [] }).at(-1).count, 0);
+  assert.deepEqual(subtopicTabs(base).map((t) => t.id), ['notes', 'textbook', 'questions', 'quiz']);
+  assert.deepEqual(subtopicTabs({ ...base, textbook: [] }).map((t) => t.id), ['notes', 'questions', 'quiz']);
+  assert.deepEqual(subtopicTabs({ ...base, notes: [], textbook: [] }).map((t) => t.id), ['questions']);
+  assert.equal(subtopicTabs({ ...base, questions: [] }).find((t) => t.id === 'questions').count, 0);
 });
 
 test('opening the same file twice reuses its tab', () => {
   const tabs = createTabs(subtopicTabs(base), 'questions');
   tabs.openFile('a.pdf', 'A');
   tabs.openFile('a.pdf', 'A', 12);
-  assert.equal(tabs.list().length, 4);
+  assert.equal(tabs.list().length, 5);
   assert.equal(tabs.active().page, 12);
 });
 
@@ -23,7 +24,7 @@ test('only files close, and closing moves to the neighbour', () => {
   assert.equal(tabs.close('notes'), false);
   tabs.openFile('a.pdf', 'A');
   assert.equal(tabs.close('file:a.pdf'), true);
-  assert.equal(tabs.active().id, 'questions');
+  assert.equal(tabs.active().id, 'quiz');
 });
 
 test('a file on its own cannot be closed', () => {

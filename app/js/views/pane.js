@@ -4,6 +4,7 @@ import { createViewer } from '../pdf.js';
 import { fromAnchor, toAnchor } from '../places.js';
 import { hasFile } from '../refs.js';
 import { pagesDoc, questionsDoc, fileDoc } from './documents.js';
+import { quizDoc } from './quiz.js';
 
 let openPicker = null;
 
@@ -39,7 +40,7 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
   const openFile = (path, page) => { onOpen(path); remember(); tabs.openFile(path, fileName(mod, path), page); draw(true); };
   const boxes = () => {
     const zero = scroller.getBoundingClientRect().top - scroller.scrollTop;
-    return [...scroller.querySelectorAll('.doc > .sheet, .question')].map((x) => { const b = x.getBoundingClientRect(); return { top: b.top - zero, height: b.height }; });
+    return [...scroller.querySelectorAll('.doc > .sheet, .question, .quiz-question')].map((x) => { const b = x.getBoundingClientRect(); return { top: b.top - zero, height: b.height }; });
   };
   const remember = () => { if (shown && scroller.isConnected && scroller.clientHeight) places.set(shown, toAnchor(boxes(), scroller.scrollTop)); };
   let timer = null;
@@ -62,6 +63,7 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
     viewer?.destroy();
     viewer = createViewer(scroller);
     const doc = tab.kind === 'questions' ? await questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange })
+      : tab.kind === 'quiz' ? await quizDoc(mod, sub, { onAnswered })
       : tab.kind === 'file' ? await fileDoc(viewer, mod, tab.file, scroller)
         : pagesDoc(viewer, mod, sub[tab.kind], openFile);
     if (mine !== turn) return;

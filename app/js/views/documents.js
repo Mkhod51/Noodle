@@ -3,6 +3,7 @@ import { reveal, tick } from '../widgets.js';
 import { bookOf, linksFor } from '../book.js';
 import { copyText, questionText } from '../questions.js';
 import { toHtml } from '../markdown.js';
+import { hasQuiz } from '../quiz.js';
 
 const block = (children) => h('div', { class: 'doc' }, children);
 
@@ -19,7 +20,8 @@ export function pagesDoc(viewer, mod, ranges, openFile) {
 export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange }) {
   if (!sub.questions.length) {
     return h('div', { class: 'doc empty' }, h('h2', {}, 'No questions for this one'),
-      h('p', {}, `Nothing in your files covers ${sub.name}.`));
+      h('p', {}, `Nothing in your files covers ${sub.name}.`),
+      hasQuiz(sub) && h('p', { class: 'soft' }, 'The Quiz tab has a few to check you understood it.'));
   }
   const left = h('p', { class: 'soft left' });
   const drawLeft = () => {
