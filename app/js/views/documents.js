@@ -1,7 +1,7 @@
 import { h, icon } from '../dom.js';
 import { reveal, tick } from '../widgets.js';
 import { bookOf, linksFor } from '../book.js';
-import { questionText } from '../questions.js';
+import { copyText, questionText } from '../questions.js';
 import { toHtml } from '../markdown.js';
 
 const block = (children) => h('div', { class: 'doc' }, children);
@@ -19,8 +19,7 @@ export function pagesDoc(viewer, mod, ranges, openFile) {
 export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange }) {
   if (!sub.questions.length) {
     return h('div', { class: 'doc empty' }, h('h2', {}, 'No questions for this one'),
-      h('p', {}, `Nothing in your files covers ${sub.name}.`),
-      h('p', { class: 'soft' }, 'Ask Claude to write some if you want practice.'));
+      h('p', {}, `Nothing in your files covers ${sub.name}.`));
   }
   const left = h('p', { class: 'soft left' });
   const drawLeft = () => {
@@ -48,26 +47,27 @@ export function questionCard(viewer, mod, q, progress, { onAnswered, onToggle = 
   });
   const fold = answerFold(viewer, mod, q, onToggle);
   const el = h('section', { class: 'question' },
-    h('header', {}, box, h('strong', {}, q.source), copyButton(mod, q)),
+    h('header', {}, box, h('strong', {}, q.source), copyButton(mod, q, 'question', 'Copy'), copyButton(mod, q, 'both', 'Copy both')),
     viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), fold.parts);
   const sync = () => { const now = progress.isAnswered(mod, q); box.show(now); el.dataset.done = String(now); };
   sync();
   return { el, sync, ready: open ? fold.open() : null };
 }
 
-// Copies the question as text, with its maths as LaTeX, ready to paste into a chat.
-function copyButton(mod, q) {
-  const label = h('span', {}, 'Copy');
-  const button = h('button', { type: 'button', class: 'btn copy', 'aria-label': `Copy ${q.source}` }, icon('copy', 14), label);
+// Copies the question, the answer or both as text, with maths as LaTeX, ready to paste into a chat.
+function copyButton(mod, q, what, name) {
+  const label = h('span', {}, name);
+  const title = { question: 'Copy the question', answer: 'Copy the answer', both: 'Copy the question and its answer' }[what];
+  const button = h('button', { type: 'button', class: `btn copy copy-${what}`, title, 'aria-label': `${title}: ${q.source}` }, icon('copy', 14), label);
   let timer = null;
   button.addEventListener('click', async () => {
-    const { question } = await questionText(mod, q);
-    const ok = question && await navigator.clipboard.writeText(`${mod.code}, ${q.source}\n\n${question}${q.hint ? `\n\n${q.hint}` : ''}\n`).then(() => true, () => false);
+    const text = copyText(mod, q, await questionText(mod, q), what);
+    const ok = text && await navigator.clipboard.writeText(text).then(() => true, () => false);
     button.dataset.state = ok ? 'copied' : 'failed';
     button.firstChild.replaceWith(icon(ok ? 'check' : 'close', 14));
     label.textContent = ok ? 'Copied' : 'No text yet';
     clearTimeout(timer);
-    timer = setTimeout(() => { delete button.dataset.state; button.firstChild.replaceWith(icon('copy', 14)); label.textContent = 'Copy'; }, 1600);
+    timer = setTimeout(() => { delete button.dataset.state; button.firstChild.replaceWith(icon('copy', 14)); label.textContent = name; }, 1600);
   });
   return button;
 }
@@ -100,7 +100,7 @@ function answerFold(viewer, mod, q, onToggle) {
     await show(open);
     onToggle(open);
   });
-  return { parts: [button, body], open: () => show(true) };
+  return { parts: [h('div', { class: 'fold-row' }, button, copyButton(mod, q, 'answer', 'Copy answer')), body], open: () => show(true) };
 }
 
 // A whole file. Books also get a bar for jumping around, and links on their contents and index pages.

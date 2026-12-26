@@ -37,16 +37,18 @@ const loose = build(false);
 const strict = build(true);
 
 export const toHtml = (text) => loose.parse(text);
+export const toInlineHtml = (text) => loose.parseInline(text);
 export const toHtmlStrict = (text) => strict.parse(text);
 
-// A question file has a "# Question" part and, unless the official answer says it all, an "# Answer" part.
+// A question file has a "# Question" part, then "# Official answer" typed out if there is one, for copying,
+// and "# Answer" for ours, which can be left out when the official one says it all.
 export function parseQuestion(text) {
-  const parts = { question: '', answer: '' };
+  const parts = { question: '', official: '', answer: '' };
   let now = null;
   for (const line of text.replace(/\r/g, '').split('\n')) {
-    const m = /^# (Question|Answer)\s*$/.exec(line);
-    if (m) now = m[1].toLowerCase();
+    const m = /^# (Question|Official answer|Answer)\s*$/.exec(line);
+    if (m) now = m[1].split(' ')[0].toLowerCase();
     else if (now) parts[now] += `${line}\n`;
   }
-  return { question: parts.question.trim(), answer: parts.answer.trim() };
+  return { question: parts.question.trim(), official: parts.official.trim(), answer: parts.answer.trim() };
 }

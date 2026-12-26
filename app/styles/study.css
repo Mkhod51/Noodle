@@ -52,7 +52,7 @@
 [data-pages='white'] .question > .crop, [data-pages='white'] .answer > .crop { margin-inline: 10px; max-width: calc(100% - 20px); }
 /* The white border is drawn outside the picture, so everything next to it needs that much more room. */
 [data-pages='white'] .question > header { margin-bottom: 18px; }
-[data-pages='white'] .question > .crop + :is(.fold, .hint) { margin-top: 28px; }
+[data-pages='white'] .question > .crop + :is(.fold-row, .hint) { margin-top: 28px; }
 [data-pages='white'] .answer:has(> .crop:first-child) { padding-top: 32px; }
 [data-pages='white'] .answer .crop + .from { margin-top: 34px; }
 
@@ -67,14 +67,18 @@
 .question { margin-bottom: 38px; }
 .question > header { display: flex; align-items: center; gap: 4px; min-height: 38px; margin: 0 0 8px -8px; }
 /* Zooming widens the pages. Everything around them stays inside the pane, and written answers get bigger instead. */
-.question > header, .fold, .answer .from, .hint { max-width: 100cqw; }
+.question > header, .fold-row, .answer .from, .hint { max-width: 100cqw; }
 .question > header strong { flex: 1; min-width: 0; font-weight: 600; line-height: 1.3; }
 .question[data-done='true'] > header strong { color: var(--soft); }
 .hint { margin-top: 10px; }
-.copy { flex: none; min-width: 92px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+
+.copy { flex: none; min-width: 86px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.copy-both { min-width: 114px; }
 .copy[data-state='copied'] { color: var(--accent); }
-.fold { width: 100%; height: 38px; margin-top: 18px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 9px; background: var(--raised); font-weight: 500; }
-.fold .soft { margin-left: auto; font-weight: 400; }
+.fold-row { display: flex; gap: 8px; margin-top: 18px; }
+.fold-row .copy { min-width: 128px; min-height: 38px; }
+.fold { flex: 1; min-width: 0; height: 38px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 9px; background: var(--raised); font-weight: 500; }
+.fold .soft { margin-left: auto; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fold .icon { transition: transform 0.22s ease-out; }
 .fold[aria-expanded='true'] .icon { transform: rotate(90deg); }
 .answer { padding: 22px 12px 12px; }
