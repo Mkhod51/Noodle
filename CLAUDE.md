@@ -7,9 +7,9 @@ A Mac study app for one student. Each subtopic opens its notes, textbook pages a
 | Repo | Holds | Visibility |
 | --- | --- | --- |
 | `Noodle` (this one) | The app, and `modules/*.json`, which only point at files and pages | **Public** |
-| `Noodle-assets` | PDFs, and the text and answer of every question | **Private** |
+| `Noodle-assets` | PDFs, the text and answers of every question, and the quizzes | **Private** |
 
-**Never put course material in this repo**: no PDFs, screenshots, question text or answers, including in tests, docs and commit messages. `assets/` is ignored by git.
+**Never put course material in this repo**: no PDFs, screenshots, question text, quizzes or answers, including in tests, docs and commit messages. `assets/` is ignored by git.
 
 On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. The app and the scripts both read it from there. `NOODLE_ASSETS=/some/folder` points them somewhere else.
 
@@ -18,7 +18,7 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 - Dark, muted, quiet screens, with small satisfying animations. Nothing childish or crowded.
 - Everything opens inside the app, never in Preview.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
-- No chat or AI features in the app. The Copy button exists so questions can be pasted elsewhere.
+- No chat or AI features in the app. The copy buttons exist so questions and answers can be pasted elsewhere.
 - The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
 - Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js and `leave` in dom.js.
@@ -27,7 +27,7 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 ## Common jobs
 
 - **Add a module**: follow [docs/adding-a-module.md](docs/adding-a-module.md), or run the `add-module` skill. No app code changes.
-- **Write or fix answers**: follow [docs/writing-answers.md](docs/writing-answers.md).
+- **Write or fix answers and quizzes**: follow [docs/writing-answers.md](docs/writing-answers.md).
 - **Change the app**: see the map below, then run `npm test` and `npm run check`.
 - **Release**: `npm run dist` on a Mac makes `dist/Noodle-mac.zip`. Ask the student before publishing a release.
 
@@ -39,7 +39,9 @@ app/js/main.js            moves between screens
 app/js/views/             one file per screen; panels.js is the main menu's panels, documents.js draws notes, questions and whole files
 app/js/pdf.js             draws PDF pages and crops
 app/js/book.js            finds the page numbers to link on contents and index pages
-app/js/questions.js       loads a question's text and answer; markdown.js displays them
+app/js/course.js          loads the text files kept with the course files
+app/js/questions.js       a question's text and answers, and what the copy buttons copy; markdown.js displays them
+app/js/quiz.js            reads a subtopic's quiz; views/quiz.js shows it
 app/js/progress.js        ticks, skips, questions done, confidence, exam dates
 app/js/activity.js        what was ticked on each day, for the grid on the main menu
 app/js/refs.js            saved pointers to a subtopic or file, used by recent and pins

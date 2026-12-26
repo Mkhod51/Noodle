@@ -1,6 +1,6 @@
 # Noodle
 
-A Mac app for working through my modules. Every subtopic opens its notes, textbook pages and questions side by side, with nothing opening in Preview.
+A Mac app for working through my modules. Every subtopic opens its notes, textbook pages, questions and a short quiz side by side, with nothing opening in Preview.
 
 ## Install
 
@@ -27,8 +27,9 @@ brew install gh && gh auth login && gh auth setup-git
   - **Pinned** and **Recent**: press the pin on any subtopic or file to keep it here.
   - **Quick note**: a box for things to ask or look up. It saves as you type.
 - **Module page**: every topic and subtopic, with ticks, questions done, a confidence rating from 1 to 4, how many subtopics a week will finish it by the exam, and the textbook, past papers, problem sets and notes. **Skip** leaves a subtopic for later: Noodle stops suggesting it, but it still counts as left to do, until you bring it back or tick it.
-- **Study**: two sides with a divider you can drag. Each side has tabs for Notes, Textbook and Questions, and **+** opens any other file. The textbook's contents and index pages are clickable, and you can type a page number.
-- **Questions**: cut straight from the papers. **Copy** gives you the text to paste anywhere, and **Answer** drops down underneath. Answers are official where there is one, and marked as written by Claude where there isn't. If a subtopic has no questions, it says so.
+- **Study**: two sides with a divider you can drag. Each side has tabs for Notes, Textbook, Questions and Quiz, and **+** opens any other file. The textbook's contents and index pages are clickable, and you can type a page number.
+- **Questions**: cut straight from the papers. **Answer** drops down underneath. **Copy** gives you the question as text to paste anywhere, **Copy answer** the answer, and **Copy both** the two together. Answers are official where there is one, and marked as written by Claude where there isn't. If a subtopic has no questions, it says so.
+- **Quiz**: three multiple choice questions on each subtopic, written by Claude, to check you understood it. Pick a choice to see if it's right and why.
 - **Settings**: exam dates, colour theme, dark or white pages, and the course files.
 
 Exam dates start as **15 May 2027, which is a placeholder**. Set the real ones in Settings or on a module's page.
@@ -43,7 +44,7 @@ Open Claude Code in this folder and give it the module's folder of PDFs:
 /add-module CS258 ~/Degree/Year2/CS258
 ```
 
-It splits the module into subtopics, cuts out the questions, writes the answers and checks everything. To do it by hand, or to see what it does, read [Adding a module](docs/adding-a-module.md). [CLAUDE.md](CLAUDE.md) is the background any agent needs.
+It splits the module into subtopics, cuts out the questions, writes the answers and quizzes and checks everything. To do it by hand, or to see what it does, read [Adding a module](docs/adding-a-module.md). [CLAUDE.md](CLAUDE.md) is the background any agent needs.
 
 ## Work on it
 
@@ -59,7 +60,7 @@ npm start
 | --- | --- |
 | `npm start` | Runs the app |
 | `npm test` | Runs the tests |
-| `npm run check` | Checks every module: its files, pages, question text and answers |
+| `npm run check` | Checks every module: its files, pages, question text, answers and quizzes |
 | `npm run new-module -- CS258 "Database Systems"` | Starts a module |
 | `npm run page -- "CS258/ps1.pdf" 2` | Shows a PDF page with a ruler, for cutting out questions |
 | `npm run dist` | Builds `dist/Noodle-mac.zip` |
@@ -70,5 +71,5 @@ app/js/       the screens
 app/styles/   colours and layout
 modules/      one file per module
 scripts/      install, build, check, add a module
-docs/         how to add modules and write answers
+docs/         how to add modules and write answers and quizzes
 ```

@@ -19,6 +19,7 @@ CS258/Lecture Notes/Week 1.pdf
 CS258/Problem Sets/ps1.pdf
 CS258/Past Papers/Summer 2026.pdf
 CS258/questions/          made in step 5
+CS258/quiz/               made in step 6
 ```
 
 ## 2. Start the module file
@@ -52,9 +53,13 @@ If there is an official solution, add its crop as `answer`.
 
 ## 5. Write the text and answers
 
-Each question needs `CS258/questions/<question id>.md` in Noodle-assets, for the Copy button and the Answer drop-down. See [Writing answers](writing-answers.md).
+Each question needs `CS258/questions/<question id>.md` in Noodle-assets, for the copy buttons and the Answer drop-down. See [Writing answers](writing-answers.md).
 
-## 6. Check it
+## 6. Write the quizzes
+
+Each subtopic with notes or textbook pages needs `CS258/quiz/<subtopic id>.md` in Noodle-assets, with three multiple choice questions. The format is in [Writing answers](writing-answers.md#quizzes).
+
+## 7. Check it
 
 ```bash
 npm run check
@@ -62,9 +67,9 @@ npm test
 npm start
 ```
 
-`npm run check` finds missing files, wrong pages, repeated ids, questions without text or an answer, and maths that won't display. Then open the module and click through a few subtopics.
+`npm run check` finds missing files, wrong pages, repeated ids, questions without text or an answer, missing quizzes, and maths that won't display. Then open the module and click through a few subtopics.
 
-## 7. Save it
+## 8. Save it
 
 Commit and push both repos, a topic at a time. Noodle-assets must still be private, and nothing from the course may go in this one.
 
