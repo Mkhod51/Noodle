@@ -34,7 +34,8 @@ This makes `modules/cs258.json`, adds the module to the main menu and lists its 
 
 Read all the notes first, then split the module the way its lectures do. A subtopic is one sitting: roughly 2 to 8 pages of notes with one clear goal. CS275 has 18 topics with about 6 subtopics each.
 
-- `goal` is one sentence saying what the student can do afterwards.
+- `goal` is one sentence saying what the student can do afterwards. The app doesn't show it.
+- A topic may have a `note`, shown under its name, and a question a `hint`, shown under its picture.
 - `notes` and `textbook` are page ranges, counted from the PDF's first page as 1. A textbook's printed numbers are usually different.
 - Mark extra material `"optional": true`. It is left out of the progress percentage.
 
@@ -67,11 +68,15 @@ npm test
 npm start
 ```
 
-`npm run check` finds missing files, wrong pages, repeated ids, questions without text or an answer, missing quizzes, and maths that won't display. Then open the module and click through a few subtopics.
+`npm run check` finds missing files, wrong pages, repeated topic and subtopic ids (not question ids, so check those yourself), questions without text or an answer, missing quizzes, and maths that won't display. Then open the module and click through a few subtopics.
 
 ## 8. Save it
 
 Commit and push both repos, a topic at a time. Noodle-assets must still be private, and nothing from the course may go in this one.
+
+## Lectures
+
+If the module has recordings, see [Add lectures to a module](recipes.md#add-lectures-to-a-module). Nothing about them goes in this repo.
 
 ## The module file
 

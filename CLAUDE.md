@@ -1,15 +1,17 @@
 # Noodle: context for agents
 
-A Mac study app for one student. Each subtopic opens its notes, textbook pages and questions side by side, with a study assistant to ask about them. Plain JavaScript in Electron, no framework, no build step.
+A Mac study app for one student. Each subtopic opens its notes, textbook pages and questions side by side, with a study assistant to ask about them, and lecture recordings play inside the app. <!-- check --> Plain JavaScript in Electron, no framework, no build step.
+
+Before changing code, read [docs/architecture.md](docs/architecture.md). How-tos are in [docs/recipes.md](docs/recipes.md), and known weak spots in [docs/known-issues.md](docs/known-issues.md).
 
 ## Two repos
 
 | Repo | Holds | Visibility |
 | --- | --- | --- |
 | `Noodle` (this one) | The app, and `modules/*.json`, which only point at files and pages | **Public** |
-| `Noodle-assets` | PDFs, the text and answers of every question, and the quizzes | **Private** |
+| `Noodle-assets` | PDFs, the text and answers of every question, the quizzes and each module's `lectures.json` | **Private** |
 
-**Never put course material in this repo**: no PDFs, screenshots, question text, quizzes or answers, including in tests, docs and commit messages. `assets/` is ignored by git.
+**Never put course material in this repo**: no PDFs, screenshots, question text, quizzes, answers, lecture titles, lecture links or transcripts, including in tests, docs and commit messages. `assets/` is ignored by git.
 
 On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. The app and the scripts both read it from there. `NOODLE_ASSETS=/some/folder` points them somewhere else.
 
@@ -17,6 +19,7 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 
 - Dark, muted, quiet screens, with small satisfying animations. Nothing childish or crowded.
 - Everything opens inside the app, never in Preview.
+- A lecture opens big, in the player, with a card for the assistant over it that can be moved and resized.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
 - One AI feature: the study assistant, under a question or under or beside a page, and only when asked. The student picks who answers in Settings: a free model on the Mac (the default) or their own Gemini, OpenAI or Claude key. It never opens by itself and never changes who answers by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
 - The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
@@ -28,39 +31,47 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 
 - **Add a module**: follow [docs/adding-a-module.md](docs/adding-a-module.md), or run the `add-module` skill. No app code changes.
 - **Write or fix answers and quizzes**: follow [docs/writing-answers.md](docs/writing-answers.md).
-- **Change the app**: see the map below, then run `npm test` and `npm run check`.
+- **Change the app**: see the map below, then run `npm test` and `npm run check`. When running from source, set `NOODLE_DATA` to a spare folder, or you use the real progress file.
+- **Add lectures to a module**: `npm run lectures`, see [docs/recipes.md](docs/recipes.md#add-lectures-to-a-module).
 - **Release**: `npm run dist` on a Mac makes `dist/Noodle-mac.zip`. Ask the student before publishing a release.
 
 ## Map
 
 ```
-app/main.cjs, app/main/   window, saving, course files, menu bar
-app/js/main.js            moves between screens
-app/js/views/             one file per screen; panels.js is the main menu's panels, documents.js draws notes, questions and whole files
-app/js/pdf.js             draws PDF pages and crops
-app/js/book.js            finds the page numbers to link on contents and index pages
-app/js/course.js          loads the text files kept with the course files
-app/js/questions.js       a question's text and answers, and what the copy buttons copy; markdown.js displays them
-app/js/tutor.js           what the assistant is told: instructions, the question or page, the conversation
-app/js/chat.js            keeps each conversation; views/ask.js shows it
-app/main/dictation.cjs    starts the Mac's own dictation
-app/main/online.cjs       talks to Gemini, OpenAI or Claude and keeps the student's keys; connectors/ has what differs between them
-app/main/model.cjs        downloads the free model and looks after its files
-app/main/engine.cjs       runs the free model on the Mac, with llama.cpp's server
-app/js/quiz.js            reads a subtopic's quiz; views/quiz.js shows it
-app/js/progress.js        ticks, skips, questions done, confidence, exam dates
-app/js/activity.js        what was ticked on each day, for the grid on the main menu
-app/js/refs.js            saved pointers to a subtopic or file, used by recent and pins
-app/js/suggest.js         what to revisit, the question of the day, exam pace
-app/js/places.js          tabs, scroll and open answers for each subtopic, and what Continue opens
-modules/                  index.json is the order on the main menu, then one file per module
-scripts/                  new-module, page, check-modules, get-engine, build-mac, install
+app/main.cjs             window, IPC, the noodle:// protocol
+app/preload.cjs          window.noodle, everything a page can ask for
+app/main/                store (saving), assets (course files), menu, paths, dictation
+app/main/online.cjs      talks to Gemini, OpenAI or Claude and keeps the student's keys; connectors/ has what differs
+app/main/model.cjs       downloads the free model and looks after its files
+app/main/engine.cjs      runs the free model on the Mac, with llama.cpp's server
+app/main/lectures.cjs    the lecture player: the video view and the card view
+app/main/lecture-*.cjs   allowed sites and links, transcript, card position, reading the video
+app/card.html, app/js/card.js   the assistant's card over a lecture                <!-- check -->
+app/js/lecture-context.js       what the assistant is told about a lecture          <!-- check -->
+app/js/main.js           moves between screens
+app/js/views/            one file per screen, lecture.js too <!-- check -->; panels.js is the main menu's panels, documents.js draws notes, questions and whole files
+app/js/pdf.js, book.js   draws PDF pages and crops; links page numbers on contents and index pages
+app/js/course.js         reads the text files kept with the course files
+app/js/questions.js      a question's text and answers, and the copy buttons; markdown.js displays them
+app/js/quiz.js           reads a subtopic's quiz; views/quiz.js shows it
+app/js/lectures.js       reads a module's lectures.json and groups it by week
+app/js/tutor.js          what the assistant is told: instructions, the question or page, the conversation
+app/js/chat.js           keeps each conversation; views/ask.js shows it
+app/js/progress.js       ticks, skips, questions done, confidence, exam dates
+app/js/activity.js       what was ticked on each day, for the grid on the main menu
+app/js/refs.js, places.js   saved pointers (recent, pins); tabs, scroll, open answers and Continue
+app/js/suggest.js        what to revisit, the question of the day, exam pace
+app/js/dom.js, widgets.js, tabs.js, modules.js, dates.js, settings.js   shared pieces
+modules/                 index.json is the order on the main menu, then one file per module
+scripts/                 new-module, page, check-modules, lectures, get-engine, build-mac, install
 ```
 
 ## Rules
 
 - Never change an existing `id` in `modules/`. Progress is saved against them.
 - Never overwrite, rename or delete the student's own files. `progress.json` is theirs.
+- Lecture material (transcript, pictures of the video) never goes to an online AI company, is never written to disk, and never goes into this repo. Only the model on the Mac sees it.
+- The lecture video view gets no preload and stays on the allowed sites in `lecture-links.cjs`.
 - API keys belong to the student. Each lives encrypted in `gemini-key`, `openai-key` or `claude-key` beside `progress.json`, never in code, logs, commits or the page, and only ever goes to its own company.
 - To try the assistant without a key, point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a stand-in server. For the free model, run `node scripts/get-engine.js` on a Mac and set `NOODLE_ENGINE` to `build/engine/llama-server`. The built app ignores all of these.
 - The small model needs its own instructions: `CHECKING` in tutor.js. Try any change to them on real working, right and wrong, before shipping it.
