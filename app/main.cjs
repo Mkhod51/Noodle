@@ -1,8 +1,9 @@
-const { app, BrowserWindow, Menu, protocol, net, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Menu, protocol, net, ipcMain, safeStorage, shell } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { createStore } = require('./main/store.cjs');
 const { createAssets } = require('./main/assets.cjs');
+const { createGemini } = require('./main/gemini.cjs');
 const { inside } = require('./main/paths.cjs');
 const { buildMenu } = require('./main/menu.cjs');
 
@@ -17,6 +18,7 @@ if (process.env.NOODLE_DATA) app.setPath('userData', process.env.NOODLE_DATA);
 let win = null;
 let store = null;
 let assets = null;
+let gemini = null;
 
 // noodle://app/assets/... is the course material, everything else under noodle://app/ is the app itself.
 function serve(request) {
@@ -66,11 +68,22 @@ else {
   app.whenReady().then(() => {
     store = createStore(path.join(app.getPath('userData'), 'progress.json'));
     assets = createAssets({ root: ROOT, userData: app.getPath('userData') });
+    gemini = createGemini({
+      file: path.join(app.getPath('userData'), 'gemini-key'),
+      safeStorage,
+      fetch: (url, options) => net.fetch(url, options),
+      // Tests can put something else in Google's place. The built app always talks to Google.
+      base: app.isPackaged ? undefined : process.env.NOODLE_GEMINI,
+    });
     protocol.handle('noodle', serve);
     ipcMain.handle('store:all', () => store.all());
     ipcMain.handle('store:set', (_e, key, value) => store.set(key, value));
     ipcMain.handle('assets:status', () => assets.status());
     ipcMain.handle('assets:install', () => assets.install());
+    ipcMain.handle('ai:status', () => gemini.status());
+    ipcMain.handle('ai:key', (_e, key) => gemini.setKey(key));
+    ipcMain.handle('ai:ask', (e, id, body) => gemini.ask(id, body, (text) => { if (!e.sender.isDestroyed()) e.sender.send('ai:text', id, text); }));
+    ipcMain.on('ai:stop', (_e, id) => gemini.stop(id));
     Menu.setApplicationMenu(buildMenu((name) => win && win.webContents.send('command', name)));
     openWindow();
     app.on('activate', () => { if (!win) openWindow(); });
