@@ -4,10 +4,13 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
+import { getEngine } from './get-engine.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const arch = process.env.NOODLE_ARCH || 'arm64';
+// Runs the free model. It is only made for Apple silicon.
+const engine = arch === 'arm64' ? await getEngine() : null;
 
 const [folder] = await packager({
   dir: root,
@@ -26,9 +29,26 @@ const [folder] = await packager({
 
 const app = path.join(folder, 'Noodle.app');
 const zip = path.join(dist, 'Noodle-mac.zip');
+const bundled = path.join(app, 'Contents', 'Resources', 'engine');
+// Copied here and not with the packager's extraResource, which turns the dylibs' symlinks into paths on this computer.
+if (engine) fs.cpSync(engine, bundled, { recursive: true, verbatimSymlinks: true });
+
+// Whether a file is a program or library for the Mac, going by how it starts.
+function machO(file) {
+  const start = Buffer.alloc(4);
+  const fd = fs.openSync(file, 'r');
+  fs.readSync(fd, start, 0, 4, 0);
+  fs.closeSync(fd);
+  return ['cffaedfe', 'cafebabe'].includes(start.toString('hex'));
+}
 
 if (process.platform === 'darwin') {
   // Apple silicon only runs signed apps. "-" signs it for local use, without an Apple account.
+  // --deep doesn't reach loose files in Resources, so the engine's are signed one by one first.
+  for (const entry of engine ? fs.readdirSync(bundled, { withFileTypes: true }) : []) {
+    const file = path.join(bundled, entry.name);
+    if (entry.isFile() && machO(file)) execFileSync('codesign', ['--force', '--sign', '-', file], { stdio: 'inherit' });
+  }
   execFileSync('codesign', ['--force', '--deep', '--sign', '-', app], { stdio: 'inherit' });
   execFileSync('codesign', ['--verify', '--deep', app], { stdio: 'inherit' });
   fs.rmSync(zip, { force: true });

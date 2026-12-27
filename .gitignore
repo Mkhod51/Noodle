@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# The downloaded engine, and its unpacking folder
+/build/engine*/
 .DS_Store
 # Course files live in the private Noodle-assets repo
 /assets
