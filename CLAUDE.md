@@ -18,7 +18,7 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 - Dark, muted, quiet screens, with small satisfying animations. Nothing childish or crowded.
 - Everything opens inside the app, never in Preview.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
-- One AI feature: the study assistant, under a question or a page, and only when asked. It never opens by itself, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
+- One AI feature: the study assistant, under a question or a page, and only when asked. It never opens by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
 - The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
 - Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js and `leave` in dom.js.
@@ -43,6 +43,7 @@ app/js/course.js          loads the text files kept with the course files
 app/js/questions.js       a question's text and answers, and what the copy buttons copy; markdown.js displays them
 app/js/tutor.js           what the assistant is told: instructions, the question or page, the conversation
 app/js/chat.js            keeps each conversation; views/ask.js shows it
+app/main/dictation.cjs    starts the Mac's own dictation
 app/main/gemini.cjs       talks to Gemini and keeps the student's key
 app/js/quiz.js            reads a subtopic's quiz; views/quiz.js shows it
 app/js/progress.js        ticks, skips, questions done, confidence, exam dates
