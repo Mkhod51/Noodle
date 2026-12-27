@@ -13,6 +13,8 @@ const MOST_TEXT = 20000000;
 const PAGE_WAIT = 3000;
 const REQUEST_WAIT = 8000;
 const TRANSCRIPT_WAIT = 12000;
+// How long the card's page has to fade what it shows before its view changes size.
+const FADE = 130;
 
 const ABORTED = -3;
 // Chromium's numbers for no internet, no such address, unreachable, timed out and network changed.
@@ -34,6 +36,8 @@ const contentsOf = (view) => (alive(view.webContents) ? view.webContents : null)
 function createLectures({ WebContentsView, session, openExternal, getWindow, store, preload }) {
   let current = null;
   let ready = null;
+  // What was said to the assistant about each lecture, until Noodle quits. Never written down.
+  const chats = new Map();
 
   const browse = (url) => { if (isWeb(url)) Promise.resolve(openExternal(url)).catch(() => {}); };
   const tell = (contents, channel, value) => { if (alive(contents)) contents.send(channel, value); };
@@ -72,7 +76,7 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
     const area = areaOf(lecture);
     lecture.video.setBounds(area);
     lecture.video.setBorderRadius(lecture.full ? 0 : 10);
-    if (!lecture.drag) lecture.at = place(readCard(store.get('lectureCard')), area, lecture.open, lecture.win.webContents.getZoomFactor());
+    if (!lecture.drag) lecture.at = place(readCard(store.get('lectureCard')), area, lecture.shown, lecture.win.webContents.getZoomFactor());
     putCard(lecture, area);
   }
 
@@ -178,7 +182,8 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
     };
   }
 
-  function open({ url, title, bounds } = {}) {
+  // `about` is for the assistant: the lecture's name, module, title and topics.
+  function open({ url, title, bounds, about = {} } = {}) {
     const win = getWindow();
     if (!alive(win)) return { ok: false, why: 'window' };
     if (typeof url !== 'string' || !canOpen(url)) return { ok: false, why: 'address' };
@@ -193,10 +198,14 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
     const lecture = {
       win, video, card, url, wanted,
       title: String(title ?? ''),
+      about,
       bounds: room,
       lesson: newLesson(wanted),
       status: null,
       open: false,
+      // Whether the view is the size of the card yet. It follows `open`, once the page has had time to fade.
+      shown: false,
+      turning: null,
       full: false,
       windowWasFull: false,
       signedIn: false,
@@ -225,6 +234,7 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
     const lecture = current;
     if (!lecture) return { ok: true };
     current = null;
+    clearTimeout(lecture.turning);
     lecture.unwatch();
     const { win } = lecture;
     if (alive(win)) {
@@ -263,18 +273,26 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
   function setCard({ open: wanted } = {}) {
     if (!current) return { ok: false };
     if (current.open !== !!wanted) {
-      current.open = !!wanted;
-      current.drag = null;
-      layOut(current);
-      tellCard(current);
-      if (current.open) contentsOf(current.card)?.focus();
+      const lecture = current;
+      const card = contentsOf(lecture.card);
+      lecture.open = !!wanted;
+      tellCard(lecture);
+      clearTimeout(lecture.turning);
+      lecture.turning = setTimeout(() => {
+        lecture.shown = lecture.open;
+        lecture.drag = null;
+        layOut(lecture);
+      }, FADE);
+      // The keyboard goes to the text box, and back to the video afterwards, where space means play.
+      if (lecture.open) card?.focus();
+      else if (card?.isFocused()) contentsOf(lecture.video)?.focus();
     }
     return { ok: true };
   }
 
   function dragCard(message) {
     const lecture = current;
-    if (!lecture || !isDrag(message) || (message.kind === 'resize' && !lecture.open)) return;
+    if (!lecture || !isDrag(message) || (message.kind === 'resize' && !lecture.shown)) return;
     const area = areaOf(lecture);
     // dx and dy count from where the pointer went down, so each step starts again from there.
     lecture.drag ||= { ...lecture.at };
@@ -346,6 +364,12 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
     return { ok: true, ...pickVideo(videos), cues, picture: shot };
   }
 
+  // The card's page goes away with each lecture, so what it needs back is kept here.
+  const about = () => ({ ok: !!current, ...(current && { about: current.about, open: current.open, chat: chats.get(current.wanted) || null }) });
+  const keepChat = (chat) => { if (current) chats.set(current.wanted, chat); return { ok: !!current }; };
+
+  const toCard = (channel, value) => { if (current) tell(contentsOf(current.card), channel, value); };
+
   // Which of Noodle's own pages is asking. The video's page is neither.
   function from(contents) {
     if (!alive(contents)) return null;
@@ -353,7 +377,7 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
     return current && contents === contentsOf(current.card) ? 'card' : null;
   }
 
-  return { from, open, setBounds, close, reload, setCard, dragCard, now };
+  return { from, open, setBounds, close, reload, setCard, dragCard, now, about, keepChat, toCard };
 }
 
 module.exports = { createLectures };

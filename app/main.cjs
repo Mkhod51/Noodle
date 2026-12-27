@@ -8,6 +8,7 @@ const { createAssets } = require('./main/assets.cjs');
 const { createOnline } = require('./main/online.cjs');
 const { createModel } = require('./main/model.cjs');
 const { createEngine } = require('./main/engine.cjs');
+const { createAsking, COMPANIES } = require('./main/asking.cjs');
 const { startDictation } = require('./main/dictation.cjs');
 const { inside } = require('./main/paths.cjs');
 const { buildMenu } = require('./main/menu.cjs');
@@ -32,8 +33,6 @@ let lectures = null;
 // Whether this copy of Noodle has something to run the free model with.
 let canRun = false;
 
-const COMPANIES = ['gemini', 'openai', 'claude'];
-
 function createAssistant() {
   const userData = app.getPath('userData');
   const fetch = (url, options) => net.fetch(url, options);
@@ -46,7 +45,10 @@ function createAssistant() {
     dir: path.join(userData, 'model'),
     fetch,
     files: env.NOODLE_MODEL ? JSON.parse(fs.readFileSync(env.NOODLE_MODEL, 'utf8')) : undefined,
-    onChange: (status) => { if (win && !win.isDestroyed()) win.webContents.send('model:status', status); },
+    onChange: (status) => {
+      if (win && !win.isDestroyed()) win.webContents.send('model:status', status);
+      lectures?.toCard('model:status', status);
+    },
   });
   engine = createEngine({ bin, model, spawn });
 }
@@ -54,13 +56,10 @@ function createAssistant() {
 function handleAssistant() {
   ipcMain.handle('ai:status', async () => ({ keys: online.status(), mac: canRun ? await model.status() : null }));
   ipcMain.handle('ai:key', (_e, who, key) => (COMPANIES.includes(who) ? online.setKey(who, key) : { ok: false, why: 'other' }));
-  ipcMain.handle('ai:ask', (e, id, who, body) => {
-    const onText = (text) => { if (!e.sender.isDestroyed()) e.sender.send('ai:text', id, text); };
-    if (who === 'mac') return canRun ? engine.ask(id, body, onText) : { ok: false, why: 'engine' };
-    return COMPANIES.includes(who) ? online.ask(who, id, body, onText) : { ok: false, why: 'other' };
-  });
+  const asking = createAsking({ engine, online, canRun: () => canRun, from: (sender) => lectures.from(sender) });
+  ipcMain.handle('ai:ask', (e, id, who, body) => asking.ask(e.sender, id, who, body));
   ipcMain.on('ai:wake', () => { if (canRun) engine.wake(); });
-  ipcMain.on('ai:stop', (_e, id) => { engine.stop(id); online.stop(id); });
+  ipcMain.on('ai:stop', (e, id) => asking.stop(e.sender, id));
   ipcMain.handle('model:get', (_e, part) => (canRun && ['model', 'pages'].includes(part) ? model.get(part) : { ok: false, why: 'other' }));
   ipcMain.handle('model:pause', () => model.pause());
   // The model has to stop running before its files can go.
@@ -129,6 +128,9 @@ function handleLectures() {
   handle('card', ['page', 'card'], (card) => lectures.setCard(card));
   handle('drag', ['card'], (move) => lectures.dragCard(move));
   handle('now', ['card'], () => lectures.now());
+  handle('about', ['card'], () => lectures.about());
+  handle('keep', ['card'], (chat) => lectures.keepChat(chat));
+  handle('settings', ['card'], () => { win.webContents.focus(); win.webContents.send('command', 'assistant'); });
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -143,7 +145,8 @@ else {
     createAssistant();
     protocol.handle('noodle', serve);
     ipcMain.handle('store:all', () => store.all());
-    ipcMain.handle('store:set', (_e, key, value) => store.set(key, value));
+    // The app's page has its own copy of what is saved, so nothing else may change it.
+    ipcMain.handle('store:set', (e, key, value) => { if (lectures.from(e.sender) !== 'card') store.set(key, value); });
     ipcMain.handle('assets:status', () => assets.status());
     ipcMain.handle('assets:install', () => assets.install());
     handleAssistant();

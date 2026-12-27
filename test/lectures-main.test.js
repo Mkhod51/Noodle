@@ -137,7 +137,8 @@ class Contents extends EventEmitter {
   loads = [];
   gone = false;
   isDestroyed() { return this.gone; }
-  isFocused() { return false; }
+  isFocused() { return this.focused === true; }
+  focus() { this.focused = true; }
   getURL() { return this.loads.at(-1) || ''; }
   getZoomFactor() { return 1; }
   setWindowOpenHandler(fn) { this.popup = fn; }
@@ -208,6 +209,42 @@ test('links leave for the browser unless they are part of signing in', () => {
   popup({ url: LOGIN });
   assert.deepEqual(outside, ['https://example.org/']);
   assert.deepEqual(loads, [LESSON, LOGIN]);
+});
+
+test('the card changes size once its page has had time to fade, and gives the keyboard back', async () => {
+  const { lectures, views, open, arrive } = setUp();
+  open();
+  arrive(LESSON);
+  const [video, card] = views;
+  const told = [];
+  card.webContents.on('sent', (_channel, value) => told.push(value.open));
+  lectures.setCard({ open: true });
+  assert.deepEqual([told, card.bounds.width, card.webContents.focused], [[true], 92, true]);
+  await new Promise((r) => setTimeout(r, 180));
+  assert.equal(card.bounds.width, 400);
+  lectures.setCard({ open: false });
+  lectures.setCard({ open: true });
+  lectures.setCard({ open: false });
+  assert.ok(video.webContents.focused);
+  await new Promise((r) => setTimeout(r, 180));
+  assert.equal(card.bounds.width, 92);
+  lectures.setCard({ open: true });
+  lectures.close();
+  await new Promise((r) => setTimeout(r, 180));
+});
+
+test('what was said about a lecture is kept until Noodle quits, for that lecture only', () => {
+  const { lectures, open } = setUp();
+  assert.equal(lectures.about().ok, false);
+  open();
+  assert.equal(lectures.about().chat, null);
+  lectures.keepChat({ turns: [], draft: 'hm' });
+  lectures.close();
+  assert.equal(lectures.keepChat({ turns: [], draft: 'late' }).ok, false);
+  open();
+  assert.equal(lectures.about().chat.draft, 'hm');
+  lectures.open({ url: LESSON.replace('G_1', 'G_2'), bounds: AREA });
+  assert.equal(lectures.about().chat, null);
 });
 
 test('only Noodle\'s own pages are answered, and closing leaves nothing behind', () => {
