@@ -1,0 +1,71 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.1.2 (swiftlang-6.1.2.1.2 clang-1700.0.13.5)
+// swift-module-flags: -target arm64-apple-macosx26.0 -enable-library-evolution -swift-version 5 -module-name Speech
+import AVFAudio
+import CoreMedia
+import Foundation
+import Swift
+import _Concurrency
+public protocol SpeechModuleResult {
+  var range: CoreMedia.CMTimeRange { get }
+  var resultsFinalizationTime: CoreMedia.CMTime { get }
+}
+extension Speech.SpeechModuleResult {
+  public var isFinal: Swift.Bool { get }
+}
+public protocol SpeechModule : AnyObject, Swift.Sendable {
+  associatedtype Result : Speech.SpeechModuleResult, Swift.Sendable
+  associatedtype Results : Swift.Sendable, _Concurrency.AsyncSequence
+  var results: Self.Results { get }
+  var availableCompatibleAudioFormats: [AVFAudio.AVAudioFormat] { get async }
+}
+@_hasMissingDesignatedInitializers final public class SpeechTranscriber : Speech.SpeechModule {
+  public struct Preset : Swift.Sendable {
+    public static let progressiveTranscription: Speech.SpeechTranscriber.Preset
+  }
+  public struct Result : Speech.SpeechModuleResult, Swift.Sendable {
+    public let range: CoreMedia.CMTimeRange
+    public let resultsFinalizationTime: CoreMedia.CMTime
+    public var text: Foundation.AttributedString { get }
+  }
+  convenience public init(locale: Foundation.Locale, preset: Speech.SpeechTranscriber.Preset)
+  public static var isAvailable: Swift.Bool { get }
+  public static func supportedLocale(equivalentTo locale: Foundation.Locale) async -> Foundation.Locale?
+  public static var installedLocales: [Foundation.Locale] { get async }
+  final public var results: some _Concurrency.AsyncSequence<Speech.SpeechTranscriber.Result, any Swift.Error> & Swift.Sendable { get }
+  final public var availableCompatibleAudioFormats: [AVFAudio.AVAudioFormat] { get async }
+  public typealias Results = @_opaqueReturnTypeOf("$s6Speech0A11TranscriberC7resultsQrvp", 0) __
+  @objc deinit
+}
+public struct AnalyzerInput : @unchecked Swift.Sendable {
+  public init(buffer: AVFAudio.AVAudioPCMBuffer)
+}
+@_hasMissingDesignatedInitializers final public class AssetInventory {
+  public enum Status : Swift.Comparable, Swift.Hashable, Swift.Sendable {
+    case unsupported
+    case supported
+    case downloading
+    case installed
+    public static func < (lhs: Speech.AssetInventory.Status, rhs: Speech.AssetInventory.Status) -> Swift.Bool
+    public static func == (a: Speech.AssetInventory.Status, b: Speech.AssetInventory.Status) -> Swift.Bool
+    public func hash(into hasher: inout Swift.Hasher)
+    public var hashValue: Swift.Int { get }
+  }
+  public static func status(forModules modules: [any Speech.SpeechModule]) async -> Speech.AssetInventory.Status
+  public static func assetInstallationRequest(supporting modules: [any Speech.SpeechModule]) async throws -> Speech.AssetInstallationRequest?
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers final public class AssetInstallationRequest {
+  final public func downloadAndInstall() async throws
+  @objc deinit
+}
+final public actor SpeechAnalyzer {
+  public struct Options : Swift.Sendable {
+  }
+  public init(modules: [any Speech.SpeechModule], options: Speech.SpeechAnalyzer.Options? = nil)
+  public static func bestAvailableAudioFormat(compatibleWith modules: [any Speech.SpeechModule]) async -> AVFAudio.AVAudioFormat?
+  final public func start<InputSequence>(inputSequence: InputSequence) async throws where InputSequence : Swift.Sendable, InputSequence : _Concurrency.AsyncSequence, InputSequence.Element == Speech.AnalyzerInput
+  final public func finalizeAndFinishThroughEndOfInput() async throws
+  @objc deinit
+  nonisolated final public var unownedExecutor: _Concurrency.UnownedSerialExecutor { get }
+}
