@@ -1,0 +1,76 @@
+/* A lecture. The player is a view of its own, laid over .lecture-area. */
+.lecture { height: 100%; display: flex; flex-direction: column; padding: 0 12px 12px; animation: ink 0.2s ease-out; }
+.lecture-bar { flex: none; height: 48px; margin: 0 -12px; padding-right: 12px; gap: 8px; }
+.lecture-bar .icon-btn { background: none; color: var(--soft); }
+.lecture-bar .icon-btn:not(:disabled):hover { background: var(--raised); color: var(--ink); }
+.lecture-bar .icon-btn[aria-expanded='true'] { color: var(--accent); }
+.lecture-bar .study-title strong { flex: none; font-size: 15px; }
+.lecture-bar-title .katex { font-size: 1.05em; }
+
+.lecture-area { flex: 1; min-height: 0; display: grid; place-items: center; border-radius: 10px; background: var(--panel); }
+.lecture-message { max-width: 420px; padding: 24px; text-align: center; }
+.lecture-message p { margin-top: 6px; }
+.lecture-buttons { margin-top: 18px; display: flex; justify-content: center; gap: 6px; }
+/* Most lectures open quickly, so it only says so when one doesn't. */
+.lecture-area[data-status='loading'] .lecture-message h2 { color: var(--soft); font-size: 15px; font-weight: 450; animation: ink 0.4s 0.5s ease-out backwards; }
+.lecture-area:is([data-status='offline'], [data-status='failed']) .lecture-message { animation: ink 0.2s ease-out; }
+.lecture-area:is([data-status='ready'], [data-status='signin']) .lecture-message { visibility: hidden; }
+/* Moving to another lecture only changes the player. */
+.lecture.within { animation: none; }
+@media (max-width: 1080px) { .lecture-bar .study-title .soft { display: revert; } }
+/* The player would cover a message at the bottom of the window. */
+body:has(.lecture) .toast { bottom: auto; top: 5px; padding: 8px 16px; }
+
+/* The card over a lecture, in a page of its own. The view is exactly the size of the card, or of the pill when it is closed. */
+.card-page { background: transparent; }
+.card, .pill { transition: opacity 0.12s ease-out, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.card-page[data-shown='pill'] .card, .card-page[data-shown='card'] .pill { display: none; }
+.card-page[data-shown='card'] .card, .card-page[data-shown='pill'] .pill { @starting-style { opacity: 0; transform: scale(0.97); } }
+.card-page[data-leaving] :is(.card, .pill) { opacity: 0; transform: scale(0.97); }
+
+.pill { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); font-weight: 550; touch-action: none; }
+.pill:hover { background: var(--raised); }
+.pill:focus-visible { outline-offset: -4px; }
+
+.card { position: fixed; inset: 0; display: flex; flex-direction: column; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); container-type: inline-size; }
+.card-top { flex: none; height: 48px; padding: 0 10px 0 16px; display: flex; align-items: center; gap: 4px; cursor: grab; touch-action: none; }
+.card-page.moving, .card-page.moving * { cursor: grabbing !important; }
+.card-top strong { font-weight: 600; }
+.card-top .fill { flex: 1; }
+.card-top .btn { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.card-top .icon-btn { width: 30px; height: 30px; background: none; color: var(--soft); }
+.card-top .icon-btn:hover { background: var(--raised); color: var(--ink); }
+
+/* The edges and corners that resize it, above everything but the scroll bar's half of the edge. */
+.edge { position: absolute; z-index: 5; touch-action: none; }
+.edge-n, .edge-s { left: 12px; right: 12px; height: 6px; cursor: ns-resize; }
+.edge-w, .edge-e { top: 12px; bottom: 12px; width: 6px; cursor: ew-resize; }
+.edge-nw, .edge-ne, .edge-sw, .edge-se { width: 16px; height: 16px; }
+.edge-nw, .edge-se { cursor: nwse-resize; }
+.edge-ne, .edge-sw { cursor: nesw-resize; }
+[class*='edge-n'] { top: 0; }
+[class*='edge-s'] { bottom: 0; }
+.edge-w, .edge-nw, .edge-sw { left: 0; }
+.edge-e, .edge-ne, .edge-se { right: 0; }
+
+/* The conversation takes the height that is left, so the box stays at the bottom. */
+.ask-lecture { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 12px 12px; }
+.ask-lecture > .reveal { flex: none; }
+.ask-lecture > .reveal:first-child { flex: 1 1 0; min-height: 0; }
+.ask-lecture > .reveal:first-child > div { display: flex; flex-direction: column; }
+.ask-lecture .ask-log { flex: 1; min-height: 0; overflow-y: auto; align-content: start; gap: 16px; padding: 4px 4px 16px; }
+.ask-lecture .ask-reply { padding: 0 4px; }
+.ask-lecture .ask-form .reveal p.soft { padding: 0 4px 10px; font-size: 13px; }
+.ask-lecture .ask-form .ask-see p.soft { padding: 0; }
+.ask-lecture .ask-buttons { padding: 0 0 10px; }
+.ask-lecture .ask-buttons .btn { padding: 0 12px; }
+.ask-line { display: flex; align-items: flex-end; gap: 4px; padding: 5px; border-radius: 10px; background: var(--raised); }
+.ask-line:focus-within { outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+.ask-line textarea { flex: 1; min-width: 0; min-height: 34px; max-height: 132px; padding: 6px 8px; background: none; }
+.ask-line textarea::placeholder { white-space: nowrap; }
+.ask-line textarea:focus-visible { outline: none; }
+.ask-line .btn { flex: none; min-width: 56px; padding: 0 12px; }
+.ask-line .btn:not(.primary) { background: color-mix(in srgb, var(--ink) 12%, var(--raised)); }
+.ask-line .icon-btn { background: none; color: var(--soft); }
+/* Both stay on one line in the narrowest card. */
+@container (width < 350px) { .ask-lecture .ask-buttons { gap: 4px; } .ask-lecture .ask-buttons .btn { min-height: 30px; padding: 0 7px; font-size: 12.5px; } .ask-line .btn { min-width: 48px; padding: 0 9px; } }

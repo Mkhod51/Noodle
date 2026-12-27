@@ -7,6 +7,7 @@ import { gb, partState, roomFor, soFar, timeLeft } from '../settings.js';
 const TEXT = {
   question: { place: 'Type your working, or ask anything', quick: ['check', 'hint'] },
   page: { place: 'Ask about this page', quick: ['explain'] },
+  lecture: { place: 'Ask about this lecture', quick: ['minute', 'slide'] },
 };
 
 const trouble = (state, part, free) => ({
@@ -51,18 +52,28 @@ export function partRow(tutor, part, { idle, get = () => 'Download', ready = 'Re
   return el;
 }
 
-// A conversation with the study assistant. `prompt` is question or page, and about() finds what it is about.
+// Lectures always go to the free model, whoever answers everything else.
+const LECTURES = 'Lectures only go to the free model on your Mac';
+
+// A conversation with the study assistant. `prompt` is question, page or lecture, and about() finds what it is about.
 // It closes with destroy(), but a reply that is on its way still arrives.
 export function askBox({ tutor, key, prompt, about }) {
   const chat = tutor.chat(key);
   const { place, quick } = TEXT[prompt];
+  const lecture = prompt === 'lecture';
+  // Everywhere but under a question, the conversation scrolls inside its own panel.
+  const panel = prompt !== 'question';
   let quoted = '';
+  let wantsSlide = false;
 
-  const box = h('textarea', { rows: '2', placeholder: place, 'aria-label': place, spellcheck: 'false' });
+  const box = h('textarea', { rows: lecture ? '1' : '2', placeholder: place, 'aria-label': place, spellcheck: 'false' });
   const send = (kind, text = box.value.trim(), quote = quoted) => {
     if (chat.busy) return;
+    // There is no slide to explain without the part that sees it, so offer that instead.
+    if (kind === 'slide' && !tutor.mac()?.pages.ready) { wantsSlide = true; drawWho(); return; }
     if (!text && (kind === 'ask' || kind === 'check')) { box.focus(); return; }
     setQuote('');
+    if (wantsSlide) { wantsSlide = false; drawWho(); }
     chat.send(prompt, { kind, text, quote }, about);
   };
   box.addEventListener('input', () => { chat.draft = box.value; });
@@ -86,7 +97,7 @@ export function askBox({ tutor, key, prompt, about }) {
 
   const over = h('button', { type: 'button', class: 'btn plain', onclick: () => chat.clear() }, 'Start over');
   const stop = h('button', { type: 'button', class: 'btn', onclick: () => chat.stop() }, 'Stop');
-  const go = h('button', { type: 'button', class: 'btn', onclick: () => send('ask') }, 'Ask');
+  const go = h('button', { type: 'button', class: lecture ? 'btn primary' : 'btn', onclick: () => send('ask') }, 'Ask');
   const quicks = quick.map((kind) => h('button', { type: 'button', class: 'btn', onclick: () => send(kind) }, KINDS[kind]));
 
   // The Mac's own dictation types into whatever is focused, so it needs no key and nothing recorded here.
@@ -107,20 +118,28 @@ export function askBox({ tutor, key, prompt, about }) {
   const needsRow = h('div', { class: 'ask-row' }, needs, needsButton);
   const modelRow = partRow(tutor, 'model', {
     idle: (part, free) => `It’s a ${gb(part.size)} download, once.${free ? ` You have ${gb(free)} free.` : ''}`,
-    extra: h('button', { type: 'button', class: 'btn plain', onclick: tutor.openSettings }, 'Use an API key instead'),
+    extra: h('button', { type: 'button', class: 'btn plain', onclick: tutor.openSettings }, lecture ? 'Settings' : 'Use an API key instead'),
   });
-  const macBlock = h('div', { class: 'ask-mac' }, h('p', {}, 'The study assistant can run on your Mac, free.'), modelRow);
+  const macBlock = h('div', { class: 'ask-mac' }, h('p', {}, lecture ? `${LECTURES}, and it isn’t here yet.` : 'The study assistant can run on your Mac, free.'), modelRow);
   needsRow.hidden = macBlock.hidden = true;
   const setupRow = reveal(false, h('div', {}, needsRow, macBlock));
   setupRow.classList.add('ask-clip');
 
   // The model can read a page's words before it has the part that sees it.
-  const pagesRow = prompt === 'page' && partRow(tutor, 'pages', { idle: () => '', get: (part) => `Let it see the page, ${gb(part.size)}` });
-  const seeRow = pagesRow && reveal(false, h('div', { class: 'ask-see' }, h('p', { class: 'soft' }, 'It can only read this page’s words, so formulas may come out garbled.'), pagesRow));
+  const pagesRow = panel && partRow(tutor, 'pages', { idle: () => '', get: (part) => `Let it see the ${lecture ? 'slide' : 'page'}, ${gb(part.size)}` });
+  const seeRow = pagesRow && reveal(false, h('div', { class: 'ask-see' }, h('p', { class: 'soft' }, lecture
+    ? 'It can’t see the slide without one more download. It can still answer from what’s said.'
+    : 'It can only read this page’s words, so formulas may come out garbled.'), pagesRow));
 
   const log = h('div', { class: 'ask-log', 'aria-live': 'polite' });
   const logRow = reveal(false, log);
-  const form = h('div', { class: 'ask-form' }, seeRow, quoteRow, box, h('div', { class: 'ask-buttons' }, quicks, over, h('span', { class: 'ask-send' }, whoButton, mic, stop, go)));
+  const notice = h('p', { class: 'soft' });
+  const noticeRow = reveal(false, notice);
+  const whereRow = reveal(false, h('p', { class: 'soft' }, `${LECTURES}.`));
+  // Over a lecture, Start over goes in the card's header, and who answers never changes.
+  const form = lecture
+    ? h('div', { class: 'ask-form' }, seeRow, whereRow, noticeRow, h('div', { class: 'ask-buttons' }, quicks), h('div', { class: 'ask-line' }, box, mic, stop, go))
+    : h('div', { class: 'ask-form' }, seeRow, quoteRow, box, h('div', { class: 'ask-buttons' }, quicks, over, h('span', { class: 'ask-send' }, whoButton, mic, stop, go)));
   const formRow = reveal(false, form);
   formRow.classList.add('ask-clip');
   const el = h('div', { class: `ask ask-${prompt}` }, logRow, problemRow, setupRow, formRow);
@@ -128,7 +147,7 @@ export function askBox({ tutor, key, prompt, about }) {
   // Each message is drawn once, and only a reply that is still arriving is drawn again.
   const drawn = [];
   const bubble = (turn) => h('div', { class: 'ask-me' },
-    h('span', { class: 'soft' }), turn.quote && h('span', { class: 'soft ask-said' }, `“${turn.quote}”`), turn.text && h('span', {}, turn.text));
+    h('span', { class: 'soft' }), turn.quote && h('span', { class: 'soft ask-said' }, `“${turn.quote}”`), lecture && KINDS[turn.kind] && h('span', {}, KINDS[turn.kind]), turn.text && h('span', {}, turn.text));
   function drawTurn(i) {
     const turn = chat.turns[i];
     let old = drawn[i];
@@ -139,7 +158,9 @@ export function askBox({ tutor, key, prompt, about }) {
     }
     if (turn.role === 'user') {
       const kind = old.el.firstChild;
-      kind.textContent = turn.kind === 'explain' && turn.label ? `Explain ${turn.label.toLowerCase()}` : KINDS[turn.kind] || turn.label || '';
+      // The time takes a moment to arrive, so its line is there from the start.
+      if (lecture) kind.textContent = turn.label || '\u00a0';
+      else kind.textContent = turn.kind === 'explain' && turn.label ? `Explain ${turn.label.toLowerCase()}` : KINDS[turn.kind] || turn.label || '';
       kind.hidden = !kind.textContent;
       return;
     }
@@ -164,8 +185,8 @@ export function askBox({ tutor, key, prompt, about }) {
   }
 
   // Follow the reply down as it grows, unless you scrolled away from the end of it.
-  const scroller = () => (prompt === 'page' ? log : el.closest('.scroller'));
-  const end = () => (prompt === 'page' ? log.scrollHeight - log.scrollTop - log.clientHeight : formRow.getBoundingClientRect().bottom - (scroller()?.getBoundingClientRect().bottom ?? 0));
+  const scroller = () => (panel ? log : el.closest('.scroller'));
+  const end = () => (panel ? log.scrollHeight - log.scrollTop - log.clientHeight : formRow.getBoundingClientRect().bottom - (scroller()?.getBoundingClientRect().bottom ?? 0));
   let turns = 0;
   function draw() {
     const place = scroller();
@@ -181,13 +202,14 @@ export function askBox({ tutor, key, prompt, about }) {
       setTimeout(() => old.forEach((d) => d.el.remove()), 260);
     }
     logRow.show(turns > 0);
+    whereRow.show(lecture && !turns);
     drawProblem();
     if (box.value !== chat.draft) box.value = chat.draft;
     stop.hidden = !chat.busy;
     go.hidden = chat.busy;
     over.hidden = chat.busy || !turns;
     for (const b of quicks) b.disabled = chat.busy;
-    if (follow && end() > 0) place.scrollTop += end() + (prompt === 'page' ? 0 : 16);
+    if (follow && end() > 0) place.scrollTop += end() + (panel ? 0 : 16);
   }
   function drawProblem() {
     // While there is nobody to ask, what is shown instead already says why.
@@ -213,8 +235,8 @@ export function askBox({ tutor, key, prompt, about }) {
       macBlock.hidden = !mac;
       if (mac) modelRow.draw();
       else {
-        needs.textContent = who === 'mac' ? 'This copy of Noodle has no model in it.' : `The study assistant needs your ${tutor.name(who)} API key.`;
-        needsButton.textContent = who === 'mac' ? 'Use an API key instead' : 'Add it in Settings';
+        needs.textContent = lecture ? `${LECTURES}, and this copy of Noodle has no model in it.` : who === 'mac' ? 'This copy of Noodle has no model in it.' : `The study assistant needs your ${tutor.name(who)} API key.`;
+        needsButton.textContent = lecture ? 'Settings' : who === 'mac' ? 'Use an API key instead' : 'Add it in Settings';
       }
     }
     setupRow.show(!ready);
@@ -224,7 +246,7 @@ export function askBox({ tutor, key, prompt, about }) {
     whoButton.title = `${where}. Change in Settings`;
     go.title = where;
     if (seeRow) {
-      const unseen = ready && !!mac && !mac.pages.ready;
+      const unseen = ready && !!mac && !mac.pages.ready && (!lecture || wantsSlide || !!mac.pages.busy);
       if (unseen) pagesRow.draw();
       seeRow.show(unseen);
     }
@@ -237,12 +259,17 @@ export function askBox({ tutor, key, prompt, about }) {
   const unwatch = chat.watch(() => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; draw(); }); });
   draw();
   // An old conversation opens at its end.
-  if (turns && prompt === 'page') requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  const toEnd = () => { log.scrollTop = log.scrollHeight; };
+  if (turns && panel) requestAnimationFrame(toEnd);
 
   return {
     el,
+    over,
+    toEnd,
     focus: () => box.focus({ preventScroll: true }),
     quote: setQuote,
+    // Something to know about what it can see or hear, or '' for nothing.
+    notice(text) { if (text) notice.textContent = text; noticeRow.show(!!text); },
     // Call before the panel moves or changes shape, then call what it returns. A conversation read to its end stays there.
     keepPlace() {
       const { scrollTop } = scroller();

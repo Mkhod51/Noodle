@@ -3,13 +3,15 @@ import { createProgress } from './progress.js';
 import { createActivity } from './activity.js';
 import { createPlaces } from './places.js';
 import { createRefs } from './refs.js';
-import { createSettings, assistant, createPace } from './settings.js';
+import { createSettings, assistant } from './settings.js';
+import { watchModel } from './model.js';
 import { connect, createChats } from './chat.js';
 import { request, problem, NAMES } from './tutor.js';
 import { toast } from './dom.js';
 import { menuView } from './views/menu.js';
 import { moduleView } from './views/module.js';
 import { studyView } from './views/study.js';
+import { lectureView } from './views/lecture.js';
 import { settingsView } from './views/settings.js';
 
 const root = document.getElementById('app');
@@ -27,57 +29,38 @@ const pins = createRefs(data.pins, (list) => saved.set('pins', list));
 const modules = await loadModules();
 let assets = await window.noodle.assetsStatus();
 const ai = await window.noodle.aiStatus();
-let { keys, mac } = ai;
+let { keys } = ai;
 // Worked out once, so taking a key away never changes who answers by itself.
-const startWith = assistant(settings.get('assistant'), keys, mac);
+const startWith = assistant(settings.get('assistant'), keys, ai.mac);
 const watchers = new Set();
 const changed = () => watchers.forEach((fn) => fn());
-const paces = {};
-const left = {};
+const model = watchModel(window.noodle, ai.mac, changed);
 // Who each message was sent to.
 const sent = new WeakMap();
 
-function heard(status) {
-  if (!mac) return;
-  mac = status;
-  for (const part of ['model', 'pages']) {
-    const { got, size, busy } = status[part];
-    if (busy !== 'downloading') { delete paces[part]; delete left[part]; continue; }
-    paces[part] ||= createPace();
-    left[part] = paces[part](got, size, Date.now());
-  }
-  changed();
-}
-const look = async () => heard((await window.noodle.aiStatus()).mac);
-window.noodle.onModel(heard);
-
 const connected = connect(window.noodle);
 const tutor = {
+  ...model,
   dictate: window.noodle.dictate,
   who: () => settings.get('assistant') || startWith,
   setWho(who) { settings.set('assistant', who); changed(); },
   name: (who = tutor.who()) => NAMES[who],
-  ready() { const who = tutor.who(); return who === 'mac' ? !!mac?.model.ready : keys[who]; },
+  // Whether whoever answers can, not only the model.
+  ready() { const who = tutor.who(); return who === 'mac' ? model.ready() : keys[who]; },
   hasKey: (who) => keys[who],
   async setKey(who, key) {
     const result = await window.noodle.aiKey(who, key);
     if (result.ok) { keys = { ...keys, [who]: !!key.trim() }; changed(); }
     return result;
   },
-  mac: () => mac,
   wake() { if (tutor.who() === 'mac' && tutor.ready()) window.noodle.aiWake(); },
-  // Seconds left of a download, or null while it is too soon to say.
-  left: (part) => left[part] ?? null,
-  getModel: (part) => window.noodle.modelGet(part).finally(look),
-  pauseModel: () => window.noodle.modelPause(),
-  removeModel: () => window.noodle.modelRemove().finally(look),
   watch(fn) { watchers.add(fn); return () => watchers.delete(fn); },
   problem: (why, who = tutor.who()) => problem(why, who),
   askedOf: (turn) => sent.get(turn),
   chat: createChats((prompt, turns, onText) => {
     const who = tutor.who();
     sent.set(turns[turns.length - 1], who);
-    const options = who === 'mac' ? { small: true, pictures: !!mac?.pages.ready } : {};
+    const options = who === 'mac' ? { small: true, pictures: model.sees() } : {};
     return connected(who, request(prompt, turns, options), onText);
   }),
   openSettings: () => go({ view: 'settings', focus: 'key' }),
@@ -145,6 +128,7 @@ function draw(within = false) {
   const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, openPlace, go, back, assets, install, state: place };
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
   else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file });
+  else if (place.view === 'lecture') screen = lectureView({ ...common, mod, id: place.lecture });
   else if (place.view === 'settings') screen = settingsView(common);
   else screen = menuView(common);
   screen.el.classList.toggle('within', within);
@@ -160,6 +144,8 @@ function command(name) {
     screen.commands?.zoom();
   } else if (name === 'settings') { if (history[history.length - 1].view !== 'settings') go({ view: 'settings' }); }
   else if (name === 'menu') { if (history.length > 1) { history.length = 1; draw(); } }
+  // From the card over a lecture. Settings covers the lecture, so it closes, and Back opens it again.
+  else if (name === 'assistant') tutor.openSettings();
   else if (name === 'back') back();
   else screen.commands?.[name]?.();
 }
