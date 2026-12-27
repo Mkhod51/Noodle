@@ -1,6 +1,6 @@
 import { h, icon, iconButton } from '../dom.js';
 import { reveal } from '../widgets.js';
-import { toHtml } from '../markdown.js';
+import { toReplyHtml } from '../markdown.js';
 import { KINDS, PROBLEMS, readable } from '../tutor.js';
 
 const TEXT = {
@@ -30,7 +30,7 @@ export function askBox({ tutor, key, prompt, about }) {
   box.addEventListener('input', () => { chat.draft = box.value; });
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send('ask'); }
-    if (e.key === 'Escape') { e.stopPropagation(); box.blur(); }
+    if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); box.blur(); }
   });
 
   const quoteText = h('span');
@@ -51,9 +51,18 @@ export function askBox({ tutor, key, prompt, about }) {
   const go = h('button', { type: 'button', class: 'btn', onclick: () => send('ask') }, 'Ask');
   const quicks = quick.map((kind) => h('button', { type: 'button', class: 'btn', onclick: () => send(kind) }, KINDS[kind]));
 
+  // The Mac's own dictation types into whatever is focused, so it needs no key and nothing recorded here.
+  const mic = tutor.dictate && iconButton('mic', 'Dictate', async () => {
+    box.focus({ preventScroll: true });
+    const ok = await tutor.dictate();
+    if (!ok) Object.assign(chat, { problem: 'dictation', failed: null });
+    else if (chat.problem === 'dictation') chat.problem = null;
+    draw();
+  }, { onpointerdown: (e) => e.preventDefault() });
+
   const log = h('div', { class: 'ask-log', 'aria-live': 'polite' });
   const logRow = reveal(false, log);
-  const form = h('div', { class: 'ask-form' }, quoteRow, box, h('div', { class: 'ask-buttons' }, quicks, over, h('span', { class: 'ask-send' }, stop, go)));
+  const form = h('div', { class: 'ask-form' }, quoteRow, box, h('div', { class: 'ask-buttons' }, quicks, over, h('span', { class: 'ask-send' }, mic, stop, go)));
   const el = h('div', { class: `ask ask-${prompt}` }, logRow, problemRow, form);
 
   // Each message is drawn once, and only a reply that is still arriving is drawn again.
@@ -80,7 +89,7 @@ export function askBox({ tutor, key, prompt, about }) {
     old.now = now;
     const words = old.el.firstChild;
     const text = readable(turn.text, !live);
-    if (text.trim()) words.innerHTML = toHtml(text);
+    if (text.trim()) words.innerHTML = toReplyHtml(text);
     else words.replaceChildren(h('span', { class: 'ask-wait', role: 'status', 'aria-label': 'Thinking' }, h('i'), h('i'), h('i')));
     old.el.querySelector('.ask-cut')?.remove();
     if (turn.cut) old.el.append(h('p', { class: 'soft ask-cut' }, PROBLEMS[turn.cut]));
@@ -105,8 +114,11 @@ export function askBox({ tutor, key, prompt, about }) {
     }
     logRow.show(turns > 0);
     if (chat.problem) {
+      again.hidden = !chat.failed;
       problem.textContent = PROBLEMS[chat.problem];
       settings.hidden = !['key', 'locked'].includes(chat.problem);
+      // It opens above the box, so keep the buttons under the box in view.
+      if (el.isConnected && problemRow.dataset.open !== 'true') setTimeout(() => form.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);
     }
     problemRow.show(!!chat.problem);
     if (box.value !== chat.draft) box.value = chat.draft;

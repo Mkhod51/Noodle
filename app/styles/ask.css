@@ -25,9 +25,14 @@
 .ask-form textarea:focus-visible { outline-offset: -2px; }
 .ask-form textarea::placeholder { color: var(--soft); }
 .ask-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; }
-.ask-send { margin-left: auto; }
+.ask-send { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .btn.plain { background: none; color: var(--soft); font-weight: 450; }
 .btn.plain:hover { color: var(--ink); }
 
 .dock { container-type: inline-size; margin-top: 8px; padding: 12px; border-radius: 10px; background: var(--panel); }
 .dock .ask-log { max-height: 32vh; overflow-y: auto; align-content: start; }
+
+/* Formulas in a table stay in their cells. */
+.ask-reply td .katex-display, .ask-reply td .katex-display > .katex { display: inline; }
+.ask-reply .written .katex-display { margin: 10px 0; }
+.ask-reply .written li + li { margin-top: 12px; }
