@@ -5,7 +5,12 @@ import katex from '../../node_modules/katex/dist/katex.mjs';
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const math = (strict) => (tex, displayMode) => katex.renderToString(tex, { displayMode, throwOnError: strict, strict: 'ignore', output: 'html' });
 
-function build(strict) {
+// A name, such as n or P(A), reads well inside a sentence. Anything that says or works something out is a formula.
+const FORMULA = /[=<>+]|\\(?:[dt]?frac|[dt]?binom|sum|prod|int|lim|sqrt|times|cdot|div|approx|equiv|sim|to|implies|iff|in|subseteq|neq?|leq?|geq?|begin)(?![a-zA-Z])/;
+const isFormula = (tex) => FORMULA.test(tex) || tex.length > 16;
+
+// `spread` puts every formula on a line of its own, and keeps the full stop or comma after it on that line.
+function build(strict, spread = false) {
   const tex = math(strict);
   const block = {
     name: 'mathBlock',
@@ -25,7 +30,11 @@ function build(strict) {
       const big = /^\$\$([\s\S]+?)\$\$/.exec(src);
       if (big) return { type: 'mathInline', raw: big[0], text: big[1].trim(), big: true };
       const m = /^\$((?:\\[\s\S]|[^$\\])+?)\$(?!\d)/.exec(src);
-      return m ? { type: 'mathInline', raw: m[0], text: m[1].trim() } : undefined;
+      if (!m) return undefined;
+      const text = m[1].trim();
+      if (!spread || !isFormula(text)) return { type: 'mathInline', raw: m[0], text };
+      const [end] = /^[.,;:]?/.exec(src.slice(m[0].length));
+      return { type: 'mathInline', raw: m[0] + end, text: text + end, big: true };
     },
     renderer: (t) => tex(t.text, !!t.big),
   };
@@ -35,8 +44,11 @@ function build(strict) {
 
 const loose = build(false);
 const strict = build(true);
+const spread = build(false, true);
 
 export const toHtml = (text) => loose.parse(text);
+// For the study assistant's replies.
+export const toReplyHtml = (text) => spread.parse(text);
 export const toInlineHtml = (text) => loose.parseInline(text);
 export const toHtmlStrict = (text) => strict.parse(text);
 
