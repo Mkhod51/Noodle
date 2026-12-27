@@ -123,7 +123,11 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | `modelPause()` | `model:pause` | to main | | |
 | `modelRemove()` | `model:remove` | to main | | `{ ok, why? }` |
 | `onModel(fn)` | `model:status` | to the page and the card | `{ model, pages, free }`, each part `{ size, got, ready, busy, why }` | |
-| `dictate()` | `dictate` | to main | | false if Dictation is off. The method is null off a Mac. |
+| `listenStart()` | `listen:start` | to main | asks for the microphone the first time | `{ ok }` or `{ ok: false, why: 'mic' \| 'nolisten' \| 'stopped' }` |
+| `listenSound(samples)` | `listen:sound` | send | `Int16Array`, 16 kHz mono | |
+| `listenStop()` | `listen:stop` | send | | the last words still arrive |
+| `onListen(fn)` | `listen:event` | to whoever is listening | `{ text, final }`, then once `{ end: true, why }` | |
+| `listenAllow()` | `listen:allow` | send | | opens System Settings at the microphone |
 | `onCommand(fn)` | `command` | to the main page only | command name | |
 | `lectureOpen({ url, title, bounds, about })` | `lecture:open` | page | `bounds` = `{ x, y, width, height }` in CSS px; `about` = `{ name, module, title, topics }` | `{ ok }` or `{ ok: false, why: 'address' \| 'bounds' \| 'window' \| 'sender' }` |
 | `lectureBounds(bounds)` | `lecture:bounds` | page | | `{ ok }` |
@@ -316,7 +320,7 @@ The main process enforces the first: `asking.cjs` lets only the main page name a
 
 `npm test` runs `node --test test/*.test.js`. No Electron window, network or course files are needed. Modules take `fetch`, `spawn`, `run`, `safeStorage` and Electron's classes as arguments, so tests pass stand-ins.
 
-Covered: the pure logic in `app/js`, the store, course file install, path safety, dictation, the model download, the engine, the three connectors, who may ask whom (`asking.cjs`), what goes with a lecture question, the lecture link, transcript and card logic, part of the lecture player, the lecture table parser and the module checker.
+Covered: the pure logic in `app/js`, the store, course file install, path safety, listening, the model download, the engine, the three connectors, who may ask whom (`asking.cjs`), what goes with a lecture question, the lecture link, transcript and card logic, part of the lecture player, the lecture table parser and the module checker.
 
 Not covered: the screens (`app/js/views`), `card.js`, `model.js`, `pdf.js`, `dom.js`, `widgets.js`, `main.js`, `app/main.cjs` and `preload.cjs`, the menu, the build and install scripts. See [known-issues.md](known-issues.md).
 
@@ -328,6 +332,7 @@ Not covered: the screens (`app/js/views`), `card.js`, `model.js`, `pdf.js`, `dom
 | `NOODLE_ASSETS` | Course files folder | honoured |
 | `NOODLE_GEMINI`, `NOODLE_OPENAI`, `NOODLE_CLAUDE` | Stand-in server for that company | ignored |
 | `NOODLE_ENGINE` | Path to `llama-server` or a stand-in | ignored |
+| `NOODLE_LISTEN` | Path to the speech helper or a stand-in | ignored |
 | `NOODLE_MODEL` | JSON file replacing the list of model files | ignored |
 | `NOODLE_ARCH` | Build architecture for `npm run dist` | |
 | `NOODLE_APP`, `NOODLE_FILES` | Where `install.sh` puts things | |

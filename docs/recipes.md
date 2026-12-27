@@ -102,4 +102,6 @@ Without course files the app shows the download screen. Made-up files are enough
 
 **The companies**: point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a local server. Saving a key needs the system's encryption. On Linux with no keyring it fails with `lock`, so test connectors in `test/online.test.js` there.
 
-Not available off a Mac: dictation, `npm run dist`'s signing and zip, and `install.sh`.
+**The microphone**: point `NOODLE_LISTEN` at any executable that reads sound from stdin and prints lines like `{"text":"hello","final":false}` until stdin closes, and start Electron with `--use-fake-device-for-media-stream`.
+
+Not available off a Mac: real speech recognition, `npm run dist`'s signing and zip, and `install.sh`.
