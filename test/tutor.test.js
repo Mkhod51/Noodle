@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aboutPage, aboutQuestion, readable, request } from '../app/js/tutor.js';
+import { aboutPage, aboutQuestion, problem, readable, request } from '../app/js/tutor.js';
 import { createChats } from '../app/js/chat.js';
 
 const mod = { code: 'AB123', name: 'Counting' };
 const sub = { name: 'Pairs', topic: { name: 'Basics' } };
 const about = aboutQuestion(mod, sub, { id: 'q1', source: 'Sheet 1, question 2' }, { question: 'What is $1+1$?', official: '', answer: 'It is 2.' });
-const said = (body) => body.contents.map((c) => `${c.role}: ${c.parts.map((p) => p.text || 'picture').join(' | ')}`);
+const said = (body) => body.messages.map((c) => `${c.role}: ${c.parts.map((p) => p.text || 'picture').join(' | ')}`);
 
 test('a question goes with its answer and where it is from', () => {
   const [{ text }] = about.parts;
@@ -20,10 +20,9 @@ test('the question is sent once, and buttons become instructions', () => {
   const body = request('question', [
     { role: 'user', kind: 'check', text: '3', about }, { role: 'model', text: 'Not quite' }, { role: 'user', kind: 'hint', text: '' },
   ]);
-  assert.equal(body.store, false);
-  assert.equal(body.contents.length, 3);
-  assert.match(body.contents[0].parts[1].text, /^Check my working:\n\n3$/);
-  assert.match(body.contents[2].parts[0].text, /one small hint/);
+  assert.equal(body.messages.length, 3);
+  assert.match(body.messages[0].parts[1].text, /^Check my working:\n\n3$/);
+  assert.match(body.messages[2].parts[0].text, /one small hint/);
   assert.equal(JSON.stringify(body).split('It is 2.').length, 2);
 });
 
@@ -36,13 +35,32 @@ test('only the latest page is sent in full', () => {
   assert.match(said(body)[2], /words 2[\s\S]*picture \| And here\?$/);
 });
 
+test('the model on this Mac gets less to read, and no pictures if it cannot see', () => {
+  const page = aboutPage(mod, sub, { name: 'Notes', label: 'Page 2', file: 'n.pdf', page: 2, picture: 'abc', before: 'x'.repeat(9000), text: 'words', after: '' });
+  const turns = [{ role: 'user', kind: 'explain', text: '', about: page }];
+  const parts = (options) => request('page', turns, options).messages[0].parts;
+  assert.equal(parts()[1].image, 'abc');
+  assert.ok(parts({ small: true })[0].text.length < 1000 && parts()[0].text.length > 4000);
+  assert.equal(parts({ small: true, pictures: false }).some((p) => p.image), false);
+  assert.match(request('page', turns).system, /You have a picture/);
+  assert.doesNotMatch(request('page', turns, { small: true, pictures: false }).system, /You have a picture/);
+});
+
+test('what went wrong names whoever was asked', () => {
+  assert.match(problem('offline', 'claude'), /Anthropic/);
+  assert.match(problem('credit', 'openai'), /OpenAI/);
+  assert.match(problem('memory', 'mac'), /Your Mac/);
+  assert.equal(problem('stopped', 'mac'), 'Stopped.');
+  assert.match(problem('nonsense', 'gemini'), /Something went wrong/);
+});
+
 test('a long conversation drops its oldest messages but keeps the question', () => {
   const turns = Array.from({ length: 41 }, (_, i) => (i % 2 ? { role: 'model', text: `r${i}` } : { role: 'user', kind: 'ask', text: `m${i}`, about: i ? undefined : about }));
-  const { contents } = request('question', turns);
-  assert.ok(contents.length <= 16);
-  assert.equal(contents[0].role, 'user');
-  assert.match(contents[0].parts[0].text, /<question>/);
-  assert.equal(contents.at(-1).parts[0].text, 'm40');
+  const { messages } = request('question', turns);
+  assert.ok(messages.length <= 16);
+  assert.equal(messages[0].role, 'user');
+  assert.match(messages[0].parts[0].text, /<question>/);
+  assert.equal(messages.at(-1).parts[0].text, 'm40');
 });
 
 test('maths waits until all of it has arrived', () => {
@@ -54,10 +72,23 @@ test('maths waits until all of it has arrived', () => {
   assert.equal(readable('Then \\(x\\) is'), 'Then $x$ is');
 });
 
+test('private notes are never shown or sent back, and the verdict gets its own line', () => {
+  assert.equal(readable('<no', false), '');
+  assert.equal(readable('<notes>\nThe answer is 4', false), '');
+  assert.equal(readable('<notes>\nThe answer is 4\n</notes>\n\nNot quite. Look at step 2.'), '**Not quite**\n\nLook at step 2.');
+  assert.equal(readable('**Right so far**\n\nGo on.'), '**Right so far**\n\nGo on.');
+  assert.equal(readable('Right angles add up.'), 'Right angles add up.');
+  const turns = [{ role: 'user', kind: 'check', text: '3', about }, { role: 'model', text: '<notes>It is 2</notes>**Not quite**' }, { role: 'user', kind: 'check', text: '2' }];
+  const { messages } = request('question', turns, { small: true });
+  assert.equal(messages[1].parts[0].text, '**Not quite**');
+  assert.ok(messages[2].parts[0].text.includes('<notes>') && !messages[0].parts[1].text.includes('<notes>'));
+  assert.ok(!JSON.stringify(request('question', turns)).includes('<notes>'));
+});
+
 test('a failed message goes back in the box, and a chat keeps what was said', async () => {
   let answer = { ok: false, why: 'offline' };
   const sent = [];
-  const chat = createChats((body, onText) => { sent.push(body); if (answer.ok) onText('Right'); return { done: Promise.resolve(answer), stop() {} }; })('q1');
+  const chat = createChats((_prompt, turns, onText) => { sent.push(turns); if (answer.ok) onText('Right'); return { done: Promise.resolve(answer), stop() {} }; })('q1');
   await chat.send('question', { kind: 'check', text: '2' }, async () => about);
   assert.deepEqual([chat.turns.length, chat.draft, chat.problem], [0, '2', 'offline']);
   answer = { ok: true };

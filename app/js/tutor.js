@@ -24,7 +24,7 @@ When they ask for the answer or for an explanation, give it in full.
 
 ${STYLE}`;
 
-const PAGE = `You are the study assistant in Noodle, an app one university student revises with. They are reading a page of their course notes or textbook and want help understanding it. You have a picture of the page and the text of the pages around it.
+const PAGE = `You are the study assistant in Noodle, an app one university student revises with. They are reading a page of their course notes or textbook and want help understanding it. {{SEES}}
 
 - Answer from the page, using its notation. Explain the idea first, then the detail.
 - Work through a small example when it helps.
@@ -33,7 +33,20 @@ const PAGE = `You are the study assistant in Noodle, an app one university stude
 
 ${STYLE}`;
 
-export const PROMPTS = { question: QUESTION, page: PAGE };
+const SEES = 'You have a picture of the page and the text of the pages around it.';
+const READS = 'You have the text of the page and a little of the pages around it. Text taken from a PDF often garbles formulas, so work out what they should say from the words around them, and say so if you cannot tell.';
+
+// The small model on this Mac judges working well if it writes down what it found first, in notes that are never shown,
+// and keeps the answer to itself if this is the last thing it reads.
+const CHECKING = `Before you reply, write private notes between <notes> and </notes>. I will never see them. In under 80 words: the final answer in my working, the official final answer, whether they are equal, and the first step of mine that is wrong and why, or "none".
+
+Then write your reply to me.
+- Equal and no wrong step: start with **Right**, then say in one or two sentences why it works. Do not complain about small things I left out.
+- A wrong step: start with **Not quite**, then say in one or two sentences which step it is and what is wrong with the idea behind it, then ask one short question that would help me fix it. Do not tell me the correct answer, the corrected step or any number I should have got.
+- I have not finished: start with **Right so far** or **Not quite**, then say only what to think about next.`;
+
+export const PROMPTS = { question: QUESTION, page: PAGE.replace('{{SEES}}', SEES) };
+const SMALL = { question: QUESTION, page: PAGE.replace('{{SEES}}', SEES), text: PAGE.replace('{{SEES}}', READS) };
 
 const tag = (name, text) => text && `<${name}>\n${text}\n</${name}>`;
 const clip = (text, most) => (text.length > most ? `${text.slice(0, most)}…` : text);
@@ -53,56 +66,58 @@ export function aboutQuestion(mod, sub, q, { question, official, answer }) {
 }
 
 // The page on screen as a picture, because its maths does not survive as text, with the text around it.
+// `small` is a shorter version for the model on this Mac, which takes a while to read a lot.
 export function aboutPage(mod, sub, { name, label, file, page, picture, before, text, after }) {
-  return {
-    id: `${file}#${page}`,
-    label,
-    parts: [
-      { text: [
-        `${place(mod, sub)}\nReading: ${name}, ${label.toLowerCase()}. The picture is this page.`,
-        tag('page_before', clip(before, 4000)), tag('page', clip(text, 8000)), tag('page_after', clip(after, 4000)),
-      ].filter(Boolean).join('\n\n') },
-      ...(picture ? [{ inlineData: { mimeType: 'image/jpeg', data: picture } }] : []),
-    ],
-  };
+  const words = (around, most) => [
+    `${place(mod, sub)}\nReading: ${name}, ${label.toLowerCase()}`,
+    tag('page_before', before.slice(-around)), tag('page', clip(text, most)), tag('page_after', clip(after, around)),
+  ].filter(Boolean).join('\n\n');
+  const image = picture ? [{ image: picture }] : [];
+  return { id: `${file}#${page}`, label, parts: [{ text: words(4000, 8000) }, ...image], small: [{ text: words(500, 4000) }, ...image] };
 }
 
 export const KINDS = { check: 'Check my working', hint: 'Give me a hint', explain: 'Explain this page' };
 
 // What a message says to the assistant. On screen it stays as it was typed.
-function words({ kind, text, quote }) {
-  const said = {
-    check: `Check my working:\n\n${text}`,
+function words({ kind, text, quote }, small) {
+  const asked = {
+    check: `Check my working:\n\n${text}${small ? `\n\n${CHECKING}` : ''}`,
     hint: text ? `Give me one small hint for my next step. So far I have:\n\n${text}` : 'Give me one small hint for what to do next.',
     explain: quote ? 'Explain this part simply.' : 'Explain this page simply.',
   }[kind] || text;
-  return quote ? `About this part of the page:\n\n${quote}\n\n${said}` : said;
+  return quote ? `About this part of the page:\n\n${quote}\n\n${asked}` : asked;
 }
 
-const MOST = 16;
+// A reply without its private notes, or nothing while it is still writing them.
+const said = (text) => text.replace(/^\s*<notes>[\s\S]*?(?:<\/notes>\s*|$)/, '');
 
-// The request for Gemini. A question or page is sent once, and only the latest page goes in full.
-export function request(prompt, turns) {
-  const first = Math.max(0, turns.length - MOST + 1);
+// What is sent, the same for every company and for the model on this Mac, which each have their own way of taking it.
+// A question or page is sent once, and only the latest page goes in full.
+// `small` is for the model on this Mac, and `pictures` is whether it can see them.
+export function request(prompt, turns, { small = false, pictures = true } = {}) {
+  const most = small ? 8 : 16;
+  const first = Math.max(0, turns.length - most + 1);
   const recent = turns.slice(turns[first]?.role === 'model' ? first + 1 : first);
   const last = turns.findLast((t) => t.about);
   const holder = recent.includes(last) ? last : recent[0];
+  const about = ((small && last?.about.small) || last?.about.parts || []).filter((p) => pictures || !p.image);
   return {
-    systemInstruction: { parts: [{ text: PROMPTS[prompt] }] },
-    contents: recent.map((t) => (t.role === 'model' ? { role: 'model', parts: [{ text: t.text }] } : {
+    system: small ? SMALL[prompt === 'page' && !pictures ? 'text' : prompt] : PROMPTS[prompt],
+    messages: recent.map((t) => (t.role === 'model' ? { role: 'assistant', parts: [{ text: said(t.text) }] } : {
       role: 'user',
-      parts: [...(t === holder && last ? last.about.parts : t.about?.label ? [{ text: `(Reading ${t.about.label.toLowerCase()})` }] : []), { text: words(t) }],
+      parts: [...(t === holder && last ? about : t.about?.label ? [{ text: `(Reading ${t.about.label.toLowerCase()})` }] : []), { text: words(t, small && t === turns[turns.length - 1]) }],
     })),
-    generationConfig: { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: 'low' } },
-    // Newer Google projects keep requests unless told not to.
-    store: false,
   };
 }
 
 // Makes a reply safe to show while it is still arriving: other ways of marking maths become $,
 // and maths that has started but not finished waits.
 export function readable(text, finished = true) {
-  const tidy = text.replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => `\n$$${m.trim()}$$\n`).replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => `$${m.trim()}$`);
+  if (!finished && '<notes>'.startsWith(text.trim())) return '';
+  // Whether it is right goes on a line of its own, however it was written.
+  const verdict = /^\s*(?:\*\*(Right so far|Right|Not quite)[.:]?\*\*[.:]?|(Right so far|Right|Not quite)(?:[.:]|\n))\s*/;
+  const tidy = said(text).replace(verdict, (_, bold, plain) => `**${bold || plain}**\n\n`)
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => `\n$$${m.trim()}$$\n`).replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => `$${m.trim()}$`);
   if (finished) return tidy;
   let open = -1;
   let mark = '';
@@ -120,17 +135,38 @@ export function readable(text, finished = true) {
   return open < 0 ? tidy : tidy.slice(0, open);
 }
 
-export const PROBLEMS = {
-  key: 'Google didn’t accept your key. Check it in Settings.',
-  locked: 'Your Mac wouldn’t unlock the saved key. Try again and choose Always Allow, or paste the key again in Settings.',
-  lock: 'Your Mac can’t encrypt the key right now, so it wasn’t saved.',
-  limit: 'You’ve reached Google’s limit for now. Wait a minute, or check your spending limit in AI Studio.',
-  model: 'Google has retired this version of Gemini, so Noodle needs an update.',
-  busy: 'Gemini is busy. Try again in a moment.',
-  offline: 'Couldn’t reach Google. Check your connection.',
+export const NAMES = { mac: 'your Mac', gemini: 'Gemini', openai: 'OpenAI', claude: 'Claude' };
+const MAKER = { gemini: 'Google', openai: 'OpenAI', claude: 'Anthropic' };
+const BILLING = { gemini: 'AI Studio', openai: 'the OpenAI platform site', claude: 'the Claude Console' };
+
+const MAC = {
+  nomodel: 'The free model isn’t on this Mac yet.',
+  engine: 'The model on this Mac wouldn’t start. Try again, or remove it in Settings and download it again.',
+  memory: 'Your Mac ran out of memory for the model. Close some apps and try again.',
+  busy: 'The model on this Mac is taking too long. Try again in a moment.',
   long: 'That reply ran too long and was cut short.',
-  cut: 'Gemini stopped before finishing.',
-  stopped: 'Stopped.',
-  dictation: 'Dictation is switched off. Turn it on in System Settings, under Keyboard, then press the microphone again.',
-  other: 'Something went wrong. Try again.',
+  cut: 'The model stopped before finishing.',
 };
+
+// Why something didn't work, in words. `who` is the one that was asked.
+export function problem(why, who) {
+  const name = NAMES[who];
+  const maker = MAKER[who];
+  const reason = who === 'mac' ? MAC[why] : {
+    nokey: `Add your ${name} API key in Settings first.`,
+    key: `${maker} didn’t accept your key. Check it in Settings.`,
+    locked: 'Your Mac wouldn’t unlock the saved key. Try again and choose Always Allow, or paste the key again in Settings.',
+    lock: 'Your Mac can’t encrypt the key right now, so it wasn’t saved.',
+    limit: `You’ve reached ${maker}’s limit for now. Wait a minute, or check your limits in ${BILLING[who]}.`,
+    credit: `Your ${name} account has no credit left. You can add some in ${BILLING[who]}.`,
+    model: `${maker} has retired this version of ${name}, so Noodle needs an update.`,
+    busy: `${name} is busy. Try again in a moment.`,
+    offline: `Couldn’t reach ${maker}. Check your connection.`,
+    long: 'That reply ran too long and was cut short.',
+    cut: `${name} stopped before finishing.`,
+  }[why];
+  return reason || {
+    stopped: 'Stopped.',
+    dictation: 'Dictation is switched off. Turn it on in System Settings, under Keyboard, then press the microphone again.',
+  }[why] || 'Something went wrong. Try again.';
+}

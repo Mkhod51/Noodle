@@ -1,7 +1,7 @@
-import { request } from './tutor.js';
+import { readable } from './tutor.js';
 
 // The conversations with the study assistant, one for each question or document, kept until you quit.
-// `ask(body, onText)` gives back { ok, why } and has stop(). A chat carries on if you look at something else.
+// `ask(prompt, turns, onText)` gives back { done, stop }, and done says { ok, why, who }. A chat carries on if you look at something else.
 export function createChats(ask) {
   const chats = new Map();
   return (key) => {
@@ -14,7 +14,7 @@ function createChat(ask) {
   let running = null;
   const watchers = new Set();
   const chat = {
-    turns: [], draft: '', open: false, busy: false, problem: null, failed: null,
+    turns: [], draft: '', open: false, busy: false, problem: null, failed: null, who: null,
 
     // `about` finds the question or page. It is only sent when it changed since last time.
     async send(prompt, { kind = 'ask', text = '', quote = '' }, about) {
@@ -32,7 +32,7 @@ function createChat(ask) {
         turn.label = now.label;
         if (now.id !== chat.turns.findLast((t) => t.about)?.about.id) turn.about = now;
         if (!stopped) {
-          running = ask(request(prompt, chat.turns.slice(0, -1)), (more) => { reply.text += more; tell(); });
+          running = ask(prompt, chat.turns.slice(0, -1), (more) => { reply.text += more; tell(); });
           result = await running.done;
         }
       } catch {
@@ -40,7 +40,8 @@ function createChat(ask) {
       }
       running = null;
       chat.busy = false;
-      if (reply.text) reply.cut = result.ok ? null : result.why;
+      chat.who = reply.who = result.who;
+      if (readable(reply.text)) reply.cut = result.ok ? null : result.why;
       else {
         // Nothing came back, so the message goes back in the box, ready to send again.
         chat.turns.splice(chat.turns.indexOf(turn), 2);
@@ -61,14 +62,14 @@ function createChat(ask) {
   return chat;
 }
 
-// Joins the page to the part of the app that talks to Google.
+// Joins the page to the part of the app that talks to whoever answers.
 export function connect(noodle) {
   let next = 0;
   const waiting = new Map();
   noodle.onAiText((id, text) => waiting.get(id)?.(text));
-  return (body, onText) => {
+  return (who, body, onText) => {
     const id = ++next;
     waiting.set(id, onText);
-    return { done: noodle.aiAsk(id, body).finally(() => waiting.delete(id)), stop: () => noodle.aiStop(id) };
+    return { done: noodle.aiAsk(id, who, body).then((result) => ({ ...result, who })).finally(() => waiting.delete(id)), stop: () => noodle.aiStop(id) };
   };
 }
