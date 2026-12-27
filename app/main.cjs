@@ -11,6 +11,8 @@ const { createEngine } = require('./main/engine.cjs');
 const { startDictation } = require('./main/dictation.cjs');
 const { inside } = require('./main/paths.cjs');
 const { buildMenu } = require('./main/menu.cjs');
+const { WebContentsView, session } = require('electron');
+const { createLectures } = require('./main/lectures.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -26,6 +28,7 @@ let assets = null;
 let online = null;
 let model = null;
 let engine = null;
+let lectures = null;
 // Whether this copy of Noodle has something to run the free model with.
 let canRun = false;
 
@@ -103,6 +106,31 @@ function openWindow() {
   win.loadURL('noodle://app/app/index.html');
 }
 
+function createLecturePlayer() {
+  return createLectures({
+    WebContentsView,
+    session,
+    openExternal: (url) => shell.openExternal(url),
+    getWindow: () => win,
+    store,
+    preload: path.join(__dirname, 'preload.cjs'),
+  });
+}
+
+// Each message is only taken from the page that has a reason to send it: the app itself, the card, or either.
+function handleLectures() {
+  const handle = (name, senders, run) => ipcMain.handle(`lecture:${name}`, (e, value) => (
+    senders.includes(lectures.from(e.sender)) ? run(value) : { ok: false, why: 'sender' }
+  ));
+  handle('open', ['page'], (lecture) => lectures.open(lecture));
+  handle('bounds', ['page'], (bounds) => lectures.setBounds(bounds));
+  handle('close', ['page', 'card'], () => lectures.close());
+  handle('reload', ['page', 'card'], () => lectures.reload());
+  handle('card', ['page', 'card'], (card) => lectures.setCard(card));
+  handle('drag', ['card'], (move) => lectures.dragCard(move));
+  handle('now', ['card'], () => lectures.now());
+}
+
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => {
@@ -120,6 +148,8 @@ else {
     ipcMain.handle('assets:install', () => assets.install());
     handleAssistant();
     ipcMain.handle('dictate', () => startDictation({ menu: Menu, focused: () => !!win?.isFocused() }));
+    lectures = createLecturePlayer();
+    handleLectures();
     Menu.setApplicationMenu(buildMenu((name) => win && win.webContents.send('command', name)));
     openWindow();
     app.on('activate', () => { if (!win) openWindow(); });
