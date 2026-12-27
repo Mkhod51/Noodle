@@ -2,6 +2,17 @@ import { h, icon, iconButton } from '../dom.js';
 import { bar, tick, confidenceDots, pinButton, questionCount, reveal, skipButton } from '../widgets.js';
 import { countdown, daysUntil, longDate } from '../dates.js';
 import { pace } from '../suggest.js';
+import { byWeek, loadLectures, shortDate } from '../lectures.js';
+import { toInlineHtml } from '../markdown.js';
+import { loadModules } from '../modules.js';
+
+// What has been read so far. Each module is read as the app starts, so its page is drawn whole the first time.
+const known = new Map();
+const readLectures = (mod) => loadLectures(mod).then((list) => { known.set(mod.id, list); return list; });
+loadModules().then((mods) => mods.forEach(readLectures));
+
+// What state.folder holds while the lectures are showing. No folder of files is called this.
+const LECTURES = ':lectures';
 
 // One module: topics on the right, exam and files on the left.
 export function moduleView({ mod, progress, pins, go, assets, state }) {
@@ -30,6 +41,12 @@ export function moduleView({ mod, progress, pins, go, assets, state }) {
   const folderButtons = mod.files.map((folder) => h('button', {
     type: 'button', onclick: () => showFolder(state.folder === folder.name ? undefined : folder.name),
   }, h('span', {}, folder.name), h('span', { class: 'soft num' }, folder.files.length)));
+  // Only there for a module with lectures.
+  let lectures = known.get(mod.id) || [];
+  const lectureCount = h('span', { class: 'soft num' }, lectures.length);
+  const lectureButton = h('button', { type: 'button', onclick: () => showFolder(state.folder === LECTURES ? undefined : LECTURES) },
+    h('span', {}, 'Lectures'), lectureCount);
+  const lectureRow = reveal(lectures.length > 0, lectureButton);
   const side = h('aside', { class: 'side' },
     h('div', { class: 'side-progress' }, percent, ticked),
     progressBar,
@@ -39,7 +56,7 @@ export function moduleView({ mod, progress, pins, go, assets, state }) {
     h('button', { type: 'button', class: 'side-exam', title: 'Change the exam date', onclick: () => go({ view: 'settings', focus: mod.id }) },
       h('span', { class: 'soft' }, 'Exam'), h('strong', { class: 'num' }, countdown(exam.date)), h('span', { class: 'soft' }, longDate(exam.date)),
       exam.placeholder && h('span', { class: 'placeholder' }, 'Placeholder date'), speed),
-    h('nav', { class: 'side-files', 'aria-label': 'Files' }, folderButtons));
+    h('nav', { class: 'side-files', 'aria-label': 'Files' }, lectureRow, folderButtons));
 
   // Topics and files take turns in the same place, so the rest of the page stays still.
   const topicList = topics();
@@ -47,11 +64,27 @@ export function moduleView({ mod, progress, pins, go, assets, state }) {
   const showFolder = (name) => {
     state.folder = name;
     const folder = mod.files.find((f) => f.name === name);
+    const inLectures = name === LECTURES && lectures.length > 0;
     folderButtons.forEach((b, i) => { if (mod.files[i] === folder) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-    const now = folder ? files(folder) : topicList;
+    if (inLectures) lectureButton.setAttribute('aria-current', 'true'); else lectureButton.removeAttribute('aria-current');
+    const now = inLectures ? lectureList() : folder ? files(folder) : topicList;
     main.replaceWith(now);
     main = now;
   };
+
+  function lectureList() {
+    const title = (l) => {
+      const el = h('span', { class: 'lecture-title' });
+      // Raw HTML in a title comes out as text.
+      el.innerHTML = toInlineHtml(l.title);
+      if (l.extra) el.append(h('span', { class: 'soft' }, ' (catch-up)'));
+      return el;
+    };
+    return h('main', { class: 'mod-main' }, h('h2', { class: 'files-title' }, 'Lectures'),
+      byWeek(lectures).map(({ week, lectures: list }) => h('section', { class: 'week' }, h('h3', { class: 'soft' }, `Week ${week}`),
+        h('ul', { class: 'lectures' }, list.map((l) => h('li', {}, h('button', { type: 'button', onclick: () => go({ view: 'lecture', mod: mod.id, lecture: l.id }) },
+          h('span', { class: 'soft num lecture-number' }, l.number), title(l), h('span', { class: 'soft num' }, shortDate(l.date)))))))));
+  }
 
   function files(folder) {
     return h('main', { class: 'mod-main' }, h('h2', { class: 'files-title' }, folder.name),
@@ -122,6 +155,14 @@ export function moduleView({ mod, progress, pins, go, assets, state }) {
       h('strong', {}, mod.code), h('span', { class: 'soft' }, mod.name), h('span', { class: 'fill' }), iconButton('settings', 'Settings', () => go({ view: 'settings' }))),
     h('div', { class: 'mod-cols' }, side, main));
   if (state.folder) showFolder(state.folder);
+  // Usually nothing is new. Course files that have only just arrived open the row smoothly.
+  readLectures(mod).then((list) => {
+    if (list === lectures || (!list.length && !lectures.length)) return;
+    lectures = list;
+    lectureCount.textContent = list.length;
+    lectureRow.show(list.length > 0);
+    if (state.folder === LECTURES) showFolder(LECTURES);
+  });
 
   // Scrolls along with whatever is opening and closing above `target`, until you scroll yourself.
   let holding = 0;

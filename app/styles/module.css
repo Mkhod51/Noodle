@@ -15,6 +15,8 @@
 .side-files button { width: 100%; min-height: 36px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-radius: 8px; transition: background 0.15s; }
 .side-files button:hover { background: var(--panel); }
 .side-files button[aria-current] { background: var(--raised); }
+/* The Lectures row opens like a list, which would cut off an outline at its edge. */
+.side-files .reveal button:focus-visible { outline-offset: -2px; }
 
 .module { overflow-anchor: none; }
 .mod-main { flex: 1; min-width: 0; animation: ink 0.16s ease-out; }
@@ -41,6 +43,14 @@
 .file > button:first-child { flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: space-between; transition: padding 0.18s; }
 .file > button:first-child:not(:disabled):hover { padding-left: 6px; }
 .files .icon-right { color: var(--soft); }
+
+.week h3 { margin: 18px 0 0; padding: 0 12px 6px; font-size: inherit; font-weight: 400; }
+.lectures { margin: 0; padding: 0; list-style: none; }
+.lectures button { width: 100%; min-height: 46px; padding: 6px 12px; display: flex; align-items: center; border-radius: 8px; transition: background 0.15s; }
+.lectures button:hover { background: var(--panel); }
+.lecture-number { flex: none; width: 34px; }
+.lecture-title { flex: 1; min-width: 0; padding-right: 16px; line-height: 1.3; }
+.lecture-title .katex { font-size: 1.05em; }
 
 @media (max-width: 960px) {
   .mod-cols { gap: 32px; }
