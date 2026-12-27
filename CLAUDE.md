@@ -1,6 +1,6 @@
 # Noodle: context for agents
 
-A Mac study app for one student. Each subtopic opens its notes, textbook pages and questions side by side. Plain JavaScript in Electron, no framework, no build step.
+A Mac study app for one student. Each subtopic opens its notes, textbook pages and questions side by side, with a study assistant to ask about them. Plain JavaScript in Electron, no framework, no build step.
 
 ## Two repos
 
@@ -18,7 +18,7 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 - Dark, muted, quiet screens, with small satisfying animations. Nothing childish or crowded.
 - Everything opens inside the app, never in Preview.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
-- No chat or AI features in the app. The copy buttons exist so questions and answers can be pasted elsewhere.
+- One AI feature: the study assistant, under a question or a page, and only when asked. It never opens by itself, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
 - The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
 - Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js and `leave` in dom.js.
@@ -41,6 +41,9 @@ app/js/pdf.js             draws PDF pages and crops
 app/js/book.js            finds the page numbers to link on contents and index pages
 app/js/course.js          loads the text files kept with the course files
 app/js/questions.js       a question's text and answers, and what the copy buttons copy; markdown.js displays them
+app/js/tutor.js           what the assistant is told: instructions, the question or page, the conversation
+app/js/chat.js            keeps each conversation; views/ask.js shows it
+app/main/gemini.cjs       talks to Gemini and keeps the student's key
 app/js/quiz.js            reads a subtopic's quiz; views/quiz.js shows it
 app/js/progress.js        ticks, skips, questions done, confidence, exam dates
 app/js/activity.js        what was ticked on each day, for the grid on the main menu
@@ -55,4 +58,6 @@ scripts/                  new-module, page, check-modules, build-mac, install
 
 - Never change an existing `id` in `modules/`. Progress is saved against them.
 - Never overwrite, rename or delete the student's own files. `progress.json` is theirs.
+- The Gemini key belongs to the student. It lives encrypted in `gemini-key` beside `progress.json`, never in code, logs, commits or the page.
+- To try the assistant without a key, point `NOODLE_GEMINI` at a stand-in server. The built app ignores it.
 - Pure logic goes in its own file with a test. Commit in small steps.
