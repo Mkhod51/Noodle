@@ -30,10 +30,13 @@ brew install gh && gh auth login && gh auth setup-git
 - **Study**: two sides with a divider you can drag. Each side has tabs for Notes, Textbook, Questions and Quiz, and **+** opens any other file. The textbook's contents and index pages are clickable, and you can type a page number.
 - **Questions**: cut straight from the papers. **Answer** drops down underneath. **Copy** gives you the question as text to paste anywhere, **Copy answer** the answer, and **Copy both** the two together. Answers are official where there is one, and marked as written by Claude where there isn't. If a subtopic has no questions, it says so.
 - **Quiz**: three multiple choice questions on each subtopic, written by Claude, to check you understood it. Pick a choice to see if it's right and why.
-- **Ask**: a study assistant, using Google's Gemini. Under a question it already knows the question and its answer, so it can check your working or give you a hint without giving the answer away. The microphone starts your Mac's own dictation, so you can say your working instead of typing it. The speech bubble above notes and books asks about the page you're on, or the part you've highlighted. That chat sits under the pages or beside them: the button next to the bubble moves it.
-- **Settings**: the assistant's key, exam dates, colour theme, dark or white pages, and the course files.
+- **Ask**: a study assistant, free on your Mac or using your own Gemini, OpenAI or Claude key. Under a question it already knows the question and its answer, so it can check your working or give you a hint without giving the answer away. The microphone starts your Mac's own dictation, so you can say your working instead of typing it. The speech bubble above notes and books asks about the page you're on, or the part you've highlighted. That chat sits under the pages or beside them: the button next to the bubble moves it.
+- **Settings**: who answers in the assistant, exam dates, colour theme, dark or white pages, and the course files.
 
-The assistant needs your own Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). Paste it in Settings. It's checked with Google, then kept encrypted on your Mac. Only the assistant needs the internet: what you ask goes to Google with the question or page it's about, and nothing is sent until you press a button.
+The assistant has two ways of answering. You choose in Settings:
+
+- **On this Mac** (the default): a free model that Noodle downloads once, 2.7 GB. It works offline, and nothing you write leaves your Mac. Another 0.7 GB lets it see pages as pictures. It's good at telling whether your working is right, and weaker at explaining why.
+- **Your own API key** for Gemini, OpenAI or Claude. It's checked with the company, then kept encrypted on your Mac. What you ask goes to that company with the question or page it's about, and nothing is sent until you press a button. ChatGPT Plus and Claude Pro don't cover this, so an OpenAI or Claude key needs its own credit.
 
 Exam dates start as **15 May 2027, which is a placeholder**. Set the real ones in Settings or on a module's page.
 
@@ -76,3 +79,7 @@ modules/      one file per module
 scripts/      install, build, check, add a module
 docs/         how to add modules and write answers and quizzes
 ```
+
+## Credits
+
+The free model runs on [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT licence, included in the app). The model is Qwen3.5-4B by the Qwen team (Apache 2.0), in the GGUF files made by [Unsloth](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF).

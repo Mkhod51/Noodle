@@ -18,7 +18,7 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 - Dark, muted, quiet screens, with small satisfying animations. Nothing childish or crowded.
 - Everything opens inside the app, never in Preview.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
-- One AI feature: the study assistant, under a question or under or beside a page, and only when asked. It never opens by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
+- One AI feature: the study assistant, under a question or under or beside a page, and only when asked. The student picks who answers in Settings: a free model on the Mac (the default) or their own Gemini, OpenAI or Claude key. It never opens by itself and never changes who answers by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
 - The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
 - Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js and `leave` in dom.js.
@@ -44,7 +44,9 @@ app/js/questions.js       a question's text and answers, and what the copy butto
 app/js/tutor.js           what the assistant is told: instructions, the question or page, the conversation
 app/js/chat.js            keeps each conversation; views/ask.js shows it
 app/main/dictation.cjs    starts the Mac's own dictation
-app/main/gemini.cjs       talks to Gemini and keeps the student's key
+app/main/online.cjs       talks to Gemini, OpenAI or Claude and keeps the student's keys; connectors/ has what differs between them
+app/main/model.cjs        downloads the free model and looks after its files
+app/main/engine.cjs       runs the free model on the Mac, with llama.cpp's server
 app/js/quiz.js            reads a subtopic's quiz; views/quiz.js shows it
 app/js/progress.js        ticks, skips, questions done, confidence, exam dates
 app/js/activity.js        what was ticked on each day, for the grid on the main menu
@@ -52,13 +54,14 @@ app/js/refs.js            saved pointers to a subtopic or file, used by recent a
 app/js/suggest.js         what to revisit, the question of the day, exam pace
 app/js/places.js          tabs, scroll and open answers for each subtopic, and what Continue opens
 modules/                  index.json is the order on the main menu, then one file per module
-scripts/                  new-module, page, check-modules, build-mac, install
+scripts/                  new-module, page, check-modules, get-engine, build-mac, install
 ```
 
 ## Rules
 
 - Never change an existing `id` in `modules/`. Progress is saved against them.
 - Never overwrite, rename or delete the student's own files. `progress.json` is theirs.
-- The Gemini key belongs to the student. It lives encrypted in `gemini-key` beside `progress.json`, never in code, logs, commits or the page.
-- To try the assistant without a key, point `NOODLE_GEMINI` at a stand-in server. The built app ignores it.
+- API keys belong to the student. Each lives encrypted in `gemini-key`, `openai-key` or `claude-key` beside `progress.json`, never in code, logs, commits or the page, and only ever goes to its own company.
+- To try the assistant without a key, point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a stand-in server. For the free model, run `node scripts/get-engine.js` on a Mac and set `NOODLE_ENGINE` to `build/engine/llama-server`. The built app ignores all of these.
+- The small model needs its own instructions: `CHECKING` in tutor.js. Try any change to them on real working, right and wrong, before shipping it.
 - Pure logic goes in its own file with a test. Commit in small steps.
