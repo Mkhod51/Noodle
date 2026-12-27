@@ -7,6 +7,8 @@ const { createGemini } = require('./main/gemini.cjs');
 const { startDictation } = require('./main/dictation.cjs');
 const { inside } = require('./main/paths.cjs');
 const { buildMenu } = require('./main/menu.cjs');
+const { WebContentsView, session } = require('electron');
+const { createLectures } = require('./main/lectures.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -20,6 +22,7 @@ let win = null;
 let store = null;
 let assets = null;
 let gemini = null;
+let lectures = null;
 
 // noodle://app/assets/... is the course material, everything else under noodle://app/ is the app itself.
 function serve(request) {
@@ -60,6 +63,31 @@ function openWindow() {
   win.loadURL('noodle://app/app/index.html');
 }
 
+function createLecturePlayer() {
+  return createLectures({
+    WebContentsView,
+    session,
+    openExternal: (url) => shell.openExternal(url),
+    getWindow: () => win,
+    store,
+    preload: path.join(__dirname, 'preload.cjs'),
+  });
+}
+
+// Each message is only taken from the page that has a reason to send it: the app itself, the card, or either.
+function handleLectures() {
+  const handle = (name, senders, run) => ipcMain.handle(`lecture:${name}`, (e, value) => (
+    senders.includes(lectures.from(e.sender)) ? run(value) : { ok: false, why: 'sender' }
+  ));
+  handle('open', ['page'], (lecture) => lectures.open(lecture));
+  handle('bounds', ['page'], (bounds) => lectures.setBounds(bounds));
+  handle('close', ['page', 'card'], () => lectures.close());
+  handle('reload', ['page', 'card'], () => lectures.reload());
+  handle('card', ['page', 'card'], (card) => lectures.setCard(card));
+  handle('drag', ['card'], (move) => lectures.dragCard(move));
+  handle('now', ['card'], () => lectures.now());
+}
+
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => {
@@ -86,6 +114,8 @@ else {
     ipcMain.handle('ai:ask', (e, id, body) => gemini.ask(id, body, (text) => { if (!e.sender.isDestroyed()) e.sender.send('ai:text', id, text); }));
     ipcMain.on('ai:stop', (_e, id) => gemini.stop(id));
     ipcMain.handle('dictate', () => startDictation({ menu: Menu, focused: () => !!win?.isFocused() }));
+    lectures = createLecturePlayer();
+    handleLectures();
     Menu.setApplicationMenu(buildMenu((name) => win && win.webContents.send('command', name)));
     openWindow();
     app.on('activate', () => { if (!win) openWindow(); });
