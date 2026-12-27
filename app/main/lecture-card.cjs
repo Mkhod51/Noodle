@@ -3,7 +3,7 @@ const CARD = { width: 400, height: 540 };
 const LEAST = { width: 300, height: 260 };
 const PILL = { width: 92, height: 42 };
 // Clear of the player's controls along the bottom.
-const START = { x: 18, y: 62, ...CARD, right: true, bottom: true };
+const START = { x: 18, y: 84, ...CARD, right: true, bottom: true };
 
 const clamp = (n, low, high) => Math.min(Math.max(n, low), Math.max(low, high));
 const isSize = (n) => Number.isFinite(n) && n > 0;

@@ -84,8 +84,8 @@ test('the longest video is the lecture, and the page\'s answer is not trusted', 
 const AREA = { x: 0, y: 48, width: 1200, height: 800 };
 
 test('the card and the pill start in the bottom right, clear of the controls', () => {
-  assert.deepEqual(place(START, AREA, true), { x: 782, y: 198, width: 400, height: 540 });
-  assert.deepEqual(place(START, AREA, false), { x: 1090, y: 696, width: 92, height: 42 });
+  assert.deepEqual(place(START, AREA, true), { x: 782, y: 176, width: 400, height: 540 });
+  assert.deepEqual(place(START, AREA, false), { x: 1090, y: 674, width: 92, height: 42 });
   for (const damaged of [undefined, null, {}, { x: 1, y: 1, width: 0, height: 5 }, { x: 'a', y: 1, width: 1, height: 1 }]) assert.equal(readCard(damaged), START);
 });
 
