@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { createRequire } from 'node:module';
+
+const { createEngine } = createRequire(import.meta.url)('../app/main/engine.cjs');
+const line = (content, finish_reason = null) => `data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason }] })}\n\n`;
+const reply = (...pieces) => ({ ok: true, status: 200, body: (async function* send() { for (const p of pieces) yield Buffer.from(p); }()) });
+const body = { system: 'Be kind', messages: [{ role: 'user', parts: [{ text: 'This page' }, { image: 'abc' }, { text: 'Why?' }] }] };
+
+// Stands in for the server: `answer` is what it says to a question.
+function make(answer, more = {}) {
+  const seen = { started: [], asked: [], killed: 0, files: { model: '/m.gguf', pages: null } };
+  const spawn = (_bin, args, options) => {
+    const child = Object.assign(new EventEmitter(), { kill() { seen.killed += 1; child.emit('exit', null, 'SIGTERM'); } });
+    seen.child = child;
+    seen.started.push({ args, options });
+    return child;
+  };
+  const fetch = async (url, options) => {
+    if (url.endsWith('/health')) return { ok: !more.sick };
+    seen.asked.push({ url, options, body: JSON.parse(options.body) });
+    return answer(options, seen);
+  };
+  const engine = createEngine({ bin: 'llama', model: { path: (part) => seen.files[part] }, spawn, fetch, port: async () => 4321, ...more });
+  const ask = async (id = 1) => { let text = ''; const result = await engine.ask(id, body, (t) => { text += t; }); return { ...result, text }; };
+  return { engine, ask, seen };
+}
+
+test('it starts once, on this Mac only, with a password that is not on the command line', async () => {
+  const { ask, seen, engine } = make(() => reply(line('Not '), line('quite', 'stop'), 'data: [DONE]\n\n'));
+  assert.deepEqual(await ask(), { ok: true, text: 'Not quite' });
+  await ask();
+  assert.equal(seen.started.length, 1);
+  const [{ args, options }] = seen.started;
+  assert.equal(args[args.indexOf('--host') + 1], '127.0.0.1');
+  assert.ok(options.env.LLAMA_API_KEY.length >= 32 && !args.includes(options.env.LLAMA_API_KEY));
+  assert.equal(seen.asked[0].options.headers.authorization, `Bearer ${options.env.LLAMA_API_KEY}`);
+  assert.deepEqual(seen.asked[0].body.messages[0], { role: 'system', content: 'Be kind' });
+  assert.equal(seen.asked[0].body.messages[1].content[1].image_url.url, 'data:image/jpeg;base64,abc');
+  engine.close();
+  assert.equal(seen.killed, 1);
+});
+
+test('adding the part that sees pages starts it again', async () => {
+  const { ask, seen, engine } = make(() => reply(line('Yes', 'stop')));
+  await ask();
+  seen.files.pages = '/p.gguf';
+  await ask();
+  assert.equal(seen.started.length, 2);
+  assert.ok(seen.started[1].args.includes('/p.gguf'));
+  engine.close();
+});
+
+test('opening the chat gets it ready, and asking then does not start another', async () => {
+  const { ask, seen, engine } = make(() => reply(line('Yes', 'stop')));
+  engine.wake();
+  assert.equal((await ask()).ok, true);
+  assert.equal(seen.started.length, 1);
+  engine.close();
+  seen.files.model = null;
+  engine.wake();
+  assert.equal(seen.started.length, 1);
+});
+
+test('closing it before it has begun leaves nothing running', async () => {
+  const { ask, seen, engine } = make(() => reply(line('Yes', 'stop')));
+  const going = ask();
+  engine.close();
+  assert.equal((await going).why, 'stopped');
+  assert.equal(seen.started.length, 0);
+});
+
+test('it stops after a quiet spell, and starts again when asked', async () => {
+  const { ask, seen, engine } = make(() => reply(line('Yes', 'stop')), { idle: 10 });
+  await ask();
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(seen.killed, 1);
+  assert.equal((await ask()).ok, true);
+  assert.equal(seen.started.length, 2);
+  engine.close();
+});
+
+test('each way of failing has a reason', async () => {
+  const why = async (answer, more) => { const { ask, engine } = make(answer, more); const result = await ask(); engine.close(); return result.why; };
+  assert.equal(await why(() => reply(line('Long', 'length'))), 'long');
+  assert.equal(await why(() => reply(line('Some'))), 'cut');
+  assert.equal(await why(() => ({ ok: false, status: 400 })), 'long');
+  assert.equal(await why(() => reply(), { sick: true, start: 20 }), 'engine');
+  assert.equal(await why((_o, seen) => { seen.child.emit('exit', null, 'SIGKILL'); throw new Error('gone'); }), 'memory');
+  const none = make(() => reply());
+  none.seen.files.model = null;
+  assert.equal((await none.ask()).why, 'nomodel');
+  assert.equal(none.seen.started.length, 0);
+});
+
+test('stopping, and waiting too long, both end a reply', async () => {
+  const hang = ({ signal }) => new Promise((_, no) => { signal.addEventListener('abort', () => no(new Error('aborted'))); });
+  const { engine, ask } = make(hang);
+  const going = ask(7);
+  setTimeout(() => engine.stop(7), 20);
+  assert.equal((await going).why, 'stopped');
+  const slow = make(hang, { quiet: 20 });
+  assert.equal((await slow.ask()).why, 'busy');
+  engine.close();
+  slow.engine.close();
+});
