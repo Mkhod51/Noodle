@@ -16,7 +16,7 @@ function createChat(ask) {
   const chat = {
     turns: [], draft: '', open: false, busy: false, problem: null, failed: null, who: null,
 
-    // `about` finds the question or page. It is only sent when it changed since last time.
+    // `about` finds the question, page or moment in a lecture. It is only sent when it changed since last time.
     async send(prompt, { kind = 'ask', text = '', quote = '' }, about) {
       if (chat.busy) return;
       const turn = { role: 'user', kind, text, quote };
@@ -28,7 +28,7 @@ function createChat(ask) {
       let stopped = false;
       running = { stop: () => { stopped = true; } };
       try {
-        const now = await about();
+        const now = await about({ kind, text });
         turn.label = now.label;
         if (now.id !== chat.turns.findLast((t) => t.about)?.about.id) turn.about = now;
         if (!stopped) {

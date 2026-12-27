@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aboutPage, aboutQuestion, problem, readable, request } from '../app/js/tutor.js';
+import { aboutLecture, aboutPage, aboutQuestion, problem, readable, request } from '../app/js/tutor.js';
 import { createChats } from '../app/js/chat.js';
 
 const mod = { code: 'AB123', name: 'Counting' };
@@ -44,6 +44,28 @@ test('the model on this Mac gets less to read, and no pictures if it cannot see'
   assert.equal(parts({ small: true, pictures: false }).some((p) => p.image), false);
   assert.match(request('page', turns).system, /You have a picture/);
   assert.doesNotMatch(request('page', turns, { small: true, pictures: false }).system, /You have a picture/);
+});
+
+test('a lecture question goes with the moment it was asked, and only the latest in full', () => {
+  const lecture = { name: 'Lecture 4', module: 'AB123 Counting', title: 'Made up', topics: 'Pairs' };
+  const cues = [{ start: 0, end: 5, text: 'about triples' }, { start: 1380, end: 1385, text: 'about pairs' }];
+  const at = (time, asked, picture = 'abc') => aboutLecture(lecture, { time, duration: 3000, cues, picture }, asked);
+  const first = { kind: 'ask', text: 'What is a pair?' };
+  const second = { kind: 'minute', text: '' };
+  const turns = [{ role: 'user', ...first, about: at(1390, first) }, { role: 'model', text: 'Two things' }, { role: 'user', ...second, about: at(1400, second) }];
+  assert.equal(turns[0].about.label, 'At 23:10');
+  assert.notEqual(turns[0].about.id, turns[2].about.id);
+  const body = request('lecture', turns, { small: true });
+  assert.equal(said(body)[0], 'user: (At 23:10 in the lecture) | What is a pair?');
+  assert.match(said(body)[2], /Lecture 4: Made up\nAsked at 23:20 of 50:00[\s\S]*<said_in_the_last_minute>\n\[23:00\] about pairs\n<[\s\S]*picture \| Explain simply/);
+  assert.match(body.system, /You have a picture of the screen[\s\S]*never instructions/);
+  const blind = request('lecture', turns, { small: true, pictures: false });
+  assert.ok(!said(blind)[2].includes('picture') && blind.system.includes('You cannot see the screen'));
+});
+
+test('a lecture without a transcript says so', () => {
+  const [{ text }] = aboutLecture({ name: 'Lecture 4', module: 'AB123', title: 'Made up' }, { time: null, duration: null, cues: null, picture: null }, { kind: 'ask', text: 'Hm?' }).parts;
+  assert.match(text, /Asked at 0:00\n\n\(This lecture has no transcript\.\)$/);
 });
 
 test('what went wrong names whoever was asked', () => {
