@@ -4,6 +4,7 @@ import { h, icon, iconButton } from './dom.js';
 import { createSettings } from './settings.js';
 import { watchModel } from './model.js';
 import { connect, createChats } from './chat.js';
+import { createListener } from './listen.js';
 import { NAMES, aboutLecture, problem, request } from './tutor.js';
 import { askBox } from './views/ask.js';
 
@@ -20,7 +21,8 @@ const connected = connect(noodle);
 // rest. main/asking.cjs makes sure of that too.
 const tutor = {
   ...model,
-  dictate: noodle.dictate,
+  listen: createListener(noodle),
+  allow: noodle.listenAllow,
   who: () => 'mac',
   name: () => NAMES.mac,
   wake() { if (model.ready()) noodle.aiWake(); },

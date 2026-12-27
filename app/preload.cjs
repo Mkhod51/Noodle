@@ -14,8 +14,11 @@ contextBridge.exposeInMainWorld('noodle', {
   modelPause: () => ipcRenderer.invoke('model:pause'),
   modelRemove: () => ipcRenderer.invoke('model:remove'),
   onModel: (fn) => ipcRenderer.on('model:status', (_e, status) => fn(status)),
-  // Only a Mac has dictation of its own.
-  dictate: process.platform === 'darwin' ? () => ipcRenderer.invoke('dictate') : null,
+  listenStart: () => ipcRenderer.invoke('listen:start'),
+  listenSound: (samples) => ipcRenderer.send('listen:sound', samples),
+  listenStop: () => ipcRenderer.send('listen:stop'),
+  listenAllow: () => ipcRenderer.send('listen:allow'),
+  onListen: (fn) => ipcRenderer.on('listen:event', (_e, event) => fn(event)),
   onAiText: (fn) => ipcRenderer.on('ai:text', (_e, id, text) => fn(id, text)),
   lectureOpen: (lecture) => ipcRenderer.invoke('lecture:open', lecture),
   lectureBounds: (bounds) => ipcRenderer.invoke('lecture:bounds', bounds),

@@ -187,6 +187,16 @@ const MAC = {
   cut: 'The model stopped before finishing.',
 };
 
+// Why the microphone didn't work.
+export const HEARING = {
+  mic: 'Noodle isn’t allowed to use the microphone. Turn it on for Noodle in System Settings, then press the microphone again.',
+  nomic: 'Your Mac couldn’t find a microphone it can use.',
+  quiet: 'Nothing was heard. Check which microphone is picked in System Settings, under Sound.',
+  language: 'Your Mac hasn’t got its English speech files, and couldn’t download them. Check your connection and try again.',
+  nolisten: 'This copy of Noodle can’t listen.',
+  hearing: 'The microphone stopped working. Try again.',
+};
+
 // Why something didn't work, in words. `who` is the one that was asked.
 export function problem(why, who) {
   const name = NAMES[who];
@@ -206,6 +216,6 @@ export function problem(why, who) {
   }[why];
   return reason || {
     stopped: 'Stopped.',
-    dictation: 'Dictation is switched off. Turn it on in System Settings, under Keyboard, then press the microphone again.',
+    ...HEARING,
   }[why] || 'Something went wrong. Try again.';
 }

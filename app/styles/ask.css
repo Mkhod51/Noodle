@@ -74,3 +74,16 @@
 .ask-reply td .katex-display, .ask-reply td .katex-display > .katex { display: inline; }
 .ask-reply .written .katex-display { margin: 10px 0; }
 .ask-reply .written li + li { margin-top: 12px; }
+
+/* The microphone opens out into bars that follow your voice, so it is plain that it hears you. */
+.mic { position: relative; transition: width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.1s, filter 0.15s, background 0.2s; }
+.mic > * { grid-area: 1 / 1; transition: opacity 0.18s; }
+.mic-bars { display: flex; align-items: center; justify-content: center; gap: 3px; height: 20px; opacity: 0; }
+.mic-bars i { width: 3px; height: calc(3px + 15px * var(--loud, 0)); border-radius: 2px; background: currentColor; transition: height 0.1s linear; }
+.mic[data-state] .icon { opacity: 0; }
+.mic:is([data-state='starting'], [data-state='finishing']) .icon { opacity: 1; animation: listen-wait 1.2s ease-in-out infinite; }
+.mic[data-state='listening'], .ask-line .mic[data-state='listening'] { width: 62px; background: var(--accent); color: var(--on-accent); }
+.mic[data-state='listening'] .mic-bars { opacity: 1; }
+.mic[data-state='listening']::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 1.5px var(--accent); animation: listen-ring 1.8s ease-out infinite; }
+@keyframes listen-wait { 50% { opacity: 0.35; } }
+@keyframes listen-ring { from { opacity: 0.7; } to { opacity: 0; transform: scale(1.18, 1.35); } }

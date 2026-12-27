@@ -1,7 +1,8 @@
 import { h, icon, iconButton } from '../dom.js';
 import { bar, reveal } from '../widgets.js';
 import { toReplyHtml } from '../markdown.js';
-import { KINDS, readable } from '../tutor.js';
+import { HEARING, KINDS, readable } from '../tutor.js';
+import { insert } from '../listen.js';
 import { gb, partState, roomFor, soFar, timeLeft } from '../settings.js';
 
 const TEXT = {
@@ -65,10 +66,15 @@ export function askBox({ tutor, key, prompt, about }) {
   const panel = prompt !== 'question';
   let quoted = '';
   let wantsSlide = false;
+  // The microphone, while it is on.
+  let hearing = null;
 
   const box = h('textarea', { rows: lecture ? '1' : '2', placeholder: place, 'aria-label': place, spellcheck: 'false' });
-  const send = (kind, text = box.value.trim(), quote = quoted) => {
+  const send = async (kind, text, quote = quoted) => {
     if (chat.busy) return;
+    // The last words said are still on their way.
+    if (hearing) { await hearing.stop(); if (chat.busy) return; }
+    text ??= box.value.trim();
     // There is no slide to explain without the part that sees it, so offer that instead.
     if (kind === 'slide' && !tutor.mac()?.pages.ready) { wantsSlide = true; drawWho(); return; }
     if (!text && (kind === 'ask' || kind === 'check')) { box.focus(); return; }
@@ -76,10 +82,10 @@ export function askBox({ tutor, key, prompt, about }) {
     if (wantsSlide) { wantsSlide = false; drawWho(); }
     chat.send(prompt, { kind, text, quote }, about);
   };
-  box.addEventListener('input', () => { chat.draft = box.value; });
+  box.addEventListener('input', () => { hearing?.cancel(); chat.draft = box.value; });
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send('ask'); }
-    if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); box.blur(); }
+    if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); if (hearing) hearing.stop(); else box.blur(); }
   });
 
   const quoteText = h('span');
@@ -93,21 +99,55 @@ export function askBox({ tutor, key, prompt, about }) {
   const again = h('button', { type: 'button', class: 'btn', onclick: () => send(chat.failed.kind, chat.failed.text, chat.failed.quote) }, 'Try again');
   const settings = h('button', { type: 'button', class: 'btn', onclick: tutor.openSettings }, 'Settings');
   const problem = h('p', { class: 'soft', role: 'status' });
-  const problemRow = reveal(false, h('div', { class: 'ask-row' }, problem, settings, again));
+  const allow = h('button', { type: 'button', class: 'btn', onclick: () => tutor.allow() }, 'Open System Settings');
+  const problemRow = reveal(false, h('div', { class: 'ask-row' }, problem, allow, settings, again));
 
   const over = h('button', { type: 'button', class: 'btn plain', onclick: () => chat.clear() }, 'Start over');
   const stop = h('button', { type: 'button', class: 'btn', onclick: () => chat.stop() }, 'Stop');
   const go = h('button', { type: 'button', class: lecture ? 'btn primary' : 'btn', onclick: () => send('ask') }, 'Ask');
   const quicks = quick.map((kind) => h('button', { type: 'button', class: 'btn', onclick: () => send(kind) }, KINDS[kind]));
 
-  // The Mac's own dictation types into whatever is focused, so it needs no key and nothing recorded here.
-  const mic = tutor.dictate && iconButton('mic', 'Dictate', async () => {
+  // While it listens, the microphone's button is as many bars as this, each as tall as the voice was a moment ago.
+  const BARS = 7;
+  const bars = Array.from({ length: BARS }, () => h('i'));
+  const mic = iconButton('mic', 'Say it instead of typing', () => (hearing ? hearing.stop() : hear()), { onpointerdown: (e) => e.preventDefault() });
+  mic.classList.add('mic');
+  mic.append(h('span', { class: 'mic-bars', 'aria-hidden': 'true' }, bars));
+  function micShows(state) {
+    if (state) mic.dataset.state = state; else delete mic.dataset.state;
+    mic.setAttribute('aria-pressed', String(!!state));
+    mic.title = state === 'finishing' ? 'Finishing' : state ? 'Stop listening' : 'Say it instead of typing';
+    mic.setAttribute('aria-label', mic.title);
+    box.placeholder = state === 'listening' ? 'Listening…' : place;
+  }
+  function hear() {
     box.focus({ preventScroll: true });
-    const ok = await tutor.dictate();
-    if (!ok) Object.assign(chat, { problem: 'dictation', failed: null });
-    else if (chat.problem === 'dictation') chat.problem = null;
-    draw();
-  }, { onpointerdown: (e) => e.preventDefault() });
+    if (HEARING[chat.problem]) { chat.problem = null; drawProblem(); }
+    const before = box.value.slice(0, box.selectionStart);
+    const after = box.value.slice(box.selectionEnd);
+    const loud = Array(BARS).fill(0);
+    micShows('starting');
+    hearing = tutor.listen({
+      onStart: () => micShows('listening'),
+      onText(said) {
+        const now = insert(before, said, after);
+        chat.draft = box.value = now.text;
+        box.setSelectionRange(now.end, now.end);
+        box.scrollTop = box.scrollHeight;
+      },
+      onLoud(level) {
+        loud.push(level);
+        loud.shift();
+        bars.forEach((bar, i) => { bar.style.setProperty('--loud', loud[i].toFixed(2)); });
+      },
+      onStop: () => micShows('finishing'),
+      onEnd(why) {
+        hearing = null;
+        micShows(null);
+        if (why) { Object.assign(chat, { problem: why === 'other' ? 'hearing' : why, failed: null }); drawProblem(); }
+      },
+    });
+  }
 
   // Who is answering, so it is clear whether what you ask leaves the Mac.
   const whoButton = h('button', { type: 'button', class: 'btn plain ask-who', onclick: tutor.openSettings });
@@ -216,6 +256,7 @@ export function askBox({ tutor, key, prompt, about }) {
     const why = tutor.ready() ? chat.problem : null;
     if (why) {
       again.hidden = !chat.failed;
+      allow.hidden = why !== 'mic';
       problem.textContent = tutor.problem(why, chat.who);
       settings.hidden = !(['nokey', 'key', 'locked', 'credit', 'nomodel', 'engine'].includes(why) || (chat.who === 'mac' && ['memory', 'busy'].includes(why)));
       // It opens above the box, so keep the buttons under the box in view.
@@ -276,7 +317,7 @@ export function askBox({ tutor, key, prompt, about }) {
       const there = end() < 40;
       return () => { scroller().scrollTop = there ? scroller().scrollHeight : scrollTop; };
     },
-    destroy() { unwatch(); unwatchWho(); cancelAnimationFrame(frame); drawn.forEach((d) => clearTimeout(d.waking)); },
+    destroy() { hearing?.cancel(); unwatch(); unwatchWho(); cancelAnimationFrame(frame); drawn.forEach((d) => clearTimeout(d.waking)); },
   };
 }
 
