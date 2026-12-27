@@ -79,6 +79,7 @@
 .fold-row .copy { min-width: 128px; min-height: 38px; }
 .fold { flex: 1; min-width: 0; height: 38px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 9px; background: var(--raised); font-weight: 500; }
 .fold .soft { margin-left: auto; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 400px) { .fold-row .fold .soft { display: none; } }
 .fold .icon { transition: transform 0.22s ease-out; }
 .fold[aria-expanded='true'] .icon { transform: rotate(90deg); }
 .answer { padding: 22px 12px 12px; }
@@ -116,7 +117,6 @@
 .book-bar { position: sticky; top: -22px; z-index: 3; display: flex; align-items: center; gap: 8px; margin: -22px -22px 14px; padding: 10px 22px; background: var(--panel); }
 .book-bar input { width: 64px; border: 0; height: 30px; padding: 0 10px; border-radius: 8px; background: var(--raised); text-align: center; }
 .book-bar .btn { display: inline-flex; align-items: center; gap: 4px; }
-.book-bar .btn[hidden] { display: none; }
 .book .sheet { scroll-margin-top: 32px; }
 .book-jump { display: flex; gap: 8px; margin-bottom: 18px; }
 .page-link { position: absolute; z-index: 2; border-radius: 3px; background: color-mix(in srgb, var(--accent) 16%, transparent); transition: background 0.15s; }

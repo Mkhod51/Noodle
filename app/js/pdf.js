@@ -131,6 +131,25 @@ class Sheet {
   }
 }
 
+// What a page says, as text, with its lines kept apart. Empty for a page that isn't there.
+export async function pageText(file, number) {
+  const doc = await open(file);
+  if (number < 1 || number > doc.numPages) return '';
+  const { items } = await (await doc.getPage(number)).getTextContent();
+  return items.map((i) => i.str + (i.hasEOL ? '\n' : '')).join('').trim();
+}
+
+// A page as a JPEG in base64, for the study assistant to look at.
+export async function pagePicture(file, number, width = 1200) {
+  const page = await (await open(file)).getPage(number);
+  const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(viewport.width);
+  canvas.height = Math.round(viewport.height);
+  await page.render({ canvas, viewport }).promise;
+  return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+
 // Draws sheets just before they scroll into view and forgets them once they are far away,
 // so a 500 page textbook costs no more memory than a short one.
 export function createViewer(scroller) {
@@ -159,6 +178,13 @@ export function createViewer(scroller) {
   return {
     pages: (file, from, to, box) => Array.from({ length: to - from + 1 }, (_, i) => add(new Sheet(file, from + i, box))),
     crops: (parts) => parts.map((p) => add(new Sheet(p.file, p.page, p.rect, 'crop'))),
+    // The page you are reading: the last one that starts above the middle of the screen.
+    current() {
+      const box = scroller.getBoundingClientRect();
+      const all = [...sheets.values()].filter((s) => s.kind === 'page');
+      const at = all.findLast((s) => s.el.getBoundingClientRect().top < box.top + box.height / 2) || all[0];
+      return at ? { file: at.file, page: at.number } : null;
+    },
     redraw: () => { for (const s of sheets.values()) if (s.near) s.draw(); },
     // Give every page of a whole file the shape of its first page before anything is drawn,
     // so jumping to page 300 lands on page 300.

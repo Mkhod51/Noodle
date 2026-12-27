@@ -13,9 +13,10 @@ body {
 h1, h2, p { margin: 0; }
 h1 { font-size: 26px; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; }
 h2 { font-size: 17px; font-weight: 600; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
 button { border: 0; padding: 0; background: none; text-align: left; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .soft { color: var(--soft); }
 .num { font-variant-numeric: tabular-nums; }
 
@@ -81,6 +82,5 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .skip { min-width: 78px; padding: 0 10px; background: none; color: var(--soft); font-weight: 450; }
 .skip:hover { background: var(--raised); color: var(--ink); }
 .skip[aria-pressed='true'] { color: var(--accent); }
-.skip[hidden] { display: none; }
 .sub .skip { margin-right: 6px; opacity: 0; transition: opacity 0.15s, transform 0.1s, background 0.2s; }
 .sub:hover .skip, .sub .skip:is(:focus-visible, [aria-pressed='true']) { opacity: 1; }

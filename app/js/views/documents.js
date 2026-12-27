@@ -4,6 +4,8 @@ import { bookOf, linksFor } from '../book.js';
 import { copyText, questionText } from '../questions.js';
 import { toHtml } from '../markdown.js';
 import { hasQuiz } from '../quiz.js';
+import { aboutQuestion } from '../tutor.js';
+import { askFold } from './ask.js';
 
 const block = (children) => h('div', { class: 'doc' }, children);
 
@@ -17,7 +19,7 @@ export function pagesDoc(viewer, mod, ranges, openFile) {
   ])]);
 }
 
-export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange }) {
+export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange, tutor }) {
   if (!sub.questions.length) {
     return h('div', { class: 'doc empty' }, h('h2', {}, 'No questions for this one'),
       h('p', {}, `Nothing in your files covers ${sub.name}.`),
@@ -30,30 +32,36 @@ export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, ope
   };
   const cards = sub.questions.map((q) => questionCard(viewer, mod, q, progress, {
     onAnswered,
+    tutor,
     open: openAnswers.has(q.id),
     onToggle(open) { if (open) openAnswers.add(q.id); else openAnswers.delete(q.id); onChange(); },
   }));
   const doc = block([left, cards.map((c) => c.el)]);
   doc.sync = () => { drawLeft(); cards.forEach((c) => c.sync()); };
+  doc.destroy = () => cards.forEach((c) => c.destroy());
   doc.sync();
   await Promise.all(cards.map((c) => c.ready));
   return doc;
 }
 
 // One question: its tick, Copy button, picture and answer. `ready` waits for an answer that starts open.
-export function questionCard(viewer, mod, q, progress, { onAnswered, onToggle = () => {}, open = false }) {
+export function questionCard(viewer, mod, q, progress, { onAnswered, onToggle = () => {}, open = false, tutor = null }) {
   const box = tick(`Done: ${q.source}`, progress.isAnswered(mod, q), () => {
     const now = progress.toggleAnswered(mod, q);
     onAnswered();
     return now;
   });
-  const fold = answerFold(viewer, mod, q, onToggle);
+  const ask = tutor && askFold({ tutor, key: `${mod.id}/${q.id}`, prompt: 'question', about: async () => {
+    const sub = mod.subtopics.find((s) => s.questions.includes(q));
+    return aboutQuestion(mod, sub, q, await questionText(mod, q));
+  } });
+  const fold = answerFold(viewer, mod, q, onToggle, ask);
   const el = h('section', { class: 'question' },
     h('header', {}, box, h('strong', {}, q.source), copyButton(mod, q, 'question', 'Copy'), copyButton(mod, q, 'both', 'Copy both')),
     viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), fold.parts);
   const sync = () => { const now = progress.isAnswered(mod, q); box.show(now); el.dataset.done = String(now); };
   sync();
-  return { el, sync, ready: open ? fold.open() : null };
+  return { el, sync, ready: open ? fold.open() : null, destroy: () => ask?.destroy() };
 }
 
 // Copies the question, the answer or both as text, with maths as LaTeX, ready to paste into a chat.
@@ -75,7 +83,7 @@ function copyButton(mod, q, what, name) {
 }
 
 // The answer drops down under its question. Official answers come first, ours are labelled.
-function answerFold(viewer, mod, q, onToggle) {
+function answerFold(viewer, mod, q, onToggle, ask) {
   const inner = h('div', { class: 'answer' });
   const body = reveal(false, inner);
   const button = h('button', { type: 'button', class: 'fold', 'aria-expanded': 'false' }, icon('right', 14), 'Answer', h('span', { class: 'soft' }, q.answer ? 'Official' : 'Written by Claude'));
@@ -102,7 +110,7 @@ function answerFold(viewer, mod, q, onToggle) {
     await show(open);
     onToggle(open);
   });
-  return { parts: [h('div', { class: 'fold-row' }, button, copyButton(mod, q, 'answer', 'Copy answer')), body], open: () => show(true) };
+  return { parts: [h('div', { class: 'fold-row' }, button, copyButton(mod, q, 'answer', 'Copy answer'), ask?.button), ask?.body, body], open: () => show(true) };
 }
 
 // A whole file. Books also get a bar for jumping around, and links on their contents and index pages.

@@ -21,6 +21,7 @@ const PATHS = {
   minus: 'M3 8h10',
   check: 'M3.5 8.4l3 3 6-7',
   copy: 'M6 5.5h7.5V13H6zM10 5.5V3H2.5v7.5H6',
+  ask: 'M2.5 3.5h11v7.5H8l-3 2.5V11H2.5z',
   pin: 'M5.5 2.5h5M6.5 2.5v4L4.5 9v1h7V9l-2-2.5v-4M8 10v3.5',
   split: 'M2.5 3.5h11v9h-11zM8 3.5v9',
   single: 'M2.5 3.5h11v9h-11z',

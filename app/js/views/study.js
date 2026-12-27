@@ -9,7 +9,7 @@ import { createPane } from './pane.js';
 const LIMIT = (v) => Math.min(75, Math.max(25, v));
 
 // Study: two sides, each with its own tabs. `sub` is a subtopic, or `file` is a single file on its own.
-export function studyView({ mod, sub, file, progress, settings, places, recent, pins, go, back, assets, install }) {
+export function studyView({ mod, sub, file, progress, settings, places, recent, pins, tutor, go, back, assets, install }) {
   const place = { mod, sub, file };
   const title = sub ? sub.name : fileName(mod, file);
   const move = (step) => {
@@ -18,7 +18,7 @@ export function studyView({ mod, sub, file, progress, settings, places, recent, 
   };
   let focused = null;
   const panes = [];
-  const common = { mod, sub, progress, settings, onFocus: (p) => { focused = p; }, onAnswered: () => panes.forEach((p) => p.sync()), onChange: () => keep(), onOpen: (path) => recent.add({ mod, file: path }) };
+  const common = { mod, sub, progress, settings, tutor, onFocus: (p) => { focused = p; }, onAnswered: () => panes.forEach((p) => p.sync()), onChange: () => keep(), onOpen: (path) => recent.add({ mod, file: path }) };
   const where = { sub, file };
   const kept = places.sides(mod, where);
   // A side that isn't on screen keeps what it had.

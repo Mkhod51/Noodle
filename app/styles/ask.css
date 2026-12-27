@@ -1,0 +1,33 @@
+/* The study assistant: under a question, or in a panel under the pages. */
+.ask-open { min-height: 38px; padding: 0 13px; display: inline-flex; align-items: center; gap: 7px; }
+.ask-open[aria-expanded='true'], .tab-row > .icon-btn[aria-expanded='true'] { color: var(--accent); }
+
+.ask { max-width: 100cqw; user-select: text; }
+.ask-question { padding: 14px 0 6px; }
+.ask-log { display: grid; gap: 18px; padding: 4px 2px 20px; }
+.ask-me { justify-self: end; max-width: 86%; display: grid; gap: 3px; padding: 10px 14px; border-radius: 12px 12px 4px 12px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); white-space: pre-wrap; overflow-wrap: anywhere; animation: ink 0.2s ease-out; }
+.ask-me > .soft { font-size: 13px; }
+.ask-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ask-reply { min-width: 0; padding: 0 12px; animation: ink 0.2s ease-out; }
+.ask-cut { margin-top: 10px; }
+.ask-wait { height: 24px; display: flex; align-items: center; gap: 5px; }
+.ask-wait i { width: 6px; height: 6px; border-radius: 50%; background: var(--soft); animation: wait 1.2s ease-in-out infinite; }
+.ask-wait i:nth-child(2) { animation-delay: 0.15s; }
+.ask-wait i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes wait { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+
+.ask-row { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; }
+.ask-row p { flex: 1; min-width: 0; }
+.ask-quote { display: flex; align-items: center; gap: 8px; padding: 0 0 8px 14px; color: var(--soft); font-size: 13px; }
+.ask-quote span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-quote .icon-btn { width: 24px; height: 24px; background: none; }
+.ask-form textarea { display: block; width: 100%; min-height: 64px; max-height: 220px; field-sizing: content; resize: none; padding: 11px 14px; border: 0; border-radius: 9px; background: var(--raised); line-height: 1.45; }
+.ask-form textarea:focus-visible { outline-offset: -2px; }
+.ask-form textarea::placeholder { color: var(--soft); }
+.ask-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; }
+.ask-send { margin-left: auto; }
+.btn.plain { background: none; color: var(--soft); font-weight: 450; }
+.btn.plain:hover { color: var(--ink); }
+
+.dock { container-type: inline-size; margin-top: 8px; padding: 12px; border-radius: 10px; background: var(--panel); }
+.dock .ask-log { max-height: 32vh; overflow-y: auto; align-content: start; }

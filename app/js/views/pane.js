@@ -1,10 +1,14 @@
 import { h, icon, iconButton, leave } from '../dom.js';
 import { createTabs, subtopicTabs, fileName } from '../tabs.js';
-import { createViewer } from '../pdf.js';
+import { createViewer, pagePicture, pageText } from '../pdf.js';
+import { bookOf } from '../book.js';
+import { aboutPage } from '../tutor.js';
+import { reveal } from '../widgets.js';
 import { fromAnchor, toAnchor } from '../places.js';
 import { hasFile } from '../refs.js';
 import { pagesDoc, questionsDoc, fileDoc } from './documents.js';
 import { quizDoc } from './quiz.js';
+import { askBox } from './ask.js';
 
 let openPicker = null;
 
@@ -21,15 +25,20 @@ function closePicker() {
 
 // One side of the study view: a row of tabs and the document under it.
 // `kept` is what state() gave last time, and onChange says there is something new to keep.
-export function createPane({ mod, sub, progress, settings, active, file, kept = {}, onFocus, onAnswered, onChange, onOpen }) {
+export function createPane({ mod, sub, progress, settings, active, file, kept = {}, tutor, onFocus, onAnswered, onChange, onOpen }) {
   const tabs = createTabs(sub ? subtopicTabs(sub) : [], active);
   if (file) tabs.openFile(file, fileName(mod, file));
   for (const f of kept.files || []) if (hasFile(mod, f)) tabs.openFile(f, fileName(mod, f));
   tabs.select(kept.active || active);
   const strip = h('div', { class: 'tabs', role: 'tablist' });
   const scroller = h('div', { class: 'scroller', tabindex: '0' });
+  const dockInner = h('div', { class: 'dock' });
+  const dock = reveal(false, dockInner);
+  const askButton = iconButton('ask', 'Ask about this page', () => { asking = !asking; drawDock(true); });
+  let asking = false;
+  let asked = null;
   const el = h('section', { class: 'pane', onpointerdown: () => onFocus(pane), onfocusin: () => onFocus(pane) },
-    h('div', { class: 'tab-row' }, strip, iconButton('plus', 'Open a file in a new tab', (e) => pick(e.currentTarget))), h('div', { class: 'sheet-area' }, scroller));
+    h('div', { class: 'tab-row' }, strip, askButton, iconButton('plus', 'Open a file in a new tab', (e) => pick(e.currentTarget))), h('div', { class: 'sheet-area' }, scroller), dock);
   const places = new Map(Object.entries(kept.scroll || {}));
   const openAnswers = new Set(kept.answers || []);
   // The tab whose pages are on screen. Until they are, the scroll position means nothing.
@@ -60,9 +69,11 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
     shown = null;
     const tab = tabs.active();
     drawTabs(fresh);
+    drawDock();
+    scroller.firstElementChild?.destroy?.();
     viewer?.destroy();
     viewer = createViewer(scroller);
-    const doc = tab.kind === 'questions' ? await questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange })
+    const doc = tab.kind === 'questions' ? await questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange, tutor })
       : tab.kind === 'quiz' ? await quizDoc(mod, sub, { onAnswered })
       : tab.kind === 'file' ? await fileDoc(viewer, mod, tab.file, scroller)
         : pagesDoc(viewer, mod, sub[tab.kind], openFile);
@@ -76,6 +87,37 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
     shown = tab.id;
     onChange();
   }
+
+  // Under the pages, for asking about the one on screen. Questions have their own.
+  function drawDock(focus = false) {
+    const tab = tabs.active();
+    const pages = ['notes', 'textbook', 'file'].includes(tab.kind);
+    const open = pages && asking;
+    askButton.hidden = !pages;
+    askButton.setAttribute('aria-expanded', String(open));
+    if (open && asked?.tab !== tab.id) {
+      asked?.box.destroy();
+      asked = { tab: tab.id, box: askBox({ tutor, key: `${mod.id}/${sub?.id || ''}/${tab.id}`, prompt: 'page', about: () => reading(tab) }) };
+      dockInner.replaceChildren(asked.box.el);
+    }
+    dock.show(open);
+    if (open && focus) asked.box.focus();
+  }
+
+  // The page on screen, named by the number printed on it when we know that.
+  async function reading(tab) {
+    const at = viewer.current();
+    const label = `Page ${at.page - (bookOf(mod, at.file)?.offset || 0)}`;
+    const [picture, before, text, after] = await Promise.all([pagePicture(at.file, at.page), ...[-1, 0, 1].map((n) => pageText(at.file, at.page + n))]);
+    return aboutPage(mod, sub, { name: tab.kind === 'file' ? tab.name : `${tab.name}, ${fileName(mod, at.file)}`, label, file: at.file, page: at.page, picture, before, text, after });
+  }
+
+  // Highlighting part of a page asks about that part.
+  scroller.addEventListener('pointerup', () => setTimeout(() => {
+    if (!asking || !asked) return;
+    const picked = getSelection();
+    asked.box.quote(scroller.contains(picked.anchorNode) ? picked.toString().replace(/\s+/g, ' ').trim().slice(0, 600) : '');
+  }));
 
   function close(id) {
     remember();
@@ -122,7 +164,7 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
     zoom() { remember(); zoom(); pane.restore(); viewer?.redraw(); },
     // Questions can be open on both sides, so a tick on one shows on the other.
     sync: () => scroller.firstElementChild?.sync?.(),
-    destroy() { turn += 1; shown = null; clearTimeout(timer); viewer?.destroy(); closePicker(); },
+    destroy() { turn += 1; shown = null; clearTimeout(timer); asked?.box.destroy(); scroller.firstElementChild?.destroy?.(); viewer?.destroy(); closePicker(); },
   };
   return pane;
 }
