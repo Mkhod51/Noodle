@@ -1,0 +1,74 @@
+import { request } from './tutor.js';
+
+// The conversations with the study assistant, one for each question or document, kept until you quit.
+// `ask(body, onText)` gives back { ok, why } and has stop(). A chat carries on if you look at something else.
+export function createChats(ask) {
+  const chats = new Map();
+  return (key) => {
+    if (!chats.has(key)) chats.set(key, createChat(ask));
+    return chats.get(key);
+  };
+}
+
+function createChat(ask) {
+  let running = null;
+  const watchers = new Set();
+  const chat = {
+    turns: [], draft: '', open: false, busy: false, problem: null, failed: null,
+
+    // `about` finds the question or page. It is only sent when it changed since last time.
+    async send(prompt, { kind = 'ask', text = '', quote = '' }, about) {
+      if (chat.busy) return;
+      const turn = { role: 'user', kind, text, quote };
+      const reply = { role: 'model', text: '' };
+      Object.assign(chat, { busy: true, problem: null, failed: null, draft: '' });
+      chat.turns.push(turn, reply);
+      tell();
+      let result = { ok: false, why: 'stopped' };
+      let stopped = false;
+      running = { stop: () => { stopped = true; } };
+      try {
+        const now = await about();
+        turn.label = now.label;
+        if (now.id !== chat.turns.findLast((t) => t.about)?.about.id) turn.about = now;
+        if (!stopped) {
+          running = ask(request(prompt, chat.turns.slice(0, -1)), (more) => { reply.text += more; tell(); });
+          result = await running.done;
+        }
+      } catch {
+        result = { ok: false, why: 'other' };
+      }
+      running = null;
+      chat.busy = false;
+      if (reply.text) reply.cut = result.ok ? null : result.why;
+      else {
+        // Nothing came back, so the message goes back in the box, ready to send again.
+        chat.turns.splice(chat.turns.indexOf(turn), 2);
+        chat.draft = text;
+        if (result.why !== 'stopped') Object.assign(chat, { problem: result.ok ? 'cut' : result.why, failed: { kind, text, quote } });
+      }
+      tell();
+    },
+    stop: () => running?.stop(),
+    clear() {
+      if (chat.busy) return;
+      Object.assign(chat, { turns: [], draft: '', problem: null, failed: null });
+      tell();
+    },
+    watch(fn) { watchers.add(fn); return () => watchers.delete(fn); },
+  };
+  const tell = () => watchers.forEach((fn) => fn());
+  return chat;
+}
+
+// Joins the page to the part of the app that talks to Google.
+export function connect(noodle) {
+  let next = 0;
+  const waiting = new Map();
+  noodle.onAiText((id, text) => waiting.get(id)?.(text));
+  return (body, onText) => {
+    const id = ++next;
+    waiting.set(id, onText);
+    return { done: noodle.aiAsk(id, body).finally(() => waiting.delete(id)), stop: () => noodle.aiStop(id) };
+  };
+}
