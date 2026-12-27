@@ -1,9 +1,13 @@
 const { app, BrowserWindow, Menu, protocol, net, ipcMain, safeStorage, shell } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
+const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { createStore } = require('./main/store.cjs');
 const { createAssets } = require('./main/assets.cjs');
-const { createGemini } = require('./main/gemini.cjs');
+const { createOnline } = require('./main/online.cjs');
+const { createModel } = require('./main/model.cjs');
+const { createEngine } = require('./main/engine.cjs');
 const { startDictation } = require('./main/dictation.cjs');
 const { inside } = require('./main/paths.cjs');
 const { buildMenu } = require('./main/menu.cjs');
@@ -19,7 +23,46 @@ if (process.env.NOODLE_DATA) app.setPath('userData', process.env.NOODLE_DATA);
 let win = null;
 let store = null;
 let assets = null;
-let gemini = null;
+let online = null;
+let model = null;
+let engine = null;
+// Whether this copy of Noodle has something to run the free model with.
+let canRun = false;
+
+const COMPANIES = ['gemini', 'openai', 'claude'];
+
+function createAssistant() {
+  const userData = app.getPath('userData');
+  const fetch = (url, options) => net.fetch(url, options);
+  // Tests can put stand-ins in the companies' places, and use a small model. The built app ignores all of this.
+  const env = app.isPackaged ? {} : process.env;
+  online = createOnline({ dir: userData, safeStorage, fetch, bases: { gemini: env.NOODLE_GEMINI, openai: env.NOODLE_OPENAI, claude: env.NOODLE_CLAUDE } });
+  const bin = app.isPackaged ? path.join(process.resourcesPath, 'engine', 'llama-server') : env.NOODLE_ENGINE;
+  canRun = !!bin && fs.existsSync(bin);
+  model = createModel({
+    dir: path.join(userData, 'model'),
+    fetch,
+    files: env.NOODLE_MODEL ? JSON.parse(fs.readFileSync(env.NOODLE_MODEL, 'utf8')) : undefined,
+    onChange: (status) => { if (win && !win.isDestroyed()) win.webContents.send('model:status', status); },
+  });
+  engine = createEngine({ bin, model, spawn });
+}
+
+function handleAssistant() {
+  ipcMain.handle('ai:status', async () => ({ keys: online.status(), mac: canRun ? await model.status() : null }));
+  ipcMain.handle('ai:key', (_e, who, key) => (COMPANIES.includes(who) ? online.setKey(who, key) : { ok: false, why: 'other' }));
+  ipcMain.handle('ai:ask', (e, id, who, body) => {
+    const onText = (text) => { if (!e.sender.isDestroyed()) e.sender.send('ai:text', id, text); };
+    if (who === 'mac') return canRun ? engine.ask(id, body, onText) : { ok: false, why: 'engine' };
+    return COMPANIES.includes(who) ? online.ask(who, id, body, onText) : { ok: false, why: 'other' };
+  });
+  ipcMain.on('ai:wake', () => { if (canRun) engine.wake(); });
+  ipcMain.on('ai:stop', (_e, id) => { engine.stop(id); online.stop(id); });
+  ipcMain.handle('model:get', (_e, part) => (canRun && ['model', 'pages'].includes(part) ? model.get(part) : { ok: false, why: 'other' }));
+  ipcMain.handle('model:pause', () => model.pause());
+  // The model has to stop running before its files can go.
+  ipcMain.handle('model:remove', () => { engine.close(); return model.remove(); });
+}
 
 // noodle://app/assets/... is the course material, everything else under noodle://app/ is the app itself.
 function serve(request) {
@@ -69,28 +112,19 @@ else {
   app.whenReady().then(() => {
     store = createStore(path.join(app.getPath('userData'), 'progress.json'));
     assets = createAssets({ root: ROOT, userData: app.getPath('userData') });
-    gemini = createGemini({
-      file: path.join(app.getPath('userData'), 'gemini-key'),
-      safeStorage,
-      fetch: (url, options) => net.fetch(url, options),
-      // Tests can put something else in Google's place. The built app always talks to Google.
-      base: app.isPackaged ? undefined : process.env.NOODLE_GEMINI,
-    });
+    createAssistant();
     protocol.handle('noodle', serve);
     ipcMain.handle('store:all', () => store.all());
     ipcMain.handle('store:set', (_e, key, value) => store.set(key, value));
     ipcMain.handle('assets:status', () => assets.status());
     ipcMain.handle('assets:install', () => assets.install());
-    ipcMain.handle('ai:status', () => gemini.status());
-    ipcMain.handle('ai:key', (_e, key) => gemini.setKey(key));
-    ipcMain.handle('ai:ask', (e, id, body) => gemini.ask(id, body, (text) => { if (!e.sender.isDestroyed()) e.sender.send('ai:text', id, text); }));
-    ipcMain.on('ai:stop', (_e, id) => gemini.stop(id));
+    handleAssistant();
     ipcMain.handle('dictate', () => startDictation({ menu: Menu, focused: () => !!win?.isFocused() }));
     Menu.setApplicationMenu(buildMenu((name) => win && win.webContents.send('command', name)));
     openWindow();
     app.on('activate', () => { if (!win) openWindow(); });
   });
 
-  app.on('before-quit', () => store && store.flush());
+  app.on('before-quit', () => { store?.flush(); engine?.close(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }

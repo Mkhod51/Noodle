@@ -22,3 +22,18 @@
 .key { min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .key input { flex: 1; min-width: 0; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--raised); }
 .settings-main .key-problem { margin: 10px 0 0; }
+
+/* The study assistant: who answers, and what belongs to them. */
+.who-fold[data-open='true'] > div { overflow: clip; overflow-clip-margin: 4px; }
+.who-fold { transition: grid-template-rows 0.24s ease-out, opacity 0.24s ease-out; opacity: 0; }
+.who-fold[data-open='true'] { opacity: 1; }
+.who-pane { padding-top: 20px; }
+.who-pane .key-link { display: inline-block; margin-top: 12px; color: var(--accent); text-decoration: none; }
+.who-pane .key-link:hover { text-decoration: underline; }
+.settings-main .who-pane p { margin: 0 0 6px; }
+.settings-main .who-pane .key { margin-top: 12px; }
+.settings-main .who-pane .key-problem { margin: 10px 0 0; }
+.part { padding-top: 14px; }
+.part h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.settings-main .who-pane .get-said { margin: 0; }
+.part .get-bar { max-width: 360px; }

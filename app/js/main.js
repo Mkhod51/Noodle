@@ -3,8 +3,9 @@ import { createProgress } from './progress.js';
 import { createActivity } from './activity.js';
 import { createPlaces } from './places.js';
 import { createRefs } from './refs.js';
-import { createSettings } from './settings.js';
+import { createSettings, assistant, createPace } from './settings.js';
 import { connect, createChats } from './chat.js';
+import { request, problem, NAMES } from './tutor.js';
 import { toast } from './dom.js';
 import { menuView } from './views/menu.js';
 import { moduleView } from './views/module.js';
@@ -25,17 +26,61 @@ const recent = createRefs(data.recent, (list) => saved.set('recent', list), { ne
 const pins = createRefs(data.pins, (list) => saved.set('pins', list));
 const modules = await loadModules();
 let assets = await window.noodle.assetsStatus();
-let { ready: hasKey } = await window.noodle.aiStatus();
+const ai = await window.noodle.aiStatus();
+let { keys, mac } = ai;
+// Worked out once, so taking a key away never changes who answers by itself.
+const startWith = assistant(settings.get('assistant'), keys, mac);
+const watchers = new Set();
+const changed = () => watchers.forEach((fn) => fn());
+const paces = {};
+const left = {};
+// Who each message was sent to.
+const sent = new WeakMap();
+
+function heard(status) {
+  if (!mac) return;
+  mac = status;
+  for (const part of ['model', 'pages']) {
+    const { got, size, busy } = status[part];
+    if (busy !== 'downloading') { delete paces[part]; delete left[part]; continue; }
+    paces[part] ||= createPace();
+    left[part] = paces[part](got, size, Date.now());
+  }
+  changed();
+}
+const look = async () => heard((await window.noodle.aiStatus()).mac);
+window.noodle.onModel(heard);
+
+const connected = connect(window.noodle);
 const tutor = {
   dictate: window.noodle.dictate,
-  ready: () => hasKey,
-  chat: createChats(connect(window.noodle)),
-  openSettings: () => go({ view: 'settings', focus: 'key' }),
-  async setKey(key) {
-    const result = await window.noodle.aiKey(key);
-    if (result.ok) hasKey = !!key.trim();
+  who: () => settings.get('assistant') || startWith,
+  setWho(who) { settings.set('assistant', who); changed(); },
+  name: (who = tutor.who()) => NAMES[who],
+  ready() { const who = tutor.who(); return who === 'mac' ? !!mac?.model.ready : keys[who]; },
+  hasKey: (who) => keys[who],
+  async setKey(who, key) {
+    const result = await window.noodle.aiKey(who, key);
+    if (result.ok) { keys = { ...keys, [who]: !!key.trim() }; changed(); }
     return result;
   },
+  mac: () => mac,
+  wake() { if (tutor.who() === 'mac' && tutor.ready()) window.noodle.aiWake(); },
+  // Seconds left of a download, or null while it is too soon to say.
+  left: (part) => left[part] ?? null,
+  getModel: (part) => window.noodle.modelGet(part).finally(look),
+  pauseModel: () => window.noodle.modelPause(),
+  removeModel: () => window.noodle.modelRemove().finally(look),
+  watch(fn) { watchers.add(fn); return () => watchers.delete(fn); },
+  problem: (why, who = tutor.who()) => problem(why, who),
+  askedOf: (turn) => sent.get(turn),
+  chat: createChats((prompt, turns, onText) => {
+    const who = tutor.who();
+    sent.set(turns[turns.length - 1], who);
+    const options = who === 'mac' ? { small: true, pictures: !!mac?.pages.ready } : {};
+    return connected(who, request(prompt, turns, options), onText);
+  }),
+  openSettings: () => go({ view: 'settings', focus: 'key' }),
 };
 
 const history = [{ view: 'menu' }];
@@ -100,7 +145,7 @@ function draw(within = false) {
   const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, openPlace, go, back, assets, install, state: place };
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
   else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file });
-  else if (place.view === 'settings') screen = { el: settingsView(common) };
+  else if (place.view === 'settings') screen = settingsView(common);
   else screen = menuView(common);
   screen.el.classList.toggle('within', within);
   root.replaceChildren(screen.el);

@@ -1,21 +1,59 @@
 import { h, icon, iconButton } from '../dom.js';
-import { reveal } from '../widgets.js';
+import { bar, reveal } from '../widgets.js';
 import { toReplyHtml } from '../markdown.js';
-import { KINDS, PROBLEMS, readable } from '../tutor.js';
+import { KINDS, readable } from '../tutor.js';
+import { gb, partState, roomFor, soFar, timeLeft } from '../settings.js';
 
 const TEXT = {
   question: { place: 'Type your working, or ask anything', quick: ['check', 'hint'] },
   page: { place: 'Ask about this page', quick: ['explain'] },
 };
 
+const trouble = (state, part, free) => ({
+  space: `Not enough space. It needs ${gb(roomFor(part))} free and you have ${gb(free)}.`,
+  offline: 'The download stopped. Check your connection.',
+  broken: 'The download didn’t arrive in one piece, so it was thrown away.',
+  other: 'The download didn’t work.',
+})[state];
+
+// One part of the free model: how far it has got, and the one thing to do about it next.
+// `idle` is what to say before it is asked for, and `get` names the button that asks. Call draw() when anything changes.
+export function partRow(tutor, part, { idle, get = () => 'Download', ready = 'Ready', extra = [] }) {
+  const said = h('p', { class: 'soft num get-said' });
+  const progress = bar(0, true);
+  const track = reveal(false, h('div', { class: 'get-bar' }, progress));
+  let busy = false;
+  const act = h('button', { type: 'button', class: 'btn get-act', onclick: () => (busy ? tutor.pauseModel() : tutor.getModel(part)) });
+  const el = h('div', { class: 'get' }, said, track, h('div', { class: 'get-buttons' }, act, extra));
+  el.draw = () => {
+    const mac = tutor.mac();
+    const now = mac[part];
+    let state = partState(now);
+    // Say there isn't room before anything is pressed.
+    if (state === 'new' && mac.free && mac.free < roomFor(now)) state = 'space';
+    busy = ['waiting', 'checking', 'downloading'].includes(state);
+    const long = state === 'downloading' ? timeLeft(tutor.left(part)) : '';
+    const text = trouble(state, now, mac.free) ?? {
+      new: idle(now, mac.free),
+      paused: `Paused at ${soFar(now)}.`,
+      waiting: part === 'pages' && mac.model.busy ? 'Next, after the model.' : 'Starting…',
+      checking: 'Checking the download…',
+      downloading: `${soFar(now)}${long && `. ${long}`}`,
+      ready,
+    }[state];
+    if (said.textContent !== text) said.textContent = text;
+    said.hidden = !text;
+    progress.set((now.got / now.size) * 100);
+    track.show(busy || (state === 'paused'));
+    act.textContent = busy ? 'Pause' : state === 'new' ? get(now) : state === 'paused' ? 'Carry on' : state === 'space' && !now.why ? get(now) : 'Try again';
+    act.hidden = state === 'ready' || (state === 'waiting' && part === 'pages');
+  };
+  return el;
+}
+
 // A conversation with the study assistant. `prompt` is question or page, and about() finds what it is about.
 // It closes with destroy(), but a reply that is on its way still arrives.
 export function askBox({ tutor, key, prompt, about }) {
-  if (!tutor.ready()) {
-    return { el: h('div', { class: `ask ask-${prompt}` }, h('div', { class: 'ask-row' },
-      h('p', { class: 'soft' }, 'The study assistant needs your Gemini API key.'),
-      h('button', { type: 'button', class: 'btn', onclick: tutor.openSettings }, 'Add it in Settings'))), focus() {}, quote() {}, keepPlace: () => () => {}, destroy() {} };
-  }
   const chat = tutor.chat(key);
   const { place, quick } = TEXT[prompt];
   let quoted = '';
@@ -60,10 +98,32 @@ export function askBox({ tutor, key, prompt, about }) {
     draw();
   }, { onpointerdown: (e) => e.preventDefault() });
 
+  // Who is answering, so it is clear whether what you ask leaves the Mac.
+  const whoButton = h('button', { type: 'button', class: 'btn plain ask-who', onclick: tutor.openSettings });
+
+  // What stands where the box will be, while there is nobody to ask.
+  const needs = h('p', { class: 'soft' });
+  const needsButton = h('button', { type: 'button', class: 'btn', onclick: tutor.openSettings });
+  const needsRow = h('div', { class: 'ask-row' }, needs, needsButton);
+  const modelRow = partRow(tutor, 'model', {
+    idle: (part, free) => `It’s a ${gb(part.size)} download, once.${free ? ` You have ${gb(free)} free.` : ''}`,
+    extra: h('button', { type: 'button', class: 'btn plain', onclick: tutor.openSettings }, 'Use an API key instead'),
+  });
+  const macBlock = h('div', { class: 'ask-mac' }, h('p', {}, 'The study assistant can run on your Mac, free.'), modelRow);
+  needsRow.hidden = macBlock.hidden = true;
+  const setupRow = reveal(false, h('div', {}, needsRow, macBlock));
+  setupRow.classList.add('ask-clip');
+
+  // The model can read a page's words before it has the part that sees it.
+  const pagesRow = prompt === 'page' && partRow(tutor, 'pages', { idle: () => '', get: (part) => `Let it see the page, ${gb(part.size)}` });
+  const seeRow = pagesRow && reveal(false, h('div', { class: 'ask-see' }, h('p', { class: 'soft' }, 'It can only read this page’s words, so formulas may come out garbled.'), pagesRow));
+
   const log = h('div', { class: 'ask-log', 'aria-live': 'polite' });
   const logRow = reveal(false, log);
-  const form = h('div', { class: 'ask-form' }, quoteRow, box, h('div', { class: 'ask-buttons' }, quicks, over, h('span', { class: 'ask-send' }, mic, stop, go)));
-  const el = h('div', { class: `ask ask-${prompt}` }, logRow, problemRow, form);
+  const form = h('div', { class: 'ask-form' }, seeRow, quoteRow, box, h('div', { class: 'ask-buttons' }, quicks, over, h('span', { class: 'ask-send' }, whoButton, mic, stop, go)));
+  const formRow = reveal(false, form);
+  formRow.classList.add('ask-clip');
+  const el = h('div', { class: `ask ask-${prompt}` }, logRow, problemRow, setupRow, formRow);
 
   // Each message is drawn once, and only a reply that is still arriving is drawn again.
   const drawn = [];
@@ -90,14 +150,22 @@ export function askBox({ tutor, key, prompt, about }) {
     const words = old.el.firstChild;
     const text = readable(turn.text, !live);
     if (text.trim()) words.innerHTML = toReplyHtml(text);
-    else words.replaceChildren(h('span', { class: 'ask-wait', role: 'status', 'aria-label': 'Thinking' }, h('i'), h('i'), h('i')));
+    else {
+      const dots = h('span', { class: 'ask-wait', role: 'status', 'aria-label': 'Thinking' }, h('i'), h('i'), h('i'));
+      words.replaceChildren(dots);
+      // The model on the Mac has to load before its first reply, which takes a moment.
+      clearTimeout(old.waking);
+      old.waking = setTimeout(() => {
+        if (dots.isConnected && tutor.askedOf(chat.turns[i - 1]) === 'mac') dots.append(h('span', { class: 'soft ask-waking' }, 'Waking the model up'));
+      }, 4000);
+    }
     old.el.querySelector('.ask-cut')?.remove();
-    if (turn.cut) old.el.append(h('p', { class: 'soft ask-cut' }, PROBLEMS[turn.cut]));
+    if (turn.cut) old.el.append(h('p', { class: 'soft ask-cut' }, tutor.problem(turn.cut, turn.who)));
   }
 
   // Follow the reply down as it grows, unless you scrolled away from the end of it.
   const scroller = () => (prompt === 'page' ? log : el.closest('.scroller'));
-  const end = () => (prompt === 'page' ? log.scrollHeight - log.scrollTop - log.clientHeight : form.getBoundingClientRect().bottom - (scroller()?.getBoundingClientRect().bottom ?? 0));
+  const end = () => (prompt === 'page' ? log.scrollHeight - log.scrollTop - log.clientHeight : formRow.getBoundingClientRect().bottom - (scroller()?.getBoundingClientRect().bottom ?? 0));
   let turns = 0;
   function draw() {
     const place = scroller();
@@ -113,14 +181,7 @@ export function askBox({ tutor, key, prompt, about }) {
       setTimeout(() => old.forEach((d) => d.el.remove()), 260);
     }
     logRow.show(turns > 0);
-    if (chat.problem) {
-      again.hidden = !chat.failed;
-      problem.textContent = PROBLEMS[chat.problem];
-      settings.hidden = !['key', 'locked'].includes(chat.problem);
-      // It opens above the box, so keep the buttons under the box in view.
-      if (el.isConnected && problemRow.dataset.open !== 'true') setTimeout(() => form.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);
-    }
-    problemRow.show(!!chat.problem);
+    drawProblem();
     if (box.value !== chat.draft) box.value = chat.draft;
     stop.hidden = !chat.busy;
     go.hidden = chat.busy;
@@ -128,7 +189,51 @@ export function askBox({ tutor, key, prompt, about }) {
     for (const b of quicks) b.disabled = chat.busy;
     if (follow && end() > 0) place.scrollTop += end() + (prompt === 'page' ? 0 : 16);
   }
+  function drawProblem() {
+    // While there is nobody to ask, what is shown instead already says why.
+    const why = tutor.ready() ? chat.problem : null;
+    if (why) {
+      again.hidden = !chat.failed;
+      problem.textContent = tutor.problem(why, chat.who);
+      settings.hidden = !(['nokey', 'key', 'locked', 'credit', 'nomodel', 'engine'].includes(why) || (chat.who === 'mac' && ['memory', 'busy'].includes(why)));
+      // It opens above the box, so keep the buttons under the box in view.
+      if (el.isConnected && problemRow.dataset.open !== 'true') setTimeout(() => form.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);
+    }
+    problemRow.show(!!why);
+  }
+
+  // Who answers can be changed, and the model can arrive, while this is on screen.
+  function drawWho() {
+    const who = tutor.who();
+    const ready = tutor.ready();
+    const mac = who === 'mac' ? tutor.mac() : null;
+    // What is sliding shut is left as it was.
+    if (!ready) {
+      needsRow.hidden = !!mac;
+      macBlock.hidden = !mac;
+      if (mac) modelRow.draw();
+      else {
+        needs.textContent = who === 'mac' ? 'This copy of Noodle has no model in it.' : `The study assistant needs your ${tutor.name(who)} API key.`;
+        needsButton.textContent = who === 'mac' ? 'Use an API key instead' : 'Add it in Settings';
+      }
+    }
+    setupRow.show(!ready);
+    formRow.show(ready);
+    const where = who === 'mac' ? 'Answered on your Mac' : `What you ask is sent to ${tutor.name(who)}`;
+    whoButton.textContent = who === 'mac' ? 'On this Mac' : tutor.name(who);
+    whoButton.title = `${where}. Change in Settings`;
+    go.title = where;
+    if (seeRow) {
+      const unseen = ready && !!mac && !mac.pages.ready;
+      if (unseen) pagesRow.draw();
+      seeRow.show(unseen);
+    }
+  }
+
   let frame = 0;
+  const unwatchWho = tutor.watch(() => { drawWho(); drawProblem(); });
+  drawWho();
+  tutor.wake();
   const unwatch = chat.watch(() => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; draw(); }); });
   draw();
   // An old conversation opens at its end.
@@ -144,7 +249,7 @@ export function askBox({ tutor, key, prompt, about }) {
       const there = end() < 40;
       return () => { scroller().scrollTop = there ? scroller().scrollHeight : scrollTop; };
     },
-    destroy() { unwatch(); cancelAnimationFrame(frame); },
+    destroy() { unwatch(); unwatchWho(); cancelAnimationFrame(frame); drawn.forEach((d) => clearTimeout(d.waking)); },
   };
 }
 

@@ -1,7 +1,8 @@
 import { h, iconButton } from '../dom.js';
-import { THEMES } from '../settings.js';
+import { reveal } from '../widgets.js';
+import { ASSISTANTS, THEMES, gb } from '../settings.js';
 import { countdown, longDate, validDate } from '../dates.js';
-import { PROBLEMS } from '../tutor.js';
+import { partRow } from './ask.js';
 import { missing } from './menu.js';
 
 const choice = (name, options, current, pick, className) => {
@@ -13,35 +14,103 @@ const choice = (name, options, current, pick, className) => {
   return h('div', { class: className, role: 'radiogroup', 'aria-label': name }, buttons);
 };
 
-// The key for the study assistant. It is checked with Google, then never shown again.
-function keySection(tutor, focus) {
-  const input = h('input', { type: 'password', placeholder: 'Paste your key here', 'aria-label': 'Gemini API key', autocomplete: 'off', spellcheck: 'false' });
+const COMPANIES = {
+  gemini: { maker: 'Google', from: 'Google AI Studio', keys: 'https://aistudio.google.com/apikey' },
+  openai: { maker: 'OpenAI', from: 'the OpenAI platform site', keys: 'https://platform.openai.com/api-keys', plan: 'ChatGPT Plus' },
+  claude: { maker: 'Anthropic', from: 'the Claude Console', keys: 'https://platform.claude.com/settings/keys', plan: 'Claude Pro' },
+};
+
+// A company's key. It is checked with them, then never shown again.
+function companyPane(tutor, who) {
+  const { maker, from, keys, plan } = COMPANIES[who];
+  const input = h('input', { type: 'password', placeholder: 'Paste your key here', 'aria-label': `${tutor.name(who)} API key`, autocomplete: 'off', spellcheck: 'false' });
   const save = h('button', { type: 'submit', class: 'btn' }, 'Save');
   const form = h('form', { class: 'key', onsubmit: async (e) => {
     e.preventDefault();
     if (!input.value.trim()) { input.focus(); return; }
     save.disabled = true;
     save.textContent = 'Checking…';
-    const result = await tutor.setKey(input.value);
+    const result = await tutor.setKey(who, input.value);
     save.disabled = false;
     save.textContent = 'Save';
     if (result.ok) input.value = '';
-    draw(result.ok ? '' : result.why === 'key' ? 'Google didn’t accept that key. Copy it again and paste the whole thing.' : PROBLEMS[result.why]);
+    draw(result.ok ? '' : result.why === 'key' ? `${maker} didn’t accept that key. Copy it again and paste the whole thing.` : tutor.problem(result.why, who));
   } }, input, save);
-  const remove = h('button', { type: 'button', class: 'btn', onclick: async () => { await tutor.setKey(''); draw(); input.focus(); } }, 'Remove');
+  const remove = h('button', { type: 'button', class: 'btn', onclick: async () => { await tutor.setKey(who, ''); draw(); input.focus(); } }, 'Remove');
   const saved = h('div', { class: 'key' }, h('span', { class: 'soft' }, 'Your key is saved on this Mac, encrypted.'), remove);
   const problem = h('p', { class: 'key-problem', role: 'status' });
   const draw = (text = '') => {
-    form.hidden = tutor.ready();
-    saved.hidden = !tutor.ready();
+    form.hidden = tutor.hasKey(who);
+    saved.hidden = !tutor.hasKey(who);
     problem.textContent = text;
     problem.hidden = !text;
   };
   draw();
-  if (focus && !tutor.ready()) requestAnimationFrame(() => input.focus());
-  return h('section', {}, h('h2', {}, 'Study assistant'),
-    h('p', { class: 'soft' }, 'Checks your working, gives hints and explains pages, using Gemini. What you ask is sent to Google with the question or page it’s about. It can be wrong.'),
-    form, saved, problem);
+  const el = h('div', {},
+    h('p', { class: 'soft' }, `What you ask is sent to ${maker} with the question or page it’s about. It can be wrong.`, plan && ` ${plan} doesn’t cover this, so the key needs its own credit.`),
+    form, saved, problem,
+    h('a', { class: 'key-link', href: keys, target: '_blank', rel: 'noreferrer' }, `Get a key from ${from}`));
+  return { el, focus: () => { if (!tutor.hasKey(who)) input.focus({ preventScroll: true }); } };
+}
+
+// The free model: whether it is here, and the two parts of it.
+function macPane(tutor) {
+  const intro = [
+    h('p', { class: 'soft' }, 'Free, and it works offline once downloaded. Nothing you write leaves this Mac.'),
+    h('p', { class: 'soft' }, 'It can be wrong, and is weaker than the others at explaining why.'),
+  ];
+  if (!tutor.mac()) return { el: h('div', {}, intro, h('p', {}, 'This copy of Noodle has no model in it.')), draw() {} };
+  // Removing asks once, where the button was.
+  let sure = false;
+  const ask = h('button', { type: 'button', class: 'btn', onclick: () => { sure = true; draw(); keep.focus(); } }, 'Remove');
+  const yes = h('button', { type: 'button', class: 'btn', onclick: async () => { sure = false; yes.disabled = true; await tutor.removeModel(); yes.disabled = false; } }, 'Remove it');
+  const keep = h('button', { type: 'button', class: 'btn', onclick: () => { sure = false; draw(); ask.focus(); } }, 'Keep it');
+  const model = partRow(tutor, 'model', {
+    idle: (part, free) => `${gb(part.size)}${free ? `, and you have ${gb(free)} free` : ''}.`,
+    extra: [ask, yes, keep],
+  });
+  const pages = partRow(tutor, 'pages', { idle: (part) => `${gb(part.size)}. It lets the model see pages, formulas and all.` });
+  const pagesRow = reveal(false, h('div', { class: 'part' }, h('h3', {}, 'Reading page pictures'), pages));
+  function draw() {
+    const mac = tutor.mac();
+    const kept = mac.model.got + mac.pages.got;
+    const working = !!(mac.model.busy || mac.pages.busy);
+    model.draw();
+    if (working || !kept) sure = false;
+    ask.hidden = sure || working || !kept;
+    yes.hidden = keep.hidden = !sure;
+    const said = model.querySelector('.get-said');
+    const act = model.querySelector('.get-act');
+    if (sure) {
+      said.textContent = `Remove the model? You’ll get back ${gb(kept)}.`;
+      act.hidden = true;
+    }
+    const show = mac.model.ready || !!mac.model.busy || mac.pages.ready || !!mac.pages.busy;
+    if (show) pages.draw();
+    pagesRow.show(show);
+  }
+  draw();
+  return { el: h('div', {}, intro, h('div', { class: 'part' }, h('h3', {}, 'The model'), model), pagesRow), draw };
+}
+
+// Who answers in the study assistant. Only what belongs to the one chosen is shown.
+function assistantSection(tutor, focus) {
+  const panes = { mac: macPane(tutor), gemini: companyPane(tutor, 'gemini'), openai: companyPane(tutor, 'openai'), claude: companyPane(tutor, 'claude') };
+  const folds = Object.entries(panes).map(([who, pane]) => {
+    const fold = reveal(who === tutor.who(), h('div', { class: 'who-pane' }, pane.el));
+    fold.classList.add('who-fold');
+    fold.dataset.who = who;
+    return fold;
+  });
+  const draw = () => {
+    for (const fold of folds) fold.show(fold.dataset.who === tutor.who());
+    panes.mac.draw();
+  };
+  const el = h('section', { class: 'assistant' }, h('h2', {}, 'Study assistant'),
+    h('p', { class: 'soft' }, 'Checks your working, gives hints and explains pages. Choose who answers.'),
+    choice('Who answers', ASSISTANTS, tutor.who(), (id) => tutor.setWho(id), 'segments'), folds);
+  if (focus) requestAnimationFrame(() => { el.scrollIntoView({ block: 'nearest' }); panes[tutor.who()].focus?.(); });
+  return { el, destroy: tutor.watch(draw) };
 }
 
 export function settingsView({ modules, progress, settings, tutor, back, assets, install, state }) {
@@ -73,12 +142,14 @@ export function settingsView({ modules, progress, settings, tutor, back, assets,
   });
   const where = h('p', { class: 'soft' }, 'Notes, textbook, sheets and past papers are on this Mac and work offline.');
 
-  return h('div', { class: 'screen settings' },
+  const assistant = assistantSection(tutor, state.focus === 'key');
+  const el = h('div', { class: 'screen settings' },
     h('header', { class: 'topbar drag' }, iconButton('left', 'Back', back), h('strong', {}, 'Settings')),
     h('main', { class: 'settings-main' },
       h('section', {}, h('h2', {}, 'Colour theme'), choice('Colour theme', THEMES, settings.get('theme'), (id) => settings.set('theme', id), 'themes')),
       h('section', {}, h('h2', {}, 'Pages'), choice('Pages', [{ id: 'dark', name: 'Match the theme' }, { id: 'white', name: 'White paper' }], settings.get('pages'), (id) => settings.set('pages', id), 'segments')),
       h('section', {}, h('h2', {}, 'Exam dates'), exams),
-      keySection(tutor, state.focus === 'key'),
+      assistant.el,
       assets.ready ? h('section', {}, h('h2', {}, 'Course files'), where, update) : missing(install)));
+  return { el, destroy: assistant.destroy };
 }

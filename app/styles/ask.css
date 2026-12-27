@@ -16,8 +16,23 @@
 .ask-wait i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes wait { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
 
-.ask-row { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; }
-.ask-row p { flex: 1; min-width: 0; }
+.ask-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 12px; }
+.ask-row p { flex: 1 1 180px; min-width: 0; }
+/* Nothing in these is cut off once they are open, not even the outline round a button. */
+.ask-clip[data-open='true'] > div { overflow: clip; overflow-clip-margin: 4px; }
+.ask-mac { padding-top: 2px; }
+.ask-see { padding: 0 2px 12px; font-size: 13px; }
+.ask-see .get { padding-top: 6px; }
+.get-said { padding-top: 2px; }
+.get-bar { padding-top: 10px; }
+.get-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 10px; }
+.ask-see .get-buttons { padding-top: 6px; }
+.ask-see .get-act { min-height: 30px; }
+.ask-mac .btn.plain { padding: 0 10px; }
+.ask-who { padding: 0 8px; font-size: 13px; }
+/* In a narrow panel the Ask button's tooltip says it instead. */
+@container (width < 440px) { .ask-who { display: none; } }
+.ask-waking { margin-left: 8px; font-size: 13px; animation: ink 0.4s ease-out; }
 .ask-quote { display: flex; align-items: center; gap: 8px; padding: 0 0 8px 14px; color: var(--soft); font-size: 13px; }
 .ask-quote span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ask-quote .icon-btn { width: 24px; height: 24px; background: none; }
