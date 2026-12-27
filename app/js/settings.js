@@ -7,11 +7,12 @@ export const THEMES = [
   { id: 'paper', name: 'Paper' },
 ];
 
-const DEFAULTS = { theme: 'sage', pages: 'dark', split: 50, two: true, zoom: 1 };
+const DEFAULTS = { theme: 'sage', pages: 'dark', split: 50, two: true, zoom: 1, chat: 'bottom', chatWidth: 38 };
 
 export function createSettings(saved, save, root = document.documentElement) {
   const now = { ...DEFAULTS, ...saved };
   if (!THEMES.some((t) => t.id === now.theme)) now.theme = DEFAULTS.theme;
+  if (!['bottom', 'side'].includes(now.chat)) now.chat = DEFAULTS.chat;
   const apply = () => {
     root.dataset.theme = now.theme;
     root.dataset.pages = now.pages;
