@@ -18,7 +18,7 @@ export function studyView({ mod, sub, file, progress, settings, places, recent, 
   };
   let focused = null;
   const panes = [];
-  const common = { mod, sub, progress, settings, tutor, onFocus: (p) => { focused = p; }, onAnswered: () => panes.forEach((p) => p.sync()), onChange: () => keep(), onOpen: (path) => recent.add({ mod, file: path }) };
+  const common = { mod, sub, progress, settings, tutor, onFocus: (p) => { focused = p; }, onAnswered: () => panes.forEach((p) => p.sync()), onChat: () => panes.forEach((p) => p.placeChat()), onChange: () => keep(), onOpen: (path) => recent.add({ mod, file: path }) };
   const where = { sub, file };
   const kept = places.sides(mod, where);
   // A side that isn't on screen keeps what it had.
@@ -75,9 +75,11 @@ export function studyView({ mod, sub, file, progress, settings, places, recent, 
   function toggleSplit() {
     if (!sub || !assets.ready) return;
     panes.forEach((p) => p.state());
+    const chats = panes.map((p) => p.keepChat());
     settings.set('two', !settings.get('two'));
     layout();
     panes[0].restore();
+    chats.forEach((stay) => stay?.());
   }
 
   const el = h('div', { class: 'study' }, header);

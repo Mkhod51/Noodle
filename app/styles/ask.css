@@ -1,4 +1,4 @@
-/* The study assistant: under a question, or in a panel under the pages. */
+/* The study assistant: under a question, or in a panel under or beside the pages. */
 .ask-open { min-height: 38px; padding: 0 13px; display: inline-flex; align-items: center; gap: 7px; }
 .ask-open[aria-expanded='true'], .tab-row > .icon-btn[aria-expanded='true'] { color: var(--accent); }
 
@@ -31,6 +31,29 @@
 
 .dock { container-type: inline-size; margin-top: 8px; padding: 12px; border-radius: 10px; background: var(--panel); }
 .dock .ask-log { max-height: 32vh; overflow-y: auto; align-content: start; }
+
+/* Under the pages, or beside them if you chose that and the pane has room for both. */
+.pane { container: pane / inline-size; }
+.pane-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pane-body.dragging { cursor: col-resize; }
+.handle.chat-handle { display: none; }
+@container pane (width < 500px) { .chat-move { display: none; } }
+@container pane (width >= 500px) {
+  .pane[data-chat='side'] .pane-body { flex-direction: row; }
+  .pane[data-chat='side'] .sheet-area { min-width: 0; }
+  /* It slides by its width. What is inside already has its final width, so nothing rewraps on the way. */
+  .pane[data-chat='side'] .dock-fold { --chat-w: calc(clamp(240px, var(--chat) * 1cqw, 60cqw) + 8px); flex: none; width: 0; overflow: hidden; transition: width 0.24s ease-out, grid-template-rows 0s 0.24s; }
+  .pane[data-chat='side'] .dock-fold[data-open='true'] { width: var(--chat-w); transition: width 0.24s ease-out; }
+  .pane[data-chat='side'] .dock-fold > div { width: var(--chat-w); display: flex; }
+  .pane[data-chat='side'] .handle.chat-handle { display: grid; width: 8px; }
+  .pane[data-chat='side'] .dock { flex: 1; min-width: 0; margin-top: 0; overflow: hidden auto; display: flex; flex-direction: column; }
+  /* The conversation takes the height that is left, so the box stays at the bottom even when there is none. */
+  .pane[data-chat='side'] .dock .ask { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .pane[data-chat='side'] .dock .ask > .reveal:first-child { flex: 1; min-height: 0; }
+  .pane[data-chat='side'] .dock .ask > .reveal:first-child > div { display: flex; flex-direction: column; }
+  .pane[data-chat='side'] .dock .ask-log { flex: 1; min-height: 0; max-height: none; }
+}
+.pane-body.dragging .handle span { background: var(--accent); height: 64px; }
 
 /* Formulas in a table stay in their cells. */
 .ask-reply td .katex-display, .ask-reply td .katex-display > .katex { display: inline; }

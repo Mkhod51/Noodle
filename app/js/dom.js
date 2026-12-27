@@ -26,6 +26,8 @@ const PATHS = {
   pin: 'M5.5 2.5h5M6.5 2.5v4L4.5 9v1h7V9l-2-2.5v-4M8 10v3.5',
   split: 'M2.5 3.5h11v9h-11zM8 3.5v9',
   single: 'M2.5 3.5h11v9h-11z',
+  chatSide: 'M2.5 3.5h11v9h-11zM10 3.5v9',
+  chatBottom: 'M2.5 3.5h11v9h-11zM2.5 9.5h11',
   settings: 'M2.5 5h6M12 5h1.5M2.5 11H4M7.5 11h6M10.2 3.4v3.2M5.8 9.4v3.2',
 };
 
