@@ -18,7 +18,7 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 - Dark, muted, quiet screens, with small satisfying animations. Nothing childish or crowded.
 - Everything opens inside the app, never in Preview.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
-- One AI feature: the study assistant, under a question or a page, and only when asked. It never opens by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
+- One AI feature: the study assistant, under a question or under or beside a page, and only when asked. It never opens by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
 - The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
 - Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js and `leave` in dom.js.
