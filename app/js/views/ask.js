@@ -153,10 +153,10 @@ export function askBox({ tutor, key, prompt, about }) {
     else {
       const dots = h('span', { class: 'ask-wait', role: 'status', 'aria-label': 'Thinking' }, h('i'), h('i'), h('i'));
       words.replaceChildren(dots);
-      // The model on the Mac has to load before its first reply, which takes a moment.
+      // The model on the Mac loads first, and thinks before it says anything, which takes a moment.
       clearTimeout(old.waking);
       old.waking = setTimeout(() => {
-        if (dots.isConnected && tutor.askedOf(chat.turns[i - 1]) === 'mac') dots.append(h('span', { class: 'soft ask-waking' }, 'Waking the model up'));
+        if (dots.isConnected && tutor.askedOf(chat.turns[i - 1]) === 'mac') dots.append(h('span', { class: 'soft ask-waking' }, 'Working it out'));
       }, 4000);
     }
     old.el.querySelector('.ask-cut')?.remove();

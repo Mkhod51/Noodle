@@ -38,7 +38,7 @@ const READS = 'You have the text of the page and a little of the pages around it
 
 // The small model on this Mac judges working well if it writes down what it found first, in notes that are never shown,
 // and keeps the answer to itself if this is the last thing it reads.
-const CHECKING = `Before you reply, write private notes between <notes> and </notes>. I will never see them. In under 80 words: the final answer in my working, the official final answer, whether they are equal, and the first step of mine that is wrong and why, or "none".
+const CHECKING = `Before you reply, write private notes between <notes> and </notes>. I will never see them. In under 80 words: the final answer in my working (or "not finished"), the official final answer, whether they are equal, and the first step of mine that is wrong and why, or "none".
 
 Then write your reply to me.
 - Equal and no wrong step: start with **Right**, then say in one or two sentences why it works. Do not complain about small things I left out.
