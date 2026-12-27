@@ -138,7 +138,7 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
   // A narrow pane keeps it underneath, which ask.css sees to.
   function placeChat() {
     const side = settings.get('chat') === 'side';
-    const stay = asked?.box.keepEnd();
+    const stay = asked?.box.keepPlace();
     hold();
     body.classList.add('still');
     el.dataset.chat = side ? 'side' : 'bottom';
@@ -235,7 +235,7 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
   const pane = {
     el, draw, openFile, placeChat,
     // Moving a pane loses the chat's place too. Call it before, then call what it returns.
-    keepChat: () => asked?.box.keepEnd(),
+    keepChat: () => asked?.box.keepPlace(),
     // Moving a pane on the page loses its scroll position.
     restore() { if (shown) scroller.scrollTop = fromAnchor(boxes(), places.get(shown)); },
     state() {

@@ -14,7 +14,7 @@ export function askBox({ tutor, key, prompt, about }) {
   if (!tutor.ready()) {
     return { el: h('div', { class: `ask ask-${prompt}` }, h('div', { class: 'ask-row' },
       h('p', { class: 'soft' }, 'The study assistant needs your Gemini API key.'),
-      h('button', { type: 'button', class: 'btn', onclick: tutor.openSettings }, 'Add it in Settings'))), focus() {}, quote() {}, keepEnd: () => () => {}, destroy() {} };
+      h('button', { type: 'button', class: 'btn', onclick: tutor.openSettings }, 'Add it in Settings'))), focus() {}, quote() {}, keepPlace: () => () => {}, destroy() {} };
   }
   const chat = tutor.chat(key);
   const { place, quick } = TEXT[prompt];
@@ -138,10 +138,11 @@ export function askBox({ tutor, key, prompt, about }) {
     el,
     focus: () => box.focus({ preventScroll: true }),
     quote: setQuote,
-    // Call before the panel changes shape, then call what it returns: a conversation read to its end stays there.
-    keepEnd() {
-      const there = turns > 0 && end() < 40;
-      return () => { if (there) scroller().scrollTop = scroller().scrollHeight; };
+    // Call before the panel moves or changes shape, then call what it returns. A conversation read to its end stays there.
+    keepPlace() {
+      const { scrollTop } = scroller();
+      const there = end() < 40;
+      return () => { scroller().scrollTop = there ? scroller().scrollHeight : scrollTop; };
     },
     destroy() { unwatch(); cancelAnimationFrame(frame); },
   };
