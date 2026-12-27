@@ -44,6 +44,8 @@ function createEngine({ bin, model, spawn, fetch = globalThis.fetch, idle = IDLE
       if (now.gone) return;
       now.url = `http://127.0.0.1:${port}`;
       now.child = spawn(bin, ['-m', file, ...(pages ? ['--mmproj', pages] : []), '--host', '127.0.0.1', '--port', String(port), '-c', String(ROOM), '-np', '1', '--jinja', '--no-ui',
+        // Sharp enough to read a page's formulas, and a third quicker than full size.
+        '--image-max-tokens', '1100',
         // If the app is ever killed, the model still lets go of its memory.
         '--sleep-idle-seconds', String(Math.round((idle * 1.5) / 1000))], {
         env: { ...process.env, LLAMA_API_KEY: now.password }, stdio: 'ignore',
