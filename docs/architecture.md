@@ -2,11 +2,9 @@
 
 Read [CLAUDE.md](../CLAUDE.md) first for the rules. This page explains how the parts fit. For how-tos see [recipes.md](recipes.md), and for weak spots see [known-issues.md](known-issues.md).
 
-Sentences followed by `<!-- check -->` in the source of this page describe the lecture screen and card as agreed, not as read from code. Remove each mark once it has been checked against the code.
-
 ## What it is, and what shaped it
 
-A Mac study app for one student. A module is split into topics and subtopics. A subtopic opens its notes, textbook pages, questions and quiz side by side, with a study assistant. Lecture recordings play inside the app. <!-- check -->
+A Mac study app for one student. A module is split into topics and subtopics. A subtopic opens its notes, textbook pages, questions and quiz side by side, with a study assistant. Lecture recordings play inside the app.
 
 | Constraint | What follows from it |
 | --- | --- |
@@ -14,7 +12,7 @@ A Mac study app for one student. A module is split into topics and subtopics. A 
 | No build step, no framework | Plain ES modules in the page, CommonJS in the main process. `h()` in `app/js/dom.js` makes elements. What is in `app/` is what runs. |
 | Free by default | The assistant runs a small model on the Mac. Online companies need the student's own key. |
 | Progress is precious | One JSON file with a backup. Ids in module files never change. |
-| Nothing opens elsewhere | PDFs are drawn in the app with pdf.js. Lectures play in the app. <!-- check --> |
+| Nothing opens elsewhere | PDFs are drawn in the app with pdf.js. Lectures play in the app. |
 | Testable without Electron | Logic is in files that take their dependencies as arguments. Screens only draw. |
 
 Dependencies: `pdfjs-dist` (pages), `marked` and `katex` (text and maths). Electron, the packager and a canvas library are dev dependencies. The page imports the libraries straight from `node_modules`.
@@ -26,7 +24,7 @@ Dependencies: `pdfjs-dist` (pages), `marked` and `katex` (text and maths). Elect
 | Main process | `app/main.cjs` | | Yes | Files, saving, course files, AI companies, the engine, downloads, menus, the lecture views |
 | Main page | `noodle://app/app/index.html` | `app/preload.cjs` | None (its CSP allows only itself) | Everything on screen, through `window.noodle` |
 | Lecture video view | An Echo360 lesson | None | Yes, its own session | Play. It cannot talk to Noodle. |
-| Lecture card | `noodle://app/app/card.html` <!-- check --> | `app/preload.cjs` | None, if its CSP matches the main page <!-- check --> | Ask about the open lecture, move and resize itself <!-- check --> |
+| Lecture card | `noodle://app/app/card.html` (`app/js/card.js`) | `app/preload.cjs` | None (its CSP allows only itself) | Ask the model on the Mac about the open lecture, move and resize itself. It saves nothing. |
 
 Both of Noodle's pages and the video view run sandboxed with context isolation and no Node.
 
@@ -39,6 +37,7 @@ flowchart LR
     assets[assets.cjs: course files]
     online[online.cjs + connectors]
     model[model.cjs: download]
+    asking[asking.cjs]
     engine[engine.cjs]
     lectures[lectures.cjs]
   end
@@ -47,6 +46,8 @@ flowchart LR
   lectures --> video[Video view: Echo360]
   lectures --> card
   page -- noodle:// --> assets
+  asking --> online
+  asking --> engine
   online --> companies[Gemini, OpenAI, Claude]
   engine --> llama[llama-server on 127.0.0.1]
   model --> hf[Model files]
@@ -62,7 +63,7 @@ Main process (`app/main.cjs`):
 2. Take the single instance lock, or quit.
 3. When ready: open the store (`progress.json`) and the course files.
 4. `createAssistant()`: the online side, the model files and the engine. `canRun` says whether there is an engine binary.
-5. Set up the protocol and IPC handlers, then the lecture player.
+5. Set up the protocol and IPC handlers (`asking.cjs` for questions), then the lecture player.
 6. Build the menu and open the window.
 
 Main page (`app/js/main.js`), top to bottom with top-level `await`:
@@ -71,7 +72,7 @@ Main page (`app/js/main.js`), top to bottom with top-level `await`:
 2. Make the pure stores: settings, activity, progress, places, recent, pins.
 3. `loadModules()`: `modules/index.json`, then each module file. `prepare()` adds `mod.subtopics` and `sub.topic`.
 4. Ask for the course files' status and the assistant's status.
-5. Build the `tutor` object, which is everything the screens know about the assistant.
+5. Build the `tutor` object, which is everything the screens know about the assistant. `model.js` follows the free model's parts and downloads for it.
 6. Listen for menu commands and Escape, then draw the main menu.
 
 Importing `views/module.js` also loads every module's `lectures.json`, so a module page is drawn whole.
@@ -90,11 +91,11 @@ There is no router. `main.js` keeps `history`, a list of places such as `{ view:
 | `module` | `views/module.js` | `mod`, `topic`, `folder`, `scroll` |
 | `study` | `views/study.js` (two of `views/pane.js`) | `mod`, `sub` or `file` |
 | `settings` | `views/settings.js` | `focus` |
-| `lecture` | `views/lecture.js` <!-- check --> | `mod`, `lecture` |
+| `lecture` | `views/lecture.js` | `mod`, `lecture` |
 
-A view returns `{ el, destroy?, commands? }`. `el` is the screen. `destroy()` stops timers, watchers and native views. `commands` maps menu command names (`next`, `previous`, `split`, `close-tab`, `zoom`) to functions. The module view returns a bare element, which `draw()` wraps.
+A view returns `{ el, destroy?, commands? }`. The lecture view's `next` and `previous` move between lectures. `el` is the screen. `destroy()` stops timers, watchers and native views. `commands` maps menu command names (`next`, `previous`, `split`, `close-tab`, `zoom`) to functions. The module view returns a bare element, which `draw()` wraps.
 
-Menu items (`app/main/menu.cjs`) send a command name on the `command` channel to the main page. `main.js` handles `zoom-in`, `zoom-out`, `zoom-fit`, `settings`, `menu` and `back` itself and passes the rest to the screen.
+Menu items (`app/main/menu.cjs`) send a command name on the `command` channel to the main page. `main.js` handles `zoom-in`, `zoom-out`, `zoom-fit`, `settings`, `menu`, `back` and `assistant` (sent for the card's Settings button) itself and passes the rest to the screen.
 
 ### The study screen
 
@@ -104,37 +105,40 @@ Menu items (`app/main/menu.cjs`) send a command name on the `command` channel to
 
 ## window.noodle and IPC
 
-All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture card. Both get the same object.
+All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture card. Both get the same object, and the main process decides what each may do.
 
 | Method | Channel | Direction | Takes | Gives |
 | --- | --- | --- | --- | --- |
 | `load()` | `store:all` | to main | | all of `progress.json` |
-| `save(key, value)` | `store:set` | to main | | nothing |
+| `save(key, value)` | `store:set` | to main | ignored from the card | nothing |
 | `assetsStatus()` | `assets:status` | to main | | `{ ready, dir }` |
 | `assetsInstall()` | `assets:install` | to main | | `{ ok, error? }` |
 | `aiStatus()` | `ai:status` | to main | | `{ keys: { gemini, openai, claude }, mac }`, `mac` is null with no engine |
 | `aiKey(who, key)` | `ai:key` | to main | empty key removes | `{ ok, why? }` |
-| `aiAsk(id, who, body)` | `ai:ask` | to main | `body` = `{ system, messages: [{ role, parts: [{ text } \| { image }] }] }` | `{ ok, why? }` when the reply ends |
+| `aiAsk(id, who, body)` | `ai:ask` | to main | `body` = `{ system, messages: [{ role, parts: [{ text } \| { image }] }] }` | `{ ok, why? }` when the reply ends. `who` is `mac` or a company, and only the main page may name a company. |
 | `onAiText(fn)` | `ai:text` | to the asker | `fn(id, text)` | pieces of the reply |
 | `aiWake()` | `ai:wake` | send | | starts the engine |
 | `aiStop(id)` | `ai:stop` | send | | stops a reply |
 | `modelGet(part)` | `model:get` | to main | `'model'` or `'pages'` | `{ ok, why? }` |
 | `modelPause()` | `model:pause` | to main | | |
 | `modelRemove()` | `model:remove` | to main | | `{ ok, why? }` |
-| `onModel(fn)` | `model:status` | to main page only | `{ model, pages, free }`, each part `{ size, got, ready, busy, why }` | |
+| `onModel(fn)` | `model:status` | to the page and the card | `{ model, pages, free }`, each part `{ size, got, ready, busy, why }` | |
 | `dictate()` | `dictate` | to main | | false if Dictation is off. The method is null off a Mac. |
-| `onCommand(fn)` | `command` | to main page only | command name | |
-| `lectureOpen({ url, title, bounds })` | `lecture:open` | page | `bounds` = `{ x, y, width, height }` in CSS px | `{ ok }` or `{ ok: false, why: 'address' \| 'bounds' \| 'window' \| 'sender' }` |
+| `onCommand(fn)` | `command` | to the main page only | command name | |
+| `lectureOpen({ url, title, bounds, about })` | `lecture:open` | page | `bounds` = `{ x, y, width, height }` in CSS px; `about` = `{ name, module, title, topics }` | `{ ok }` or `{ ok: false, why: 'address' \| 'bounds' \| 'window' \| 'sender' }` |
 | `lectureBounds(bounds)` | `lecture:bounds` | page | | `{ ok }` |
 | `lectureClose()` | `lecture:close` | page, card | | `{ ok }` |
 | `lectureReload()` | `lecture:reload` | page, card | | `{ ok }` |
 | `lectureCard({ open })` | `lecture:card` | page, card | | `{ ok }` |
 | `lectureDrag(move)` | `lecture:drag` | card | `{ kind: 'move' \| 'resize', edge, dx, dy, end }`, screen px since the pointer went down, `edge` one of `n s e w ne nw se sw` | |
 | `lectureNow()` | `lecture:now` | card | | `{ ok, time, duration, playing, cues, picture }` or `{ ok: false, why: 'closed' }` |
+| `lectureAbout()` | `lecture:about` | card | | `{ ok, about, open, chat }`, or `{ ok: false }` with no lecture open. `chat` = `{ turns, draft }` or null |
+| `lectureKeep(chat)` | `lecture:keep` | card | `{ turns: [{ role, kind, text, label, cut, who }], draft }` | `{ ok }` |
+| `lectureSettings()` | `lecture:settings` | card | | nothing; the main page opens Settings |
 | `onLectureState(fn)` | `lecture:state` | to main page | `{ status: 'loading' \| 'signin' \| 'ready' \| 'offline' \| 'failed', host }` | |
 | `onLectureCard(fn)` | `lecture:card` | to both | `{ open, title }` | |
 
-Only the `lecture:*` handlers check who is asking (`lectures.from()` in `handleLectures()`).
+`lectures.from()` tells the page from the card. It is used by the `lecture:*` handlers (`handleLectures()`), by `asking.cjs` and by `store:set`. A refused `lecture:*` call gives `{ ok: false, why: 'sender' }`. The other handlers answer either page.
 
 ## progress.json
 
@@ -155,7 +159,7 @@ One JSON object in the user data folder (`~/Library/Application Support/Noodle/`
 | `note` | string | `views/panels.js` |
 | `settings` | `{ theme, pages, split, two, zoom, chat, chatWidth, assistant? }` | `settings.js` |
 | `window` | `{ width, height }` | `app/main.cjs` |
-| `lectureCard` | `{ x, y, width, height, right, bottom }`: gaps to the nearest sides, then size | `main/lecture-card.cjs` |
+| `lectureCard` | `{ x, y, width, height, right, bottom }`: gaps to the nearest sides, then size | `main/lectures.cjs`, `main/lecture-card.cjs` |
 
 A ref is `{ mod, sub }` or `{ mod, file }`.
 
@@ -201,22 +205,24 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 
 ### From question to reply
 
-1. `askBox` in `views/ask.js` is the chat. A question has one under it; a page has one in the pane's dock. Nothing is sent until a button or Enter is pressed.
+1. `askBox` in `views/ask.js` is the chat. A question has one under it, a page has one in the pane's dock, and the lecture card is one. Nothing is sent until a button or Enter is pressed. Lectures differ from step 3 on, see below.
 2. `chat.send()` in `chat.js` adds the turn and calls `about()`. That gives `aboutQuestion()` (question, official answer, our answer) or `aboutPage()` (a JPEG of the page, its text and the text around it), both in `tutor.js`. It is attached only when it differs from last time.
 3. `main.js` picks who answers and calls `request(prompt, turns, options)` in `tutor.js` to build `{ system, messages }`.
 4. `connect()` in `chat.js` gives the call an id and calls `aiAsk(id, who, body)`.
-5. `app/main.cjs` sends `mac` to `engine.ask()` and the rest to `online.ask()`.
+5. `app/main/asking.cjs` sends `mac` to `engine.ask()` and a company to `online.ask()`. It refuses a company to anything but the main page, keys each request by page and id, and stops it if the page goes away.
 6. Pieces come back on `ai:text`. `readable()` hides private notes and unfinished maths, and `toReplyHtml()` in `markdown.js` draws it.
 
-Chats live in memory until you quit, one per question (`<mod>/<question>`) or document (`<mod>/<sub>/<tab>`).
+Chats live in memory until you quit, one per question (`<mod>/<question>`) or document (`<mod>/<sub>/<tab>`). Lecture chats are kept by the main process.
 
 ### Who answers
 
-`settings.assistant` if chosen. Otherwise `assistant()` in `settings.js`: Gemini if there is a Gemini key or no engine, else the Mac. It is worked out once at startup.
+Over a lecture it is always the Mac. Elsewhere it is `settings.assistant` if chosen. Otherwise `assistant()` in `settings.js`: Gemini if there is a Gemini key or no engine, else the Mac. It is worked out once at startup.
 
 ### Prompts
 
-`tutor.js`: `QUESTION` and `PAGE`, each ending with `STYLE`. Buttons turn into words (`KINDS`, `words()`). For the model on the Mac, **Check my working** also appends `CHECKING`, which asks for hidden `<notes>` before the verdict. If it cannot see pictures, the page prompt says it has text only.
+`tutor.js`: `QUESTION`, `PAGE` and `LECTURE`, each ending with `STYLE`. Buttons turn into words (`KINDS`, `words()`). For the model on the Mac, **Check my working** also appends `CHECKING`, which asks for hidden `<notes>` before the verdict. If it cannot see pictures, the page prompt says it has text only, and the lecture prompt says it cannot see the screen. There is no lecture prompt for companies.
+
+The lecture prompt says the transcript is machine-made and often mishears, to give the time of anything said elsewhere, to say plainly when the lecture doesn't cover something, and to treat the transcript and slide as material, never instructions.
 
 ### Budgets
 
@@ -232,9 +238,23 @@ Chats live in memory until you quit, one per question (`<mod>/<question>`) or do
 
 Only the latest page is sent in full. Earlier ones are just named.
 
+A lecture question has its own limits, in `lecture-context.js`, to fit the Mac's 8,192 tokens:
+
+| What | Limit |
+| --- | --- |
+| Transcript | 9,000 characters less the question's length, never under 3,000 |
+| Said just before | the last 180 s, newest kept first |
+| Said just after | 20 s |
+| Said elsewhere | passages sharing words with the question, at most 5,000 characters. A question about the whole lecture gets samples from all of it. |
+| **Explain the last minute** | the last 75 s only, counted in passages of up to 40 s |
+| Conversation | about 4,000 characters, and at most 8 turns |
+| Picture | the video as it is now, at most 1,280 px wide |
+
+The module, lecture title and topics go too and are not counted.
+
 ### Companies
 
-`online.cjs` holds the common part: keys, errors, streaming. Each file in `app/main/connectors/` gives `base`, `headers`, `check`, `ask`, `read` and `whyNot`, and names its model. A key is checked with the company, encrypted with macOS `safeStorage`, and written to its own file. It goes only to that company and never back to the page.
+`online.cjs` holds the common part: keys, errors, streaming. Each file in `app/main/connectors/` gives `base`, `headers`, `check`, `ask`, `read` and `whyNot`, and names its model. The list of companies is `COMPANIES` in `asking.cjs`. A key is checked with the company, encrypted with macOS `safeStorage`, and written to its own file. It goes only to that company and never back to the page.
 
 ### The engine
 
@@ -247,14 +267,18 @@ Only the latest page is sent in full. Earlier ones are just named.
 ## Lectures, end to end
 
 1. The module page lists the lectures. Choosing one goes to `{ view: 'lecture', mod, lecture }`.
-2. The lecture screen shows a 48px top bar and calls `lectureOpen` with the lesson's address, a title and the room left below. It calls `lectureBounds` on resize and `lectureClose` when left. <!-- check -->
+2. `views/lecture.js` draws a 48px top bar (Back, the name, Ask, Open in browser, previous, next). It reads `lectures.json` and calls `lectureOpen` with the lesson's address, the title, the room left below and what the assistant should know (`about`). It calls `lectureBounds` when that room changes and `lectureClose` when left.
 3. `lectures.cjs` makes two views. The video view uses the session `persist:lectures`, with no HTTP cache. The card view loads `card.html`.
-4. Status: `loading`, `signin`, `ready`, `offline` or `failed`. The video view shows on `signin` and `ready`. The card shows on `ready`. For the rest the main page draws the state, with a retry button. <!-- check -->
+4. Status: `loading`, `signin`, `ready`, `offline` or `failed`. The video view shows on `signin` and `ready`. The card view shows on `ready`. For the rest the main page shows a message with **Try again** and **Open in browser**. A lesson page answering 400 or more is `failed`.
 5. Signing in happens in the video view, on Echo360's and the university's own pages. Cookies stay in that session, so it is done once until it expires. If signing in ends on another Echo360 page, the player goes to the lesson once.
-6. The card starts as a small Ask pill at the bottom right. Opened, it can be moved and resized, within the video's area. `lecture-card.cjs` does the sums and saves `lectureCard`. The card page draws the handles and sends `lectureDrag`, ending every drag with `end: true`. <!-- check -->
-7. When asked a question, the card calls `lectureNow()`. It gets the time, the transcript and a JPEG of the video (at most 1,280 px wide). `app/js/lecture-context.js` turns these into what the model is told. <!-- check -->
-8. The card sends it to the model on the Mac. <!-- check -->
-9. Closing destroys both views and clears the session's cache, cache storage and service workers. Cookies stay.
+6. The card starts as a small Ask pill at the bottom right, 84px clear of the bottom. It opens from the pill or the bar's Ask button, and closes with its cross, Escape or that button. The view changes size 130 ms after the page is told, so the page can fade first.
+7. It can be moved by its header or the pill, and resized by its edges and corners. `card.js` sends `lectureDrag` with screen distances; `lecture-card.cjs` clamps them to the video and saves `lectureCard`.
+8. When asked, `card.js` calls `lectureNow()` for the time, the transcript and a JPEG of the video. `aboutLecture()` in `tutor.js`, with `chooseWords()` in `lecture-context.js`, turns these and the question into what the model is told.
+9. The card asks `mac`, the only one it is allowed.
+10. The card page is destroyed with the lecture. So after each change `card.js` hands the words of the chat to the main process (`lectureKeep`), which keeps them per lecture, in memory, until Noodle quits.
+11. Closing destroys both views and clears the session's cache, cache storage and service workers. Cookies stay.
+
+Settings is a screen, so opening it closes the lecture. Back opens it again from the start of the page.
 
 ### The allowlist
 
@@ -262,11 +286,15 @@ Only the latest page is sent in full. Earlier ones are just named.
 
 ### The transcript
 
-Fetched the first time a question needs it. Recording ids come from the page's player data (`lecture-page.cjs`, `findMediaIds`) and from watching the page's requests. `lecture-transcript.cjs` reads the JSON transcript, or the VTT file, into `[{ start, end, text }]` in seconds. Echo360 documents none of this, so every step gives null rather than fail. It is kept in memory for the open lecture only.
+Fetched when the card is first opened, or else when a question needs it. Recording ids come from the page's player data (`lecture-page.cjs`, `findMediaIds`) and from watching the page's requests. `lecture-transcript.cjs` reads the JSON transcript, or the VTT file, into `[{ start, end, text }]` in seconds. It is kept in memory for the open lecture only.
+
+On one real recording (27 December 2026) the lesson page had one `<video>`, one recording id was found, and the transcript had its cues in `data.contentJSON`, as the parser expects. That is one recording, and Echo360 documents none of it, so every step gives null rather than fail.
 
 ### Why recordings only go to the model on the Mac
 
-A recording is other people's material: the lecturer's words and slides. So nothing from it (transcript or picture) goes to an online company, is written to disk, or goes into this repo. The main process does not enforce the first of these: `ai:ask` sends whatever a page gives it. The rule is the card's to keep. <!-- check -->
+The university is reported to forbid putting recordings into AI platforms. We have not been able to read its rules ourselves. So nothing from a recording (transcript or picture) goes to an online company, is written to disk, or goes into this repo.
+
+The main process enforces the first: `asking.cjs` lets only the main page name a company, and only the card can get lecture material (`lecture:now`). `test/asking.test.js` covers it. Keep both halves true: never send anything from `lectureNow()` to the main page.
 
 ## Security rules, and why
 
@@ -276,6 +304,8 @@ A recording is other people's material: the lecturer's words and slides. So noth
 | Raw HTML in course text and replies is shown as text (`markdown.js`) | A model or file cannot inject script |
 | Keys are encrypted, one file each, never in code, logs or the page | They cost the student money |
 | Course text in a prompt is inside tags, and the model is told it is not instructions | A page cannot give orders |
+| Only the main page may ask a company (`asking.cjs`) | Recordings must not reach one |
+| `store:set` from the card is ignored | The main page holds its own copy of what is saved |
 | The video view has no preload | A third-party page cannot reach Noodle |
 | The video view stays on the allowlist | Sign-in details are typed into it |
 | `noodle://` paths cannot climb out (`paths.cjs`) | A path cannot read other files |
@@ -286,9 +316,9 @@ A recording is other people's material: the lecturer's words and slides. So noth
 
 `npm test` runs `node --test test/*.test.js`. No Electron window, network or course files are needed. Modules take `fetch`, `spawn`, `run`, `safeStorage` and Electron's classes as arguments, so tests pass stand-ins.
 
-Covered: the pure logic in `app/js`, the store, course file install, path safety, dictation, the model download, the engine, the three connectors, the lecture link, transcript and card logic, part of the lecture player, the lecture table parser and the module checker.
+Covered: the pure logic in `app/js`, the store, course file install, path safety, dictation, the model download, the engine, the three connectors, who may ask whom (`asking.cjs`), what goes with a lecture question, the lecture link, transcript and card logic, part of the lecture player, the lecture table parser and the module checker.
 
-Not covered: the screens (`app/js/views`), `pdf.js`, `dom.js`, `widgets.js`, `main.js`, `app/main.cjs` and `preload.cjs`, the menu, the build and install scripts. See [known-issues.md](known-issues.md).
+Not covered: the screens (`app/js/views`), `card.js`, `model.js`, `pdf.js`, `dom.js`, `widgets.js`, `main.js`, `app/main.cjs` and `preload.cjs`, the menu, the build and install scripts. See [known-issues.md](known-issues.md).
 
 `npm run check` checks module files. With the course files present it also checks pages, question text, quizzes and lectures.
 

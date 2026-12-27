@@ -4,18 +4,18 @@ Short how-tos. Background is in [architecture.md](architecture.md). Finish each 
 
 ## Add a screen
 
-1. `app/js/views/<name>.js`: export a function that takes the `common` object from `draw()` and returns `{ el, destroy, commands }`. Build with `h()` from `../dom.js`. Give the root the class `screen`, and use a `header.topbar.drag` with a Back button, as `views/settings.js` does.
+1. `app/js/views/<name>.js`: export a function that takes the `common` object from `draw()` and returns `{ el, destroy, commands }`. Build with `h()` from `../dom.js`. A view that returns `commands` needs a `zoom` entry, or ⌘= on it throws (see known issues). Give the root the class `screen`, and use a `header.topbar.drag` with a Back button, as `views/settings.js` does.
 2. `app/js/main.js`: import it and add a branch in `draw()`. An unknown `view` falls through to the main menu.
 3. Open it with `go({ view: '<name>', ... })`.
-4. New CSS: a file in `app/styles/`, linked in `app/index.html`. Use the colour variables from `themes.css`.
+4. New CSS: a file in `app/styles/`, linked in `app/index.html` (and `app/card.html` if the card uses it). Use the colour variables from `themes.css`.
 5. A menu shortcut: add an `item()` in `app/main/menu.cjs`, then handle the name in `command()` in `main.js` or in the view's `commands`.
 
 ## Add an IPC call
 
 1. `app/preload.cjs`: add the method. Use `invoke` for an answer, `send` for none.
 2. `app/main.cjs`: add `ipcMain.handle` or `ipcMain.on`. Put the real work in a file in `app/main/` that takes its dependencies as arguments.
-3. Validate the arguments there. The lecture card shares the preload, so if only one page should call it, check the sender as `handleLectures()` does.
-4. Events to the page: `win.webContents.send` reaches only the main page. To answer whoever asked, use `e.sender` and check `isDestroyed()`.
+3. Validate the arguments there. The lecture card shares the preload, so if only one page should call it, check the sender with `lectures.from()`, as `handleLectures()` does. A `lecture:*` message goes there, with its list of senders. Never give the main page a way to get lecture material.
+4. Events to the pages: `win.webContents.send` reaches only the main page, and `lectures.toCard()` only the card. To answer whoever asked, use `e.sender` and check `isDestroyed()`.
 5. Add a test in `test/` for the file in `app/main/`.
 6. Add the row to the table in `architecture.md`.
 
@@ -24,7 +24,7 @@ Short how-tos. Background is in [architecture.md](architecture.md). Finish each 
 1. `app/js/settings.js`: add the default to `DEFAULTS`. If only some values make sense, check them in `createSettings`.
 2. If CSS needs it, set it on the root in `apply()`, as `theme` and `pages` are.
 3. `app/js/views/settings.js`: add a section in `settingsView`. `choice()` makes a row of options.
-4. Read it with `settings.get(name)`. `settings.set(name, value)` saves.
+4. Read it with `settings.get(name)`. `settings.set(name, value)` saves. The card reads settings once when it loads and saves nothing.
 5. `test/settings.test.js`.
 
 ## Add a tab kind
@@ -50,19 +50,20 @@ For example, a new quick button.
 1. `app/js/tutor.js`: add the label to `KINDS` and the words sent to `words()`. For a new kind of subject, add the instructions to `PROMPTS` and `SMALL`, and an `about...()` function that returns `{ id, parts, label?, small? }`.
 2. `app/js/views/ask.js`: add it to `quick` in `TEXT`. A button that needs typed text must be listed in the check inside `send()`.
 3. `test/tutor.test.js`.
-4. The model on the Mac is small. Try any change on real examples, right and wrong, before shipping.
+4. A button on the lecture card: add it to `TEXT.lecture.quick`, `KINDS` and `words()`. If it needs a different stretch of transcript, handle the kind in `chooseWords()` in `lecture-context.js`, with a test. The lecture instructions are `LECTURE`.
+5. The model on the Mac is small. Try any change on real examples, right and wrong, before shipping.
 
 ## Add an AI company
 
 1. `app/main/connectors/<id>.cjs`: export `base`, `headers(key)`, `check`, `ask({ system, messages })` giving `{ path, body }`, `read(event)` giving `{ text, end }`, `whyNot(status, text)` and, if needed, `usable`.
 2. `app/main/online.cjs`: add it to `CONNECTORS`. The stream must be `data:` lines of JSON (`events.cjs`).
-3. `app/main.cjs`: add the id to `COMPANIES` and a `bases` entry reading `env.NOODLE_<ID>`.
+3. `app/main/asking.cjs`: add the id to `COMPANIES`. `app/main.cjs`: add a `bases` entry reading `env.NOODLE_<ID>`.
 4. `app/js/settings.js`: add to `ASSISTANTS`.
 5. `app/js/tutor.js`: add to `NAMES`, `MAKER` and `BILLING`.
 6. `app/js/views/settings.js`: add to `COMPANIES` and to `panes` in `assistantSection()`.
 7. `test/online.test.js`, and the company lists in `README.md` and `CLAUDE.md`.
 
-The page's CSP needs no change: the main process makes the request.
+The page's CSP needs no change: the main process makes the request. The lecture card never uses a company.
 
 ## Add lectures to a module
 
@@ -96,6 +97,8 @@ Without course files the app shows the download screen. Made-up files are enough
 - `NOODLE_ENGINE`: any executable that reads `--port` from its arguments, answers `GET /health` with 200 and `POST /v1/chat/completions` with `data:` lines in the OpenAI chat format.
 - `NOODLE_MODEL`: a JSON file like `{ "model": { "name": "m.gguf", "size": 1, "sha256": "-", "url": "http://127.0.0.1:1/" }, "pages": { "name": "p.gguf", "size": 1, "sha256": "-", "url": "http://127.0.0.1:1/" } }`.
 - Put one-byte files `m.gguf` and `p.gguf` in `$NOODLE_DATA/model/`. A file of the right name and size counts as downloaded.
+
+**Lectures**: the player needs the real Echo360 and a sign-in. Without them you see the loading, offline or failed screen. Test the player with the stand-in Electron in `test/lectures-main.test.js`.
 
 **The companies**: point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a local server. Saving a key needs the system's encryption. On Linux with no keyring it fails with `lock`, so test connectors in `test/online.test.js` there.
 

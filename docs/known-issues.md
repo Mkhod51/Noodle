@@ -1,6 +1,6 @@
 # Known issues
 
-A review of the code at version 1.9 with the lecture player's main-process half. The lecture screen and card were not reviewed. Names of files and functions are given so each point can be checked. Remove a point once it is fixed.
+A review of the code at version 1.10, lectures included. Nothing was tried against a real Echo360 page or the real model. Names of files and functions are given so each point can be checked. Remove a point once it is fixed.
 
 ## Strengths
 
@@ -9,24 +9,25 @@ A review of the code at version 1.9 with the lecture player's main-process half.
 - The page has no internet and no Node. Keys never reach it.
 - Downloads are resumable and checked by SHA-256. The engine release is pinned.
 - Third-party pages get no preload, an allowlist and no downloads.
+- The rule that recordings stay on the Mac is enforced in the main process, and tested.
 - Few dependencies and no build step.
 
 ## Matters most
 
-**1. Nothing in the main process keeps lecture material off online companies.**
-Evidence: `handleAssistant()` in `app/main.cjs`. `ai:ask` takes `who` and `body` from any page and forwards them. `lectureNow()` hands the transcript and picture to the card page, which could send them anywhere `ai:ask` goes.
-Why it matters: the rule rests on card code alone. One wrong line, or reusing `tutor.who()` there, sends a recording to a company.
-Fix: in `ai:ask`, when the sender is the card (`lectures.from(e.sender)`), allow only `who === 'mac'`. Test it.
+**1. A half-typed question is lost when you leave a lecture.**
+Evidence: `card.js` sends the draft with `keep()`, which runs only from `chat.watch`. Typing sets `chat.draft` in `views/ask.js` without telling the watchers. `keep()` also waits 300 ms, so the last of a reply can be missed.
+Why it matters: Settings, Back or the next lecture throws away what was typed, though the code means to keep it.
+Fix: call `keep()` on the box's `input` too, and send at once on `pagehide`.
 
-**2. Two pages asking at once would clash, because request ids are not unique between pages.**
-Evidence: `connect()` in `app/js/chat.js` counts from 1 in each page. `running` in `online.cjs` and `engine.cjs` is keyed by that number alone. A second ask with the same id replaces the first's entry: `stop(id)` then stops only the second, and either one finishing removes the entry. In the engine, an emptied `running` also starts the idle timer while a reply is still being written.
-Why it matters: the card is a second page. It applies as soon as it asks through `connect()`.
-Fix: key by `` `${e.sender.id}:${id}` `` in `app/main.cjs`.
+**2. The page zoom shortcuts throw on the lecture screen.**
+Evidence: `command()` in `main.js` runs `screen.commands?.zoom()`. `lectureView` returns `commands` with `next` and `previous` but no `zoom`, so the call is a `TypeError`. The zoom setting is saved first.
+Why it matters: ⌘= or ⌘- over a lecture changes the size of PDF pages unseen, and logs an error.
+Fix: `screen.commands?.zoom?.()`, and leave the setting alone on screens without pages.
 
-**3. A reply keeps running after its page has gone.**
-Evidence: the `ai:ask` handler only skips sending text when `e.sender.isDestroyed()`. Nothing calls `stop`. Closing a lecture destroys the card view (`close()` in `lectures.cjs`), and a reload of the main page is the same.
-Why it matters: the Mac's model keeps working for nothing, and as it takes one request at a time (`-np 1`) the next question waits behind it and can time out. Online, it keeps spending.
-Fix: on the sender's `destroyed`, call `engine.stop` and `online.stop` for its ids.
+**3. Opening Settings reloads the lecture.**
+Evidence: `draw()` calls the lecture view's `destroy()`, which calls `lectureClose()`. Back builds the view again and `lectures.open()` loads the page afresh, with the card closed. The card's own **Settings** button does this.
+Why it matters: the student can lose their place in the recording, unless Echo360 remembers it.
+Fix: hide the views while Settings is up, or remember the time.
 
 **4. Question ids are not checked for repeats.**
 Evidence: `problems()` in `scripts/check-modules.js` calls `unique()` for topics and subtopics only. Adding a question twice to a module gives no problem. `docs/adding-a-module.md` says repeated ids are found.
@@ -50,50 +51,46 @@ Evidence: `app/main.cjs` changes `userData` only when `NOODLE_DATA` is set, and 
 Why it matters: an agent trying a change on the student's Mac can alter real ticks and places.
 Fix: when not packaged and `NOODLE_DATA` is unset, use a separate folder.
 
-**8. The default card position reaches into the player's controls.**
-Evidence: `START` in `lecture-card.cjs` puts the card and pill 62px above the bottom. The design asks for 84px, and the controls were measured at about 77px.
-Why it matters: the pill can cover part of a control until moved.
-Fix: `y: 84`, and update the expected numbers in `test/lectures-main.test.js`.
-
-**9. A failure at startup leaves a blank window.**
+**8. A failure at startup leaves a blank window.**
 Evidence: `app/js/main.js` uses top-level `await` with no `catch`. A module file with a syntax error rejects `loadModules()`.
 Why it matters: no message, and nothing to press.
 Fix: catch and show the error.
 
-**10. The card page gets the whole of `window.noodle`.**
-Evidence: `createLecturePlayer()` gives it `preload.cjs`. Only `lecture:*` handlers check the sender.
-Why it matters: low today, as it only loads our page. But it can save any key, so see 11.
-Fix: a smaller preload for the card, or sender checks on `store:set`, `ai:key` and `model:*`.
+**9. The card page gets the whole of `window.noodle`.**
+Evidence: `createLecturePlayer()` gives it `preload.cjs`. `ai:key`, `model:get`, `model:remove` and `assets:install` answer either page.
+Why it matters: low, as it only loads our page, and it can neither save nor ask a company.
+Fix: a smaller preload for the card.
 
-**11. Two pages writing one key would overwrite each other.** <!-- check -->
-Evidence: `store:set` replaces a whole key, and each page keeps its own copy from `load()`. `createSettings()` saves the whole `settings` object.
-Why it matters: only if the card saves `settings`; it would undo changes made in the main page since it loaded.
-Fix: the card should only read, or the main process should merge.
+**10. Following a link to another lesson keeps the old title.**
+Evidence: `arrive()` in `lectures.cjs` takes the new lesson's id but leaves `lecture.title`, `lecture.about` and `lecture.wanted`, under which `keepChat()` files the chat.
+Why it matters: the model is told one lecture's title and topics with another's transcript and picture, and the chat is kept under the first.
+Fix: when the lesson changes, clear `about` and the title, and key the chat by `lecture.lesson.id`.
 
-**12. The card does not hear the model's status.**
-Evidence: `onChange` in `createAssistant()` sends `model:status` to `win.webContents` only. Menu commands go there only too.
-Why it matters: the card cannot show a download's progress or react to it.
-Fix: send to the card too, if it needs it.
-
-**13. Following a link to another lesson keeps the old title.**
-Evidence: `arrive()` in `lectures.cjs` takes the new lesson's id but leaves `lecture.title`.
-Why it matters: the card names one lecture while its transcript and picture are another's.
-Fix: clear or replace the title when the lesson changes.
-
-**14. A lesson page that answers 404 or 403 counts as ready.**
-Evidence: `arrive()` in `lectures.cjs` fails only on `code >= 500`.
-Why it matters: the card appears over an error page.
-Fix: treat 400 and up as `failed`, after checking how Echo360 answers when signed out.
-
-**15. A pin past the fiftieth does nothing.**
+**11. A pin past the fiftieth does nothing.**
 Evidence: `createRefs().add` in `refs.js` appends, then keeps the first 50.
 Why it matters: rare, and silent.
 Fix: drop the oldest, or say the list is full.
+
+**12. The next lecture always starts with the card closed.**
+Evidence: `open()` in `lectures.cjs` sets `open: false` each time. Its size and place are kept, whether it was open is not.
+Why it matters: moving on with the card open means opening it again.
+Fix: remember `open` for the run, if the student wants that.
+
+**13. "Next subtopic" in the menu also moves between lectures.**
+Evidence: `menu.cjs` names the items Next and Previous subtopic. `lectureView` answers `next` and `previous`.
+Why it matters: the shortcut works, but the label is wrong there.
+Fix: label them Next and Previous.
+
+**14. A very long message gets the wrong error.**
+Evidence: `ask()` in `engine.cjs` returns `long` on a 400, meaning it no longer fits. `problem()` in `tutor.js` words `long` as "That reply ran too long and was cut short." The boxes have no length limit, and `lecture-context.js` does not count the title or topics.
+Why it matters: the student is not told to shorten the message.
+Fix: a separate reason for "too much to read".
 
 ## Duplicated or confusing
 
 - **Two searches for course files.** `app/main/assets.cjs` takes the first folder with files in it and follows `NOODLE_DATA`. `scripts/lib/assets.js` takes the first that exists and always looks in the Mac's usual folder. A mistyped `NOODLE_ASSETS` makes `check`, `page` and `new-module` quietly use another folder, while `scripts/lectures.js` uses the typed one.
 - **The lesson address rule is written three times**: `canOpen()` in `lecture-links.cjs`, `lessonLink()` in `check-modules.js`, `LESSON` in `scripts/lib/lectures.js`.
+- **Two `tutor` objects.** `main.js` and `card.js` each build one for `askBox`. A new method it needs goes in both.
 - **The same stream loop twice**: `ask()` in `online.cjs` and in `engine.cjs`.
 - **The same hash twice**: `mix()` in `quiz.js` and `scramble()` in `suggest.js`.
 - **`views/module.js` loads all modules and lectures when imported**, apart from the load in `main.js`.
@@ -104,9 +101,10 @@ Fix: drop the oldest, or say the list is full.
 
 | Not tested | Why it matters |
 | --- | --- |
-| `app/main.cjs`: `ai:ask` routing, `handleLectures()` sender lists, `serve()` | The security checks are here |
+| `app/main.cjs`: `handleLectures()` sender lists, the `store:set` rule, `serve()` | The security checks are here |
 | `preload.cjs` against the handlers' channel names | A typo only shows when pressed |
-| `lectures.cjs`: `now()`, fetching the transcript, `dragCard()`, `setCard()`, fullscreen, `reload()` | `test/lectures-main.test.js` covers opening, sign-in, failures, links and closing only |
+| `lectures.cjs`: `now()`, fetching the transcript, `dragCard()`, fullscreen, `reload()` | `now()` is what the assistant sees, and only its parsers are tested |
+| `card.js` (`restore()`, `keep()`, dragging), `views/lecture.js`, `model.js` | See 1 and 2 |
 | `app/js/views/`, `pane.js` scroll keeping, `pdf.js` | Most of the app's behaviour. A small smoke test that opens each screen would catch crashes. |
 | Question ids in `check-modules.js` | See 4 |
 | `install.sh`, `build-mac.js` | Run only by hand, on a Mac |
@@ -118,3 +116,4 @@ There is no CI, so tests run only when someone runs them.
 - `install.sh` checks that the downloaded app's ad-hoc signature is intact, not who made it. It trusts the GitHub release.
 - The lecture allowlist covers the page itself and its redirects, not frames or requests inside it.
 - `lectures.json` depends on Echo360 addresses, and the transcript on an interface Echo360 does not document. Expect either to change.
+- The character budget in `lecture-context.js` assumes at least 2.5 characters a token. It has not been measured on the real model with dense maths.

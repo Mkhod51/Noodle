@@ -1,6 +1,6 @@
 # Noodle: context for agents
 
-A Mac study app for one student. Each subtopic opens its notes, textbook pages and questions side by side, with a study assistant to ask about them, and lecture recordings play inside the app. <!-- check --> Plain JavaScript in Electron, no framework, no build step.
+A Mac study app for one student. Each subtopic opens its notes, textbook pages and questions side by side, with a study assistant to ask about them, and lecture recordings play inside the app. Plain JavaScript in Electron, no framework, no build step.
 
 Before changing code, read [docs/architecture.md](docs/architecture.md). How-tos are in [docs/recipes.md](docs/recipes.md), and known weak spots in [docs/known-issues.md](docs/known-issues.md).
 
@@ -21,7 +21,7 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 - Everything opens inside the app, never in Preview.
 - A lecture opens big, in the player, with a card for the assistant over it that can be moved and resized.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
-- One AI feature: the study assistant, under a question or under or beside a page, and only when asked. The student picks who answers in Settings: a free model on the Mac (the default) or their own Gemini, OpenAI or Claude key. It never opens by itself and never changes who answers by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
+- One AI feature: the study assistant, under a question, under or beside a page, or in the card over a lecture, and only when asked. The student picks who answers in Settings: a free model on the Mac (the default) or their own Gemini, OpenAI or Claude key. Lectures always use the one on the Mac. It never opens by itself and never changes who answers by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
 - The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
 - Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js and `leave` in dom.js.
@@ -46,10 +46,12 @@ app/main/model.cjs       downloads the free model and looks after its files
 app/main/engine.cjs      runs the free model on the Mac, with llama.cpp's server
 app/main/lectures.cjs    the lecture player: the video view and the card view
 app/main/lecture-*.cjs   allowed sites and links, transcript, card position, reading the video
-app/card.html, app/js/card.js   the assistant's card over a lecture                <!-- check -->
-app/js/lecture-context.js       what the assistant is told about a lecture          <!-- check -->
+app/main/asking.cjs      who a page may ask: only the main page may ask a company
+app/card.html, app/js/card.js   the assistant's card over a lecture
+app/js/lecture-context.js       which parts of a transcript go with a question
+app/js/model.js          the free model's state, for both pages
 app/js/main.js           moves between screens
-app/js/views/            one file per screen, lecture.js too <!-- check -->; panels.js is the main menu's panels, documents.js draws notes, questions and whole files
+app/js/views/            one file per screen, lecture.js too; panels.js is the main menu's panels, documents.js draws notes, questions and whole files
 app/js/pdf.js, book.js   draws PDF pages and crops; links page numbers on contents and index pages
 app/js/course.js         reads the text files kept with the course files
 app/js/questions.js      a question's text and answers, and the copy buttons; markdown.js displays them
@@ -70,7 +72,7 @@ scripts/                 new-module, page, check-modules, lectures, get-engine, 
 
 - Never change an existing `id` in `modules/`. Progress is saved against them.
 - Never overwrite, rename or delete the student's own files. `progress.json` is theirs.
-- Lecture material (transcript, pictures of the video) never goes to an online AI company, is never written to disk, and never goes into this repo. Only the model on the Mac sees it.
+- Lecture material (transcript, pictures of the video) never goes to an online AI company, is never written to disk, and never goes into this repo. The university is reported to forbid putting recordings into AI platforms. Only the model on the Mac sees it, and `main/asking.cjs` enforces that.
 - The lecture video view gets no preload and stays on the allowed sites in `lecture-links.cjs`.
 - API keys belong to the student. Each lives encrypted in `gemini-key`, `openai-key` or `claude-key` beside `progress.json`, never in code, logs, commits or the page, and only ever goes to its own company.
 - To try the assistant without a key, point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a stand-in server. For the free model, run `node scripts/get-engine.js` on a Mac and set `NOODLE_ENGINE` to `build/engine/llama-server`. The built app ignores all of these.

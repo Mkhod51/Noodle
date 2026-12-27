@@ -1,6 +1,6 @@
 # Noodle
 
-A Mac app for working through my modules. Every subtopic opens its notes, textbook pages, questions and a short quiz side by side, with nothing opening in Preview. Lecture recordings play inside it too. <!-- check -->
+A Mac app for working through my modules. Every subtopic opens its notes, textbook pages, questions and a short quiz side by side, with nothing opening in Preview. Lecture recordings play inside it too.
 
 ## Install
 
@@ -27,7 +27,7 @@ brew install gh && gh auth login && gh auth setup-git
   - **Pinned** and **Recent**: press the pin on any subtopic or file to keep it here.
   - **Quick note**: a box for things to ask or look up. It saves as you type.
 - **Module page**: every topic and subtopic, with ticks, questions done, a confidence rating from 1 to 4, how many subtopics a week will finish it by the exam, and the textbook, past papers, problem sets and notes. **Skip** leaves a subtopic for later: Noodle stops suggesting it, but it still counts as left to do, until you bring it back or tick it.
-- **Lectures**: each module's recordings, by week. One opens in Echo360's own player, filling most of the window. <!-- check --> Press **Ask** in the corner for a card with the study assistant. <!-- check --> Drag it where you like, resize it or close it, and Noodle remembers where you had it. <!-- check --> It knows what's being said and what's on the screen, and only the free model on your Mac sees any of it. <!-- check --> Recordings are only streamed, never saved.
+- **Lectures**: each module's recordings, by week. One opens in Echo360's own player, filling most of the window. Press **Ask** in the corner for a card with the study assistant. Drag it where you like, resize it or close it, and Noodle remembers where you had it. It knows what's being said and, once you have the model's picture part, what's on the screen. Only the free model on your Mac answers here, whoever answers elsewhere: the university is reported not to allow recordings on AI platforms. **Explain the last minute** and **Explain this slide** are one press. Recordings are only streamed, never saved.
 - **Study**: two sides with a divider you can drag. Each side has tabs for Notes, Textbook, Questions and Quiz, and **+** opens any other file. The textbook's contents and index pages are clickable, and you can type a page number.
 - **Questions**: cut straight from the papers. **Answer** drops down underneath. **Copy** gives you the question as text to paste anywhere, **Copy answer** the answer, and **Copy both** the two together. Answers are official where there is one, and marked as written by Claude where there isn't. If a subtopic has no questions, it says so.
 - **Quiz**: three multiple choice questions on each subtopic, written by Claude, to check you understood it. Pick a choice to see if it's right and why.
@@ -37,7 +37,7 @@ brew install gh && gh auth login && gh auth setup-git
 The assistant has two ways of answering. You choose in Settings:
 
 - **On this Mac** (the default): a free model that Noodle downloads once, 2.7 GB. It works offline, and nothing you write leaves your Mac. Another 0.7 GB lets it see pages as pictures. It's good at telling whether your working is right, and weaker at explaining why.
-- **Your own API key** for Gemini, OpenAI or Claude. It's checked with the company, then kept encrypted on your Mac. What you ask goes to that company with the question or page it's about, and nothing is sent until you press a button. ChatGPT Plus and Claude Pro don't cover this, so an OpenAI or Claude key needs its own credit.
+- **Your own API key** for Gemini, OpenAI or Claude. It's checked with the company, then kept encrypted on your Mac. What you ask goes to that company with the question or page it's about, and nothing is sent until you press a button. Lectures are the exception: they never go to a company. ChatGPT Plus and Claude Pro don't cover this, so an OpenAI or Claude key needs its own credit.
 
 The first time you open a lecture, sign in with your university account, inside Noodle. It stays signed in after that, until the university asks again.
 
