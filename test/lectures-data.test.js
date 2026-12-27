@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { lectureProblems } from '../scripts/check-modules.js';
 import { changes, parseDate, parseLectures } from '../scripts/lib/lectures.js';
 
 // Everything here is made up.
@@ -43,4 +44,17 @@ test('replacing a list says what would change', () => {
   assert.deepEqual(changes([a, b], [a, b]), []);
   assert.deepEqual(changes([a], [{ ...a, title: 'Kettles' }, b]), ['change L1: title "Counting teapots" -> "Kettles"', `add L2: ${b.title}`]);
   assert.deepEqual(changes([a, b], [a]), [`remove L2: ${b.title}`]);
+});
+
+test('npm run check finds what is wrong with a lectures file', () => {
+  const good = parseLectures('XX1', table);
+  assert.deepEqual(lectureProblems(JSON.stringify({ lectures: good }), () => true), []);
+  const bad = [good[0], { ...good[0], date: '2026-13-01', url: 'http://echo360.org.uk/lesson/x' }, { ...good[1], url: 'https://example.com/lesson/x' }];
+  assert.deepEqual(lectureProblems(JSON.stringify({ lectures: bad }), () => false), [
+    'lecture L1: XX1/notes/a.pdf is missing', 'lecture L1: XX1/notes/c d.pdf is missing',
+    'lecture L1: has an id that is missing or used twice', 'lecture L1: has a date that is not like 2026-10-05', 'lecture L1: has a url that is not an echo360.org.uk lesson',
+    'lecture L1: XX1/notes/a.pdf is missing', 'lecture L1: XX1/notes/c d.pdf is missing',
+    'lecture L2: has a url that is not an echo360.org.uk lesson',
+  ]);
+  assert.deepEqual(lectureProblems('nonsense', () => true), ['lectures.json cannot be read']);
 });

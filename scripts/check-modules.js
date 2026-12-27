@@ -1,10 +1,11 @@
 // Checks every module file: the shape and unique ids and, when the course files are here,
-// that every page exists, and every question and quiz is complete and displays properly.
+// that every page exists, every question and quiz is complete and displays properly, and lectures are sound.
 //   npm run check
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validDate } from '../app/js/dates.js';
+import { lecturesFile } from '../app/js/lectures.js';
 import { parseQuestion, toHtmlStrict } from '../app/js/markdown.js';
 import { questionFile } from '../app/js/questions.js';
 import { hasQuiz, parseQuiz, quizFile } from '../app/js/quiz.js';
@@ -42,6 +43,27 @@ export function quizProblems(text) {
     for (const part of [q.ask, q.why, ...q.choices.map((c) => c.text)]) out.push(...mathsProblems(part, 'text'));
     return out.map((what) => `quiz question ${i + 1} ${what}`);
   }) : ['has an empty quiz'];
+}
+
+const lessonLink = (url) => {
+  try { const u = new URL(url); return u.protocol === 'https:' && u.host === 'echo360.org.uk' && u.pathname.startsWith('/lesson/'); } catch { return false; }
+};
+
+// What is wrong with a module's lectures.json, if anything. `exists` says whether a notes file is there.
+export function lectureProblems(text, exists) {
+  let lectures;
+  try { lectures = JSON.parse(text).lectures; } catch { /* Said below. */ }
+  if (!Array.isArray(lectures)) return ['lectures.json cannot be read'];
+  const ids = new Set();
+  return lectures.flatMap((l) => {
+    const out = [];
+    if (!l.id || ids.has(l.id)) out.push('has an id that is missing or used twice');
+    ids.add(l.id);
+    if (!validDate(l.date)) out.push('has a date that is not like 2026-10-05');
+    if (!lessonLink(l.url)) out.push('has a url that is not an echo360.org.uk lesson');
+    for (const file of l.notes || []) if (!exists(file)) out.push(`${file} is missing`);
+    return out.map((what) => `lecture ${l.id}: ${what}`);
+  });
 }
 
 export function problems(mod, pagesOf = () => null, textOf = null) {
@@ -105,6 +127,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const textOf = (file) => { try { return fs.readFileSync(path.join(assets, file), 'utf8'); } catch { return null; } };
   const found = mods.flatMap((m) => problems(m, (f) => (here ? counts.get(f) : null), here ? textOf : null));
+  const exists = (file) => fs.existsSync(path.join(assets, file));
+  for (const m of here ? mods : []) {
+    const text = textOf(lecturesFile(m));
+    if (text !== null) found.push(...lectureProblems(text, exists).map((p) => `${m.id}: ${p}`));
+  }
   console.log(found.length ? found.join('\n') : `${mods.length} modules are fine${here ? `, all ${counts.size} files are there, every question has its text and an answer, and every subtopic has a quiz` : ' (course files not checked)'}`);
   process.exit(found.length ? 1 : 0);
 }
