@@ -115,7 +115,7 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
       lecture.signedIn = true;
       lecture.arrived = false;
       setStatus(lecture, 'signin');
-    } else if (code >= 500) {
+    } else if (code >= 400) {
       setStatus(lecture, 'failed');
     } else if (lesson !== lecture.wanted && lecture.signedIn && !lecture.arrived && !lecture.returned) {
       // Signing in can end on Echo360's home page. Go to the lesson, but only once, in case it sends us back.

@@ -2,7 +2,7 @@ const COMPANIES = ['gemini', 'openai', 'claude'];
 
 // Passes questions from Noodle's pages to whoever answers. `from` says which page is asking.
 // Only the app's own page may ask a company. The card over a lecture can't, whatever it sends,
-// because the university doesn't allow its recordings to be put into their products.
+// because the university is reported not to allow its recordings on AI platforms.
 function createAsking({ engine, online, canRun, from }) {
   // Each page counts its own messages from 1, so the page is part of the name.
   const nameOf = (sender, id) => `${sender.id}:${id}`;
