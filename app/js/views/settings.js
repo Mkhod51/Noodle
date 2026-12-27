@@ -1,6 +1,7 @@
 import { h, iconButton } from '../dom.js';
 import { THEMES } from '../settings.js';
 import { countdown, longDate, validDate } from '../dates.js';
+import { PROBLEMS } from '../tutor.js';
 import { missing } from './menu.js';
 
 const choice = (name, options, current, pick, className) => {
@@ -12,7 +13,38 @@ const choice = (name, options, current, pick, className) => {
   return h('div', { class: className, role: 'radiogroup', 'aria-label': name }, buttons);
 };
 
-export function settingsView({ modules, progress, settings, back, assets, install, state }) {
+// The key for the study assistant. It is checked with Google, then never shown again.
+function keySection(tutor, focus) {
+  const input = h('input', { type: 'password', placeholder: 'Paste your key here', 'aria-label': 'Gemini API key', autocomplete: 'off', spellcheck: 'false' });
+  const save = h('button', { type: 'submit', class: 'btn' }, 'Save');
+  const form = h('form', { class: 'key', onsubmit: async (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) { input.focus(); return; }
+    save.disabled = true;
+    save.textContent = 'Checking…';
+    const result = await tutor.setKey(input.value);
+    save.disabled = false;
+    save.textContent = 'Save';
+    if (result.ok) input.value = '';
+    draw(result.ok ? '' : result.why === 'key' ? 'Google didn’t accept that key. Copy it again and paste the whole thing.' : PROBLEMS[result.why]);
+  } }, input, save);
+  const remove = h('button', { type: 'button', class: 'btn', onclick: async () => { await tutor.setKey(''); draw(); input.focus(); } }, 'Remove');
+  const saved = h('div', { class: 'key' }, h('span', { class: 'soft' }, 'Your key is saved on this Mac, encrypted.'), remove);
+  const problem = h('p', { class: 'key-problem', role: 'status' });
+  const draw = (text = '') => {
+    form.hidden = tutor.ready();
+    saved.hidden = !tutor.ready();
+    problem.textContent = text;
+    problem.hidden = !text;
+  };
+  draw();
+  if (focus && !tutor.ready()) requestAnimationFrame(() => input.focus());
+  return h('section', {}, h('h2', {}, 'Study assistant'),
+    h('p', { class: 'soft' }, 'Checks your working, gives hints and explains pages, using Gemini. What you ask is sent to Google with the question or page it’s about. It can be wrong.'),
+    form, saved, problem);
+}
+
+export function settingsView({ modules, progress, settings, tutor, back, assets, install, state }) {
   const exams = modules.map((mod) => {
     const note = h('span', { class: 'exam-note' });
     const input = h('input', { type: 'date', 'aria-label': `Exam date for ${mod.code}` });
@@ -47,5 +79,6 @@ export function settingsView({ modules, progress, settings, back, assets, instal
       h('section', {}, h('h2', {}, 'Colour theme'), choice('Colour theme', THEMES, settings.get('theme'), (id) => settings.set('theme', id), 'themes')),
       h('section', {}, h('h2', {}, 'Pages'), choice('Pages', [{ id: 'dark', name: 'Match the theme' }, { id: 'white', name: 'White paper' }], settings.get('pages'), (id) => settings.set('pages', id), 'segments')),
       h('section', {}, h('h2', {}, 'Exam dates'), exams),
+      keySection(tutor, state.focus === 'key'),
       assets.ready ? h('section', {}, h('h2', {}, 'Course files'), where, update) : missing(install)));
 }

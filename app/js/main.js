@@ -4,6 +4,7 @@ import { createActivity } from './activity.js';
 import { createPlaces } from './places.js';
 import { createRefs } from './refs.js';
 import { createSettings } from './settings.js';
+import { connect, createChats } from './chat.js';
 import { toast } from './dom.js';
 import { menuView } from './views/menu.js';
 import { moduleView } from './views/module.js';
@@ -24,6 +25,17 @@ const recent = createRefs(data.recent, (list) => saved.set('recent', list), { ne
 const pins = createRefs(data.pins, (list) => saved.set('pins', list));
 const modules = await loadModules();
 let assets = await window.noodle.assetsStatus();
+let { ready: hasKey } = await window.noodle.aiStatus();
+const tutor = {
+  ready: () => hasKey,
+  chat: createChats(connect(window.noodle)),
+  openSettings: () => go({ view: 'settings', focus: 'key' }),
+  async setKey(key) {
+    const result = await window.noodle.aiKey(key);
+    if (result.ok) hasKey = !!key.trim();
+    return result;
+  },
+};
 
 const history = [{ view: 'menu' }];
 const visited = new Map();
@@ -84,7 +96,7 @@ function draw(within = false) {
   const place = history[history.length - 1];
   shown = place;
   const mod = modules.find((m) => m.id === place.mod);
-  const common = { modules, progress, settings, places, recent, pins, activity, saved, openPlace, go, back, assets, install, state: place };
+  const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, openPlace, go, back, assets, install, state: place };
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
   else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file });
   else if (place.view === 'settings') screen = { el: settingsView(common) };
