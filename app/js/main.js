@@ -27,6 +27,7 @@ const modules = await loadModules();
 let assets = await window.noodle.assetsStatus();
 let { ready: hasKey } = await window.noodle.aiStatus();
 const tutor = {
+  dictate: window.noodle.dictate,
   ready: () => hasKey,
   chat: createChats(connect(window.noodle)),
   openSettings: () => go({ view: 'settings', focus: 'key' }),

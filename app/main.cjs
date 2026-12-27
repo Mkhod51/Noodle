@@ -4,6 +4,7 @@ const { pathToFileURL } = require('node:url');
 const { createStore } = require('./main/store.cjs');
 const { createAssets } = require('./main/assets.cjs');
 const { createGemini } = require('./main/gemini.cjs');
+const { startDictation } = require('./main/dictation.cjs');
 const { inside } = require('./main/paths.cjs');
 const { buildMenu } = require('./main/menu.cjs');
 
@@ -84,6 +85,7 @@ else {
     ipcMain.handle('ai:key', (_e, key) => gemini.setKey(key));
     ipcMain.handle('ai:ask', (e, id, body) => gemini.ask(id, body, (text) => { if (!e.sender.isDestroyed()) e.sender.send('ai:text', id, text); }));
     ipcMain.on('ai:stop', (_e, id) => gemini.stop(id));
+    ipcMain.handle('dictate', () => startDictation({ menu: Menu, focused: () => !!win?.isFocused() }));
     Menu.setApplicationMenu(buildMenu((name) => win && win.webContents.send('command', name)));
     openWindow();
     app.on('activate', () => { if (!win) openWindow(); });
