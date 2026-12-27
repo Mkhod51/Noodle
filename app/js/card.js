@@ -34,6 +34,8 @@ const tutor = {
 const chat = tutor.chat('lecture');
 restore(kept);
 chat.watch(keep);
+// Typing alone tells nobody, and a half-typed question should be there again too.
+page.addEventListener('input', keep);
 
 // This page goes when the lecture closes, so the main process holds on to the conversation while the app runs.
 // Only the words: every question brings its own picture and transcript, so the old ones are no use.

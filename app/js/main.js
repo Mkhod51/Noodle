@@ -140,6 +140,8 @@ const ZOOM = { 'zoom-in': (z) => Math.min(2.5, z + 0.15), 'zoom-out': (z) => Mat
 
 function command(name) {
   if (ZOOM[name]) {
+    // Only for screens with pages on them.
+    if (screen.commands && !screen.commands.zoom) return;
     settings.set('zoom', Math.round(ZOOM[name](settings.get('zoom')) * 100) / 100);
     screen.commands?.zoom();
   } else if (name === 'settings') { if (history[history.length - 1].view !== 'settings') go({ view: 'settings' }); }
