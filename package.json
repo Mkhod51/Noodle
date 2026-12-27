@@ -12,6 +12,7 @@
     "test": "node --test test/*.test.js",
     "new-module": "node scripts/new-module.js",
     "page": "node scripts/page.js",
+    "lectures": "node scripts/lectures.js",
     "dist": "node scripts/build-mac.js"
   },
   "dependencies": {
