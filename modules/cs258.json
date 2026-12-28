@@ -93,24 +93,7 @@
       }
      ],
      "textbook": [],
-     "questions": [
-      {
-       "id": "X2",
-       "source": "Practice sheet, question 2",
-       "question": [
-        {
-         "file": "CS258/Practice/Practice Questions.pdf",
-         "page": 1,
-         "rect": [
-          48,
-          200,
-          552,
-          372
-         ]
-        }
-       ]
-      }
-     ]
+     "questions": []
     }
    ]
   },
@@ -568,27 +551,17 @@
      "textbook": [],
      "questions": [
       {
-       "id": "E26.4c",
-       "source": "April 2026, question 4(c), 7 marks",
+       "id": "X2",
+       "source": "Practice sheet, question 2",
        "question": [
         {
-         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
-         "page": 9,
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 1,
          "rect": [
-          95,
-          138,
-          530,
-          188
-         ]
-        },
-        {
-         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
-         "page": 9,
-         "rect": [
-          102,
-          401,
-          530,
-          438
+          48,
+          200,
+          552,
+          372
          ]
         }
        ]
@@ -2066,6 +2039,32 @@
          ]
         }
        ]
+      },
+      {
+       "id": "E26.4c",
+       "source": "April 2026, question 4(c), 7 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 9,
+         "rect": [
+          95,
+          138,
+          530,
+          188
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 9,
+         "rect": [
+          102,
+          401,
+          530,
+          438
+         ]
+        }
+       ]
       }
      ]
     },
@@ -2228,7 +2227,7 @@
          "page": 6,
          "rect": [
           66,
-          191,
+          194,
           530,
           444
          ]
