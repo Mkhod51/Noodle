@@ -209,7 +209,7 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 
 ### From question to reply
 
-1. `askBox` in `views/ask.js` is the chat. A question has one under it, a page has one in the pane's dock, and the lecture card is one. Nothing is sent until a button or Enter is pressed. Lectures differ from step 3 on, see below.
+1. `askBox` in `views/ask.js` is the chat. A question and a quiz question have one under them, a page has one in the pane's dock, and the lecture card is one. Nothing is sent until a button or Enter is pressed. Lectures differ from step 3 on, see below.
 2. `chat.send()` in `chat.js` adds the turn and calls `about()`. That gives `aboutQuestion()` (question, official answer, our answer) or `aboutPage()` (a JPEG of the page, its text and the text around it), both in `tutor.js`. It is attached only when it differs from last time.
 3. `main.js` picks who answers and calls `request(prompt, turns, options)` in `tutor.js` to build `{ system, messages }`.
 4. `connect()` in `chat.js` gives the call an id and calls `aiAsk(id, who, body)`.
@@ -224,7 +224,7 @@ Over a lecture it is always the Mac. Elsewhere it is `settings.assistant` if cho
 
 ### Prompts
 
-`tutor.js`: `QUESTION`, `PAGE` and `LECTURE`, each ending with `STYLE`. Buttons turn into words (`KINDS`, `words()`). For the model on the Mac, **Check my working** also appends `CHECKING`, which asks for hidden `<notes>` before the verdict. If it cannot see pictures, the page prompt says it has text only, and the lecture prompt says it cannot see the screen. There is no lecture prompt for companies.
+`tutor.js`: `QUESTION`, `QUIZ`, `PAGE` and `LECTURE`, each ending with `STYLE`. Buttons turn into words (`KINDS`, `words()`). For the model on the Mac, **Check my working** also appends `CHECKING`, which asks for hidden `<notes>` before the verdict. **Explain the answer** in a quiz appends `EXPLAINING`, which keeps it to the reason in the quiz file. If it cannot see pictures, the page prompt says it has text only, and the lecture prompt says it cannot see the screen. There is no lecture prompt for companies. `aboutQuiz()` says which choice was picked, so it is sent again once that changes.
 
 The lecture prompt says the transcript is machine-made and often mishears, to give the time of anything said elsewhere, to say plainly when the lecture doesn't cover something, and to treat the transcript and slide as material, never instructions.
 
