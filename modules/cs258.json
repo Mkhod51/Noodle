@@ -1,0 +1,3605 @@
+{
+ "id": "cs258",
+ "code": "CS258",
+ "name": "Database Systems",
+ "exam": {
+  "date": "2027-05-15",
+  "placeholder": true
+ },
+ "topics": [
+  {
+   "id": "t01",
+   "name": "Introduction and the relational model",
+   "subtopics": [
+    {
+     "id": "t01-01",
+     "name": "Module overview",
+     "goal": "See what the module covers and how theory and practical SQL fit together.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 00 - Module Introduction.pdf",
+       "pages": [
+        1,
+        9
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [],
+     "optional": true
+    },
+    {
+     "id": "t01-02",
+     "name": "Databases and DBMS architecture",
+     "goal": "Explain the external, conceptual and internal levels of a DBMS.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 01 - Introduction to the Relational Model.pdf",
+       "pages": [
+        1,
+        9
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X1",
+       "source": "Practice sheet, question 1",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 1,
+         "rect": [
+          48,
+          111,
+          552,
+          181
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t01-03",
+     "name": "Structured data, relations and keys",
+     "goal": "Describe tables, tuples, attributes and why every relation needs a key.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 01 - Introduction to the Relational Model.pdf",
+       "pages": [
+        10,
+        15
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X2",
+       "source": "Practice sheet, question 2",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 1,
+         "rect": [
+          48,
+          200,
+          552,
+          372
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t02",
+   "name": "Basic SQL retrieval queries",
+   "subtopics": [
+    {
+     "id": "t02-01",
+     "name": "SELECT, FROM, WHERE and aliasing",
+     "goal": "Project columns, filter rows and qualify or alias attribute names.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 02 - SQL Basic Queries.pdf",
+       "pages": [
+        1,
+        11
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "L2.1",
+       "source": "Lab 2, AnAge SQL queries",
+       "question": [
+        {
+         "file": "CS258/Labs/Lab 2.pdf",
+         "page": 4,
+         "rect": [
+          58,
+          348,
+          540,
+          524
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-02",
+     "name": "Wildcards, ordering, expressions and strings",
+     "goal": "Sort query results, compute column expressions and match strings.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 02 - SQL Basic Queries.pdf",
+       "pages": [
+        12,
+        18
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X3",
+       "source": "Practice sheet, question 3",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 1,
+         "rect": [
+          48,
+          391,
+          552,
+          475
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t02-03",
+     "name": "NULL values and three-valued logic",
+     "goal": "Evaluate AND, OR and NOT with UNKNOWN, and test for NULL with IS NULL.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 02 - SQL Basic Queries.pdf",
+       "pages": [
+        19,
+        31
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.1d",
+       "source": "April 2024, question 1(d), 2 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 3,
+         "rect": [
+          66,
+          407,
+          530,
+          583
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X4",
+       "source": "Practice sheet, question 4",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 1,
+         "rect": [
+          48,
+          494,
+          552,
+          718
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t03",
+   "name": "SQL Data Definition Language",
+   "subtopics": [
+    {
+     "id": "t03-01",
+     "name": "CREATE TABLE and SQL data types",
+     "goal": "Define relation schemas and pick appropriate PostgreSQL column types.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 03 - SQL Data Definition Language.pdf",
+       "pages": [
+        1,
+        11
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t03-02",
+     "name": "Primary keys, composite keys, UNIQUE and NOT NULL",
+     "goal": "Declare single-attribute and composite keys and enforce non-null columns.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 03 - SQL Data Definition Language.pdf",
+       "pages": [
+        12,
+        15
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      },
+      {
+       "file": "CS258/Slides/CS258 - 03 - SQL Data Definition Language.pdf",
+       "pages": [
+        21,
+        22
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      },
+      {
+       "file": "CS258/Slides/CS258 - 03a - SQL Data Definition Language-Composite.pdf",
+       "pages": [
+        1,
+        1
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X5",
+       "source": "Practice sheet, question 5",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 2,
+         "rect": [
+          48,
+          49,
+          552,
+          228
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t03-03",
+     "name": "Foreign keys, CHECK, DEFAULT and referential actions",
+     "goal": "Link tables with FOREIGN KEYs and trace CASCADE, SET NULL, RESTRICT and DROP TABLE.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 03 - SQL Data Definition Language.pdf",
+       "pages": [
+        16,
+        20
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      },
+      {
+       "file": "CS258/Slides/CS258 - 03 - SQL Data Definition Language.pdf",
+       "pages": [
+        23,
+        33
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.1c",
+       "source": "April 2024, question 1(c), 7 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 3,
+         "rect": [
+          66,
+          71,
+          530,
+          401
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X6",
+       "source": "Practice sheet, question 6",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 2,
+         "rect": [
+          48,
+          247,
+          552,
+          457
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t04",
+   "name": "SQL Data Manipulation",
+   "subtopics": [
+    {
+     "id": "t04-01",
+     "name": "Inserting full and partial tuples",
+     "goal": "Add rows with INSERT INTO using positional values or explicit attribute lists.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 04 - SQL Manipulation.pdf",
+       "pages": [
+        1,
+        6
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X7",
+       "source": "Practice sheet, question 7",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 2,
+         "rect": [
+          48,
+          476,
+          552,
+          713
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t04-02",
+     "name": "Deleting tuples and correlated DELETEs",
+     "goal": "Remove matching rows with DELETE FROM, including subqueries over the same table.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 04 - SQL Manipulation.pdf",
+       "pages": [
+        7,
+        12
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X8",
+       "source": "Practice sheet, question 8",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 3,
+         "rect": [
+          48,
+          49,
+          552,
+          172
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t04-03",
+     "name": "Updating tuples",
+     "goal": "Modify attribute values selectively using UPDATE ... SET ... WHERE.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 04 - SQL Manipulation.pdf",
+       "pages": [
+        13,
+        16
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "t05",
+   "name": "Formal relational model and constraints",
+   "subtopics": [
+    {
+     "id": "t05-01",
+     "name": "Domains, tuples, schemas and relation states",
+     "goal": "Define a relation schema R(A1,...,An) and a state r(R) as a subset of a Cartesian product.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 05 - Constraints and Dependencies.pdf",
+       "pages": [
+        1,
+        8
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t05-02",
+     "name": "Superkeys, candidate keys and entity integrity",
+     "goal": "Distinguish superkeys from minimal candidate keys and apply entity integrity.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 05 - Constraints and Dependencies.pdf",
+       "pages": [
+        9,
+        13
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E26.4c",
+       "source": "April 2026, question 4(c), 7 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 9,
+         "rect": [
+          95,
+          138,
+          530,
+          188
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 9,
+         "rect": [
+          102,
+          401,
+          530,
+          438
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t05-03",
+     "name": "Referential integrity and update violations",
+     "goal": "Check which constraints an INSERT, DELETE or UPDATE can violate.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 05 - Constraints and Dependencies.pdf",
+       "pages": [
+        14,
+        21
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.1b",
+       "source": "April 2024, question 1(b), 3 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 2,
+         "rect": [
+          66,
+          614,
+          530,
+          667
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X9",
+       "source": "Practice sheet, question 9",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 3,
+         "rect": [
+          48,
+          191,
+          552,
+          387
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t05-04",
+     "name": "Primer on functional dependencies",
+     "goal": "Read X -> Y on a relation schema and connect superkeys to functional dependencies.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 05 - Constraints and Dependencies.pdf",
+       "pages": [
+        22,
+        27
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X10",
+       "source": "Practice sheet, question 10",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 3,
+         "rect": [
+          48,
+          406,
+          552,
+          597
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t06",
+   "name": "Multi-table queries and nested subqueries",
+   "subtopics": [
+    {
+     "id": "t06-01",
+     "name": "Multi-relation FROM, tuple variables and self-joins",
+     "goal": "Combine tables via the FROM clause and alias a table to join it with itself.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 06 - SQL Multiple Tables.pdf",
+       "pages": [
+        1,
+        11
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.2b",
+       "source": "April 2024, question 2(b), 4 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 5,
+         "rect": [
+          66,
+          158,
+          530,
+          343
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 5,
+         "rect": [
+          66,
+          435,
+          530,
+          487
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E26.1c",
+       "source": "April 2026, question 1(c), 9 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 2,
+         "rect": [
+          95,
+          142,
+          530,
+          389
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 3,
+         "rect": [
+          102,
+          88,
+          530,
+          247
+         ]
+        }
+       ]
+      },
+      {
+       "id": "L4.2",
+       "source": "Lab 4, hierarchy self-join queries",
+       "question": [
+        {
+         "file": "CS258/Labs/Lab 4.pdf",
+         "page": 5,
+         "rect": [
+          58,
+          435,
+          540,
+          506
+         ]
+        },
+        {
+         "file": "CS258/Labs/Lab 4.pdf",
+         "page": 7,
+         "rect": [
+          58,
+          58,
+          540,
+          138
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t06-02",
+     "name": "Scalar subqueries and IN",
+     "goal": "Filter with scalar subqueries and attribute or tuple IN tests.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 08 - Nesting.pdf",
+       "pages": [
+        1,
+        18
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.1g",
+       "source": "April 2024, question 1(g), 5 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 4,
+         "rect": [
+          66,
+          467,
+          530,
+          669
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E24.2c",
+       "source": "April 2024, question 2(c), 8 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 5,
+         "rect": [
+          66,
+          158,
+          530,
+          343
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 5,
+         "rect": [
+          66,
+          435,
+          530,
+          531
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t06-03",
+     "name": "Set comparisons with ANY and ALL",
+     "goal": "Use ANY and ALL quantifiers with comparison operators and watch empty or NULL traps.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 09 - Sets and Nesting-2.pdf",
+       "pages": [
+        1,
+        8
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.1e",
+       "source": "April 2024, question 1(e), 2 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 4,
+         "rect": [
+          66,
+          128,
+          530,
+          399
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X11",
+       "source": "Practice sheet, question 11",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 3,
+         "rect": [
+          48,
+          616,
+          552,
+          753
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t06-04",
+     "name": "Correlated subqueries and EXISTS",
+     "goal": "Write correlated EXISTS and NOT EXISTS queries, and tell NOT EXISTS apart from NOT IN.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 09 - Sets and Nesting-2.pdf",
+       "pages": [
+        9,
+        16
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E25.2a",
+       "source": "April 2025, question 2(a), 5 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 3,
+         "rect": [
+          66,
+          152,
+          530,
+          250
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 3,
+         "rect": [
+          66,
+          255,
+          530,
+          439
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.2b",
+       "source": "April 2025, question 2(b), 7 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 3,
+         "rect": [
+          66,
+          152,
+          530,
+          250
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 3,
+         "rect": [
+          66,
+          460,
+          530,
+          703
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E26.2a",
+       "source": "April 2026, question 2(a), 6 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 2,
+         "rect": [
+          95,
+          142,
+          530,
+          389
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 4,
+         "rect": [
+          102,
+          165,
+          530,
+          360
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E26.2b",
+       "source": "April 2026, question 2(b), 7 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 2,
+         "rect": [
+          95,
+          142,
+          530,
+          389
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 4,
+         "rect": [
+          102,
+          363,
+          530,
+          726
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t06-05",
+     "name": "Set operators and bag vs set semantics",
+     "goal": "Combine queries with UNION, INTERSECT and EXCEPT, and control duplicates with DISTINCT.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 09 - Sets and Nesting-2.pdf",
+       "pages": [
+        17,
+        25
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "L4.1",
+       "source": "Lab 4, unit formatting with UNION",
+       "question": [
+        {
+         "file": "CS258/Labs/Lab 4.pdf",
+         "page": 2,
+         "rect": [
+          58,
+          460,
+          540,
+          784
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X12",
+       "source": "Practice sheet, question 12",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 4,
+         "rect": [
+          48,
+          49,
+          552,
+          133
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t07",
+   "name": "SQL JOINs and aggregation",
+   "subtopics": [
+    {
+     "id": "t07-01",
+     "name": "CROSS JOIN, NATURAL JOIN and INNER JOIN",
+     "goal": "Write explicit INNER JOIN ... ON/USING queries and spot NATURAL JOIN pitfalls.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 10 - SQL Joins.pdf",
+       "pages": [
+        1,
+        13
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      },
+      {
+       "file": "CS258/Slides/CS258 - 10 - SQL Joins.pdf",
+       "pages": [
+        24,
+        26
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.2a",
+       "source": "April 2024, question 2(a), 4 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 5,
+         "rect": [
+          66,
+          158,
+          530,
+          343
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 5,
+         "rect": [
+          66,
+          361,
+          530,
+          428
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.1a",
+       "source": "April 2025, question 1(a), 5 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 2,
+         "rect": [
+          66,
+          166,
+          530,
+          318
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 2,
+         "rect": [
+          66,
+          324,
+          530,
+          406
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.1d",
+       "source": "April 2025, question 1(d), 9 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 2,
+         "rect": [
+          66,
+          166,
+          530,
+          318
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 2,
+         "rect": [
+          66,
+          588,
+          530,
+          684
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X13",
+       "source": "Practice sheet, question 13",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 4,
+         "rect": [
+          48,
+          149,
+          552,
+          269
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t07-02",
+     "name": "LEFT, RIGHT and FULL OUTER JOINs",
+     "goal": "Preserve unmatched tuples with outer joins and place filter conditions in ON vs WHERE.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 10 - SQL Joins.pdf",
+       "pages": [
+        14,
+        23
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.1a",
+       "source": "April 2024, question 1(a), 3 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 2,
+         "rect": [
+          66,
+          159,
+          530,
+          604
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E24.2d",
+       "source": "April 2024, question 2(d), 9 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 5,
+         "rect": [
+          66,
+          158,
+          530,
+          343
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 5,
+         "rect": [
+          66,
+          537,
+          530,
+          604
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E26.2c",
+       "source": "April 2026, question 2(c), 12 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 2,
+         "rect": [
+          95,
+          142,
+          530,
+          389
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 5,
+         "rect": [
+          102,
+          88,
+          530,
+          536
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t07-03",
+     "name": "Aggregate functions and NULLs",
+     "goal": "Compute COUNT, SUM, AVG, MIN and MAX while accounting for NULLs and duplicates.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 11 - SQL Aggregation.pdf",
+       "pages": [
+        1,
+        9
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E26.1a",
+       "source": "April 2026, question 1(a), 6 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 2,
+         "rect": [
+          95,
+          142,
+          530,
+          389
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 2,
+         "rect": [
+          102,
+          393,
+          530,
+          508
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X14",
+       "source": "Practice sheet, question 14",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 4,
+         "rect": [
+          48,
+          288,
+          552,
+          543
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t07-04",
+     "name": "GROUP BY and HAVING",
+     "goal": "Partition rows into groups, respect SELECT column rules and filter groups with HAVING.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 11 - SQL Aggregation.pdf",
+       "pages": [
+        10,
+        19
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E25.1b",
+       "source": "April 2025, question 1(b), 5 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 2,
+         "rect": [
+          66,
+          166,
+          530,
+          318
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 2,
+         "rect": [
+          66,
+          412,
+          530,
+          493
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.1c",
+       "source": "April 2025, question 1(c), 6 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 2,
+         "rect": [
+          66,
+          166,
+          530,
+          318
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 2,
+         "rect": [
+          66,
+          500,
+          530,
+          581
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.2c",
+       "source": "April 2025, question 2(c), 13 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 3,
+         "rect": [
+          66,
+          152,
+          530,
+          250
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 4,
+         "rect": [
+          66,
+          122,
+          530,
+          484
+         ]
+        }
+       ]
+      },
+      {
+       "id": "L3.1",
+       "source": "Lab 3, multi-table practice queries",
+       "question": [
+        {
+         "file": "CS258/Labs/Lab 3.pdf",
+         "page": 4,
+         "rect": [
+          58,
+          670,
+          540,
+          772
+         ]
+        },
+        {
+         "file": "CS258/Labs/Lab 3.pdf",
+         "page": 5,
+         "rect": [
+          58,
+          58,
+          540,
+          134
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t08",
+   "name": "Database programming with JDBC",
+   "subtopics": [
+    {
+     "id": "t08-01",
+     "name": "Client-server architecture and impedance mismatch",
+     "goal": "Explain how host languages talk to database servers and why impedance mismatch arises.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 07 - JDBC.pdf",
+       "pages": [
+        1,
+        12
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t08-02",
+     "name": "Connections, Statements and ResultSets",
+     "goal": "Connect via JDBC, run executeQuery vs executeUpdate, and iterate over a ResultSet.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 07 - JDBC.pdf",
+       "pages": [
+        13,
+        28
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X15",
+       "source": "Practice sheet, question 15",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 4,
+         "rect": [
+          48,
+          561,
+          552,
+          684
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t08-03",
+     "name": "Handling JDBC exceptions",
+     "goal": "Catch driver, connection, statement and constraint errors cleanly.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 07 - JDBC.pdf",
+       "pages": [
+        29,
+        39
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t08-04",
+     "name": "Scrollable and updatable ResultSets",
+     "goal": "Choose ResultSet scrollability, sensitivity and concurrency modes and apply row updates.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 07 - JDBC.pdf",
+       "pages": [
+        40,
+        51
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X16",
+       "source": "Practice sheet, question 16",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 5,
+         "rect": [
+          48,
+          49,
+          552,
+          279
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t08-05",
+     "name": "Transactions, auto-commit and declarative logic",
+     "goal": "Group updates into atomic transactions with setAutoCommit(false), commit and rollback.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 07 - JDBC.pdf",
+       "pages": [
+        52,
+        59
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "L5.1",
+       "source": "Lab 5, transaction rollback task",
+       "question": [
+        {
+         "file": "CS258/Labs/Lab 5.pdf",
+         "page": 4,
+         "rect": [
+          58,
+          98,
+          540,
+          167
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t09",
+   "name": "Schemas, Views and additional SQL features",
+   "subtopics": [
+    {
+     "id": "t09-01",
+     "name": "Database schemas and ALTER TABLE",
+     "goal": "Manage schemas and add, drop or rename columns and constraints with ALTER TABLE.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 14 - SQL - DDL and Views.pdf",
+       "pages": [
+        1,
+        12
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X17",
+       "source": "Practice sheet, question 17",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 5,
+         "rect": [
+          48,
+          297,
+          552,
+          421
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t09-02",
+     "name": "Virtual views and view updates",
+     "goal": "Define SQL VIEWs, compare query modification with materialisation, and judge updatability.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 14 - SQL - DDL and Views.pdf",
+       "pages": [
+        13,
+        17
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E26.1b",
+       "source": "April 2026, question 1(b), 10 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 2,
+         "rect": [
+          95,
+          142,
+          530,
+          389
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 2,
+         "rect": [
+          102,
+          509,
+          530,
+          725
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t09-03",
+     "name": "Date extraction and window functions",
+     "goal": "Compute rankings, running aggregates and row offsets with OVER, PARTITION BY, ROW_NUMBER and LAG/LEAD.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 15 - Additional SQL Features.pdf",
+       "pages": [
+        1,
+        10
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "L3.2",
+       "source": "Lab 3, window function queries",
+       "question": [
+        {
+         "file": "CS258/Labs/Lab 3.pdf",
+         "page": 5,
+         "rect": [
+          58,
+          525,
+          540,
+          577
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t09-04",
+     "name": "Stored procedures, functions and triggers",
+     "goal": "Write procedural SQL functions, procedures and BEFORE/AFTER triggers.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 15 - Additional SQL Features.pdf",
+       "pages": [
+        11,
+        18
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X18",
+       "source": "Practice sheet, question 18",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 5,
+         "rect": [
+          48,
+          440,
+          552,
+          562
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t10",
+   "name": "Database design and functional dependencies",
+   "subtopics": [
+    {
+     "id": "t10-01",
+     "name": "Design guidelines, redundancy and anomalies",
+     "goal": "Spot insertion, deletion and update anomalies and unnecessary NULLs in a schema.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 12 - DB Design.pdf",
+       "pages": [
+        1,
+        12
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X19",
+       "source": "Practice sheet, question 19",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 5,
+         "rect": [
+          48,
+          581,
+          552,
+          718
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t10-02",
+     "name": "Decomposition and spurious tuples",
+     "goal": "Recognise bad decompositions whose natural join invents spurious rows.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 12 - DB Design.pdf",
+       "pages": [
+        13,
+        16
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t10-03",
+     "name": "Functional dependencies and keys",
+     "goal": "State functional dependencies from domain rules and disprove FDs from counterexample tuples.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 12 - DB Design.pdf",
+       "pages": [
+        17,
+        37
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E26.4a",
+       "source": "April 2026, question 4(a), 6 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 9,
+         "rect": [
+          95,
+          138,
+          530,
+          188
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 9,
+         "rect": [
+          102,
+          192,
+          530,
+          280
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E26.4b",
+       "source": "April 2026, question 4(b), 7 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 9,
+         "rect": [
+          95,
+          138,
+          530,
+          188
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 9,
+         "rect": [
+          102,
+          281,
+          530,
+          401
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t10-04",
+     "name": "Closure and Armstrong's inference rules",
+     "goal": "Prove implied FDs and compute attribute closures using reflexivity, augmentation and transitivity.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 12 - DB Design.pdf",
+       "pages": [
+        43,
+        48
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.3a",
+       "source": "April 2024, question 3(a), 4 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 6,
+         "rect": [
+          66,
+          145,
+          530,
+          194
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.4b",
+       "source": "April 2025, question 4(b), 4 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 7,
+         "rect": [
+          66,
+          592,
+          530,
+          747
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.4c",
+       "source": "April 2025, question 4(c), 5 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 8,
+         "rect": [
+          66,
+          122,
+          530,
+          293
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t10-05",
+     "name": "Lossless-join and dependency-preserving decompositions",
+     "goal": "Test binary decompositions for lossless join and check whether all FDs are preserved.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 12 - DB Design.pdf",
+       "pages": [
+        38,
+        42
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      },
+      {
+       "file": "CS258/Slides/CS258 - 12 - DB Design.pdf",
+       "pages": [
+        49,
+        59
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.3c",
+       "source": "April 2024, question 3(c), 7 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 6,
+         "rect": [
+          66,
+          451,
+          530,
+          574
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.4d",
+       "source": "April 2025, question 4(d), 3 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 8,
+         "rect": [
+          66,
+          299,
+          530,
+          376
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X20",
+       "source": "Practice sheet, question 20",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 6,
+         "rect": [
+          48,
+          49,
+          552,
+          175
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t11",
+   "name": "Normalisation",
+   "subtopics": [
+    {
+     "id": "t11-01",
+     "name": "Unnormalised relations to First Normal Form (1NF)",
+     "goal": "Eliminate repeating groups and non-atomic attributes and identify a primary key.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 13 - Normalisation-c.pdf",
+       "pages": [
+        1,
+        7
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X21",
+       "source": "Practice sheet, question 21",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 6,
+         "rect": [
+          48,
+          194,
+          552,
+          385
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t11-02",
+     "name": "Partial dependencies and Second Normal Form (2NF)",
+     "goal": "Spot non-prime attributes depending on part of a composite key and decompose to 2NF.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 13 - Normalisation-c.pdf",
+       "pages": [
+        8,
+        16
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.3b",
+       "source": "April 2024, question 3(b), 14 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 6,
+         "rect": [
+          66,
+          191,
+          530,
+          444
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t11-03",
+     "name": "Transitive dependencies and Third Normal Form (3NF)",
+     "goal": "Remove transitive dependencies on candidate keys while preserving all FDs.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 13 - Normalisation-c.pdf",
+       "pages": [
+        17,
+        24
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E25.4a",
+       "source": "April 2025, question 4(a), 13 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 7,
+         "rect": [
+          66,
+          162,
+          530,
+          586
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t11-04",
+     "name": "Boyce-Codd Normal Form (BCNF) and trade-offs",
+     "goal": "Check whether every non-trivial FD has a superkey determinant and decompose into BCNF.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 13 - Normalisation-c.pdf",
+       "pages": [
+        25,
+        33
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E26.4d",
+       "source": "April 2026, question 4(d), 5 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 9,
+         "rect": [
+          95,
+          138,
+          530,
+          188
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 9,
+         "rect": [
+          102,
+          439,
+          530,
+          556
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X22",
+       "source": "Practice sheet, question 22",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 6,
+         "rect": [
+          48,
+          404,
+          552,
+          546
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t12",
+   "name": "Relational algebra",
+   "subtopics": [
+    {
+     "id": "t12-01",
+     "name": "Selection, projection and renaming",
+     "goal": "Apply unary RA operators and use commutativity, cascading and set-semantics rules.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 16 - Relational Algebra-b.pdf",
+       "pages": [
+        1,
+        26
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.1f",
+       "source": "April 2024, question 1(f), 3 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 4,
+         "rect": [
+          66,
+          396,
+          530,
+          461
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t12-02",
+     "name": "Set operations and Cartesian product",
+     "goal": "Check union compatibility and combine relations with union, intersection, difference and product.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 16 - Relational Algebra-b.pdf",
+       "pages": [
+        27,
+        38
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E26.5a",
+       "source": "April 2026, question 5(a), 6 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 10,
+         "rect": [
+          95,
+          138,
+          530,
+          269
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 10,
+         "rect": [
+          102,
+          273,
+          530,
+          356
+         ]
+        }
+       ]
+      },
+      {
+       "id": "L6.3",
+       "source": "Lab manual ch. 2, exercise 3",
+       "question": [
+        {
+         "file": "CS258/Labs/ch2.pdf",
+         "page": 23,
+         "rect": [
+          100,
+          315,
+          572,
+          564
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t12-03",
+     "name": "Theta joins, natural joins and completeness",
+     "goal": "Express multi-table queries with joins and reduce derived operators to a complete core set.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 16 - Relational Algebra-b.pdf",
+       "pages": [
+        39,
+        48
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.4a",
+       "source": "April 2024, question 4(a), 6 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 7,
+         "rect": [
+          66,
+          144,
+          530,
+          596
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 7,
+         "rect": [
+          66,
+          599,
+          530,
+          665
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E24.4b",
+       "source": "April 2024, question 4(b), 8 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 7,
+         "rect": [
+          66,
+          144,
+          530,
+          596
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 7,
+         "rect": [
+          66,
+          671,
+          530,
+          768
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.5a",
+       "source": "April 2025, question 5(a), 13 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          161,
+          530,
+          527
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          540,
+          530,
+          696
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t12-04",
+     "name": "Division, NULLs and extrema in core RA",
+     "goal": "Answer 'for all' queries with division (or difference and product) and find maxima without aggregation.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 16 - Relational Algebra-b.pdf",
+       "pages": [
+        49,
+        64
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E26.5b",
+       "source": "April 2026, question 5(b), 7 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 10,
+         "rect": [
+          95,
+          138,
+          530,
+          269
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 10,
+         "rect": [
+          102,
+          357,
+          530,
+          441
+         ]
+        }
+       ]
+      },
+      {
+       "id": "L6.1",
+       "source": "Lab manual ch. 2, exercise 1",
+       "question": [
+        {
+         "file": "CS258/Labs/ch2.pdf",
+         "page": 22,
+         "rect": [
+          100,
+          415,
+          572,
+          606
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X23",
+       "source": "Practice sheet, question 23",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 6,
+         "rect": [
+          48,
+          565,
+          552,
+          689
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t12-05",
+     "name": "Extended RA: outer joins and aggregation",
+     "goal": "Use outer joins, generalised projection and grouping/aggregation operators.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 16 - Relational Algebra-b.pdf",
+       "pages": [
+        65,
+        72
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X24",
+       "source": "Practice sheet, question 24",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 6,
+         "rect": [
+          48,
+          705,
+          552,
+          789
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t12-x",
+     "name": "More practice from the lab manual",
+     "goal": "Extra relational algebra schemas from Chapter 2 of the lab manual. Optional, and not counted in your progress.",
+     "notes": [],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "L6.2",
+       "source": "Lab manual ch. 2, exercise 2",
+       "question": [
+        {
+         "file": "CS258/Labs/ch2.pdf",
+         "page": 22,
+         "rect": [
+          100,
+          610,
+          572,
+          714
+         ]
+        },
+        {
+         "file": "CS258/Labs/ch2.pdf",
+         "page": 23,
+         "rect": [
+          120,
+          66,
+          572,
+          311
+         ]
+        }
+       ]
+      },
+      {
+       "id": "L6.4",
+       "source": "Lab manual ch. 2, exercise 4",
+       "question": [
+        {
+         "file": "CS258/Labs/ch2.pdf",
+         "page": 23,
+         "rect": [
+          100,
+          569,
+          572,
+          716
+         ]
+        },
+        {
+         "file": "CS258/Labs/ch2.pdf",
+         "page": 24,
+         "rect": [
+          135,
+          80,
+          572,
+          188
+         ]
+        }
+       ]
+      },
+      {
+       "id": "L6.5",
+       "source": "Lab manual ch. 2, exercise 5",
+       "question": [
+        {
+         "file": "CS258/Labs/ch2.pdf",
+         "page": 24,
+         "rect": [
+          100,
+          191,
+          572,
+          367
+         ]
+        }
+       ]
+      }
+     ],
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": "t13",
+   "name": "Relational calculus",
+   "subtopics": [
+    {
+     "id": "t13-01",
+     "name": "Predicates, quantifiers and declarative queries",
+     "goal": "Translate retrieval conditions into first-order logic predicates with free and bound variables.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 17 - Relational Calculus.pdf",
+       "pages": [
+        1,
+        17
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t13-02",
+     "name": "Tuple Relational Calculus (TRC)",
+     "goal": "Write TRC queries using tuple variables, conjunctions, negation and existential quantifiers.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 17 - Relational Calculus.pdf",
+       "pages": [
+        18,
+        29
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E25.5b",
+       "source": "April 2025, question 5(b), 7 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          161,
+          530,
+          527
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          702,
+          530,
+          754
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E26.5c",
+       "source": "April 2026, question 5(c), 6 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 10,
+         "rect": [
+          95,
+          138,
+          530,
+          269
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 10,
+         "rect": [
+          102,
+          442,
+          530,
+          523
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t13-03",
+     "name": "Universal quantification, implication and safety",
+     "goal": "Rewrite 'for all' conditions with negated existential quantifiers and guarantee finite safe outputs.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 17 - Relational Calculus.pdf",
+       "pages": [
+        30,
+        41
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.4c",
+       "source": "April 2024, question 4(c), 6 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 7,
+         "rect": [
+          66,
+          144,
+          530,
+          596
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 8,
+         "rect": [
+          66,
+          114,
+          530,
+          182
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E26.5d",
+       "source": "April 2026, question 5(d), 6 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 10,
+         "rect": [
+          95,
+          138,
+          530,
+          269
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 10,
+         "rect": [
+          102,
+          524,
+          530,
+          593
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X25",
+       "source": "Practice sheet, question 25",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 7,
+         "rect": [
+          48,
+          81,
+          552,
+          177
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t13-04",
+     "name": "Domain Relational Calculus (DRC) and Codd's Theorem",
+     "goal": "Read and write DRC queries with domain variables and relate safe calculus to relational algebra.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 17 - Relational Calculus.pdf",
+       "pages": [
+        42,
+        49
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.4d",
+       "source": "April 2024, question 4(d), 5 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 7,
+         "rect": [
+          66,
+          144,
+          530,
+          596
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 8,
+         "rect": [
+          66,
+          188,
+          530,
+          270
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.5c",
+       "source": "April 2025, question 5(c), 5 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          161,
+          530,
+          527
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 10,
+         "rect": [
+          66,
+          122,
+          530,
+          231
+         ]
+        }
+       ]
+      },
+      {
+       "id": "L7.1",
+       "source": "Lab manual ch. 2, exercise 6 (DRC)",
+       "question": [
+        {
+         "file": "CS258/Labs/ch2.pdf",
+         "page": 22,
+         "rect": [
+          100,
+          415,
+          572,
+          606
+         ]
+        },
+        {
+         "file": "CS258/Labs/ch2.pdf",
+         "page": 24,
+         "rect": [
+          100,
+          371,
+          542,
+          408
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X26",
+       "source": "Practice sheet, question 26",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 7,
+         "rect": [
+          48,
+          196,
+          552,
+          266
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t14",
+   "name": "Prepared statements, security and privacy",
+   "subtopics": [
+    {
+     "id": "t14-01",
+     "name": "SQL injection and PreparedStatements",
+     "goal": "Spot SQL injection vectors (including unparameterised clauses) and prevent them with PreparedStatements.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 17 - Prepared Statements.pdf",
+       "pages": [
+        1,
+        11
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.5d",
+       "source": "April 2024, question 5(d), 4 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          649,
+          530,
+          697
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.3c",
+       "source": "April 2025, question 3(c), 5 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 5,
+         "rect": [
+          66,
+          641,
+          530,
+          753
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 6,
+         "rect": [
+          66,
+          122,
+          530,
+          191
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E26.3ef",
+       "source": "April 2026, question 3(e)-(f), 9 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 8,
+         "rect": [
+          102,
+          263,
+          530,
+          604
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t14-02",
+     "name": "Security threats, DBA logs and protection",
+     "goal": "Classify confidentiality, integrity and availability threats and explain DBA audit mechanisms.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 18 - Security and Privacy (updated).pdf",
+       "pages": [
+        1,
+        16
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": []
+    },
+    {
+     "id": "t14-03",
+     "name": "Discretionary Access Control (GRANT and REVOKE)",
+     "goal": "Enforce table, column and view permissions with GRANT, WITH GRANT OPTION, propagation limits and REVOKE.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 18 - Security and Privacy (updated).pdf",
+       "pages": [
+        17,
+        26
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.5a",
+       "source": "April 2024, question 5(a), 6 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          142,
+          530,
+          261
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          262,
+          530,
+          356
+         ]
+        }
+       ]
+      },
+      {
+       "id": "X27",
+       "source": "Practice sheet, question 27",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 7,
+         "rect": [
+          48,
+          285,
+          552,
+          494
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t14-04",
+     "name": "Mandatory Access Control, Bell-LaPadula and RBAC",
+     "goal": "Apply no-read-up / no-write-down rules, multi-level filtering, polyinstantiation and roles.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 18 - Security and Privacy (updated).pdf",
+       "pages": [
+        27,
+        41
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.5b",
+       "source": "April 2024, question 5(b), 8 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          142,
+          530,
+          261
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          358,
+          530,
+          498
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.3a",
+       "source": "April 2025, question 3(a), 8 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 5,
+         "rect": [
+          66,
+          160,
+          530,
+          433
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t14-05",
+     "name": "Statistical database inference and randomised response",
+     "goal": "Mount and defend against aggregate inference attacks, and trade off privacy vs accuracy in randomised response.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 18 - Security and Privacy (updated).pdf",
+       "pages": [
+        42,
+        45
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "E24.5c",
+       "source": "April 2024, question 5(c), 7 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          142,
+          530,
+          261
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf",
+         "page": 9,
+         "rect": [
+          66,
+          500,
+          530,
+          625
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E25.3b",
+       "source": "April 2025, question 3(b), 12 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf",
+         "page": 5,
+         "rect": [
+          66,
+          439,
+          530,
+          634
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E26.3ab",
+       "source": "April 2026, question 3(a)-(b), 6 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 6,
+         "rect": [
+          95,
+          138,
+          530,
+          470
+         ]
+        }
+       ]
+      },
+      {
+       "id": "E26.3cd",
+       "source": "April 2026, question 3(c)-(d), 10 marks",
+       "question": [
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 7,
+         "rect": [
+          102,
+          88,
+          530,
+          599
+         ]
+        },
+        {
+         "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf",
+         "page": 8,
+         "rect": [
+          102,
+          88,
+          530,
+          262
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t14-06",
+     "name": "Flow control and Oracle Label-Based Security",
+     "goal": "Distinguish explicit from implicit information flows and evaluate row labels with levels, compartments and groups.",
+     "notes": [
+      {
+       "file": "CS258/Slides/CS258 - 18 - Security and Privacy (updated).pdf",
+       "pages": [
+        46,
+        54
+       ],
+       "box": [
+        0,
+        0,
+        1008,
+        567
+       ]
+      }
+     ],
+     "textbook": [],
+     "questions": [
+      {
+       "id": "X28",
+       "source": "Practice sheet, question 28",
+       "question": [
+        {
+         "file": "CS258/Practice/Practice Questions.pdf",
+         "page": 7,
+         "rect": [
+          48,
+          513,
+          552,
+          687
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "name": "Past papers",
+   "files": [
+    {
+     "name": "April 2026",
+     "file": "CS258/Past Papers/CS258 Past Paper 2026.pdf"
+    },
+    {
+     "name": "April 2025",
+     "file": "CS258/Past Papers/CS258 Past Paper 2025.pdf"
+    },
+    {
+     "name": "April 2024",
+     "file": "CS258/Past Papers/CS258 Past Paper 2024.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Labs and practice",
+   "files": [
+    {
+     "name": "Lab 1 — PostgreSQL and psql",
+     "file": "CS258/Labs/Lab 1.pdf"
+    },
+    {
+     "name": "Lab 2 — Schema design and JDBC",
+     "file": "CS258/Labs/Lab 2.pdf"
+    },
+    {
+     "name": "Lab 3 — Joins, aggregation and window functions",
+     "file": "CS258/Labs/Lab 3.pdf"
+    },
+    {
+     "name": "Lab 4 — Views, CTEs, functions and normalisation",
+     "file": "CS258/Labs/Lab 4.pdf"
+    },
+    {
+     "name": "Lab 5 — Transactions, procedures and triggers",
+     "file": "CS258/Labs/Lab 5.pdf"
+    },
+    {
+     "name": "Lab 6 — Relational algebra (RelaX and AQL)",
+     "file": "CS258/Labs/Lab 6.pdf"
+    },
+    {
+     "name": "Lab 7 — Tuple relational calculus",
+     "file": "CS258/Labs/Lab 7.pdf"
+    },
+    {
+     "name": "Abstract Query Languages (Lab manual ch. 2)",
+     "file": "CS258/Labs/ch2.pdf"
+    },
+    {
+     "name": "COMPANY database schema (Fig. 3.7)",
+     "file": "CS258/Labs/fig3.7.pdf"
+    },
+    {
+     "name": "Practice questions",
+     "file": "CS258/Practice/Practice Questions.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Lecture notes",
+   "files": [
+    {
+     "name": "00 — Module introduction",
+     "file": "CS258/Slides/CS258 - 00 - Module Introduction.pdf"
+    },
+    {
+     "name": "01 — Introduction to the relational model",
+     "file": "CS258/Slides/CS258 - 01 - Introduction to the Relational Model.pdf"
+    },
+    {
+     "name": "02 — SQL basic queries",
+     "file": "CS258/Slides/CS258 - 02 - SQL Basic Queries.pdf"
+    },
+    {
+     "name": "03 — SQL Data Definition Language",
+     "file": "CS258/Slides/CS258 - 03 - SQL Data Definition Language.pdf"
+    },
+    {
+     "name": "03a — Composite primary keys",
+     "file": "CS258/Slides/CS258 - 03a - SQL Data Definition Language-Composite.pdf"
+    },
+    {
+     "name": "04 — SQL data manipulation",
+     "file": "CS258/Slides/CS258 - 04 - SQL Manipulation.pdf"
+    },
+    {
+     "name": "05 — Constraints and dependencies",
+     "file": "CS258/Slides/CS258 - 05 - Constraints and Dependencies.pdf"
+    },
+    {
+     "name": "06 — SQL multiple tables",
+     "file": "CS258/Slides/CS258 - 06 - SQL Multiple Tables.pdf"
+    },
+    {
+     "name": "07 — Database programming: JDBC",
+     "file": "CS258/Slides/CS258 - 07 - JDBC.pdf"
+    },
+    {
+     "name": "08 — Nested subqueries",
+     "file": "CS258/Slides/CS258 - 08 - Nesting.pdf"
+    },
+    {
+     "name": "09 — Sets and nesting",
+     "file": "CS258/Slides/CS258 - 09 - Sets and Nesting-2.pdf"
+    },
+    {
+     "name": "10 — SQL JOINs",
+     "file": "CS258/Slides/CS258 - 10 - SQL Joins.pdf"
+    },
+    {
+     "name": "11 — SQL aggregation",
+     "file": "CS258/Slides/CS258 - 11 - SQL Aggregation.pdf"
+    },
+    {
+     "name": "12 — Database design and functional dependencies",
+     "file": "CS258/Slides/CS258 - 12 - DB Design.pdf"
+    },
+    {
+     "name": "13 — Normalisation",
+     "file": "CS258/Slides/CS258 - 13 - Normalisation-c.pdf"
+    },
+    {
+     "name": "14 — SQL DDL and views",
+     "file": "CS258/Slides/CS258 - 14 - SQL - DDL and Views.pdf"
+    },
+    {
+     "name": "15 — Additional SQL features",
+     "file": "CS258/Slides/CS258 - 15 - Additional SQL Features.pdf"
+    },
+    {
+     "name": "16 — Relational algebra",
+     "file": "CS258/Slides/CS258 - 16 - Relational Algebra-b.pdf"
+    },
+    {
+     "name": "17 — Relational calculus",
+     "file": "CS258/Slides/CS258 - 17 - Relational Calculus.pdf"
+    },
+    {
+     "name": "17b — Prepared statements",
+     "file": "CS258/Slides/CS258 - 17 - Prepared Statements.pdf"
+    },
+    {
+     "name": "18 — Security and privacy",
+     "file": "CS258/Slides/CS258 - 18 - Security and Privacy (updated).pdf"
+    }
+   ]
+  }
+ ]
+}
