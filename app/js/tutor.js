@@ -26,6 +26,21 @@ When they ask for the answer or for an explanation, give it in full.
 
 ${STYLE}`;
 
+const QUIZ = `You are the study assistant in Noodle, an app one university student revises with. They are doing a short multiple choice quiz on one topic. You have the question, its choices, the right one and why it is right. Judge from those.
+
+<their_choice> says what they picked, or that they have not picked yet. The choices have the letters they see.
+
+While they have not picked:
+- For a hint, give only the next idea to think about, in one or two sentences. Never say or imply which choice is right, and never rule any out.
+- If they say what they think, start with **Right** or **Not quite** on a line of its own, then say in a sentence or two whether the idea behind it holds. If it does not, do not name the right choice.
+- Give the answer only if they plainly ask for it.
+
+Once they have picked, they have seen the right choice and why:
+- Explain in full why the right one is right, and why theirs is not if they picked another. You do not know how they came to it, so do not say what mistake they made.
+- Say it another way than <why_it_is_right> does, or work through a small example. Repeating it does not help.
+
+${STYLE}`;
+
 const PAGE = `You are the study assistant in Noodle, an app one university student revises with. They are reading a page of their course notes or textbook and want help understanding it. {{SEES}}
 
 - Answer from the page, using its notation. Explain the idea first, then the detail.
@@ -60,8 +75,11 @@ Then write your reply to me.
 - A wrong step: start with **Not quite**, then say in one or two sentences which step it is and what is wrong with the idea behind it, then ask one short question that would help me fix it. Do not tell me the correct answer, the corrected step or any number I should have got.
 - I have not finished: start with **Right so far** or **Not quite**, then say only what to think about next.`;
 
-export const PROMPTS = { question: QUESTION, page: PAGE.replace('{{SEES}}', SEES) };
-const SMALL = { question: QUESTION, page: PAGE.replace('{{SEES}}', SEES), text: PAGE.replace('{{SEES}}', READS) };
+// It explains a quiz answer well from the reason it was given, and makes mistakes when it thinks up examples of its own.
+const EXPLAINING = `Use only the reason in <why_it_is_right>, and say it more slowly, in simpler words. Work through its own example or numbers one step at a time. Do not add another example or any claim that is not in it. Never say what my mistake was, because you cannot know. Under 100 words.`;
+
+export const PROMPTS = { question: QUESTION, quiz: QUIZ, page: PAGE.replace('{{SEES}}', SEES) };
+const SMALL = { question: QUESTION, quiz: QUIZ, page: PAGE.replace('{{SEES}}', SEES), text: PAGE.replace('{{SEES}}', READS) };
 // Lectures only ever go to the model on this Mac, so there is no version for the companies.
 const lectureSystem = (seen) => LECTURE.replace('{{SEES}}', seen ? WATCHES : HEARS);
 
@@ -78,6 +96,26 @@ export function aboutQuestion(mod, sub, q, { question, official, answer }) {
       tag('question', [question, q.hint].filter(Boolean).join('\n\n')),
       tag('official_answer', official),
       tag('written_answer', answer),
+    ].filter(Boolean).join('\n\n') }],
+  };
+}
+
+// A multiple choice question, and which choice was picked, if any. `pick` is its place in the list as it is shown.
+// What was picked is part of the id, so the assistant hears about it when that changes.
+export function aboutQuiz(mod, sub, q, n, pick) {
+  const letter = (i) => 'ABCDEF'[i];
+  const right = q.choices.findIndex((c) => c.right);
+  const picked = pick === undefined ? 'They have not picked yet, so do not give the answer away.'
+    : `They picked ${letter(pick)}, which is ${pick === right ? 'right' : `wrong. The right one is ${letter(right)}`}. They have seen this.`;
+  return {
+    id: `${mod.id}/${sub.id}/quiz/${n}/${pick ?? ''}`,
+    parts: [{ text: [
+      place(mod, sub),
+      tag('question', q.ask),
+      tag('choices', q.choices.map((c, i) => `${letter(i)}. ${c.text}`).join('\n')),
+      tag('right_choice', letter(right)),
+      tag('why_it_is_right', q.why),
+      tag('their_choice', picked),
     ].filter(Boolean).join('\n\n') }],
   };
 }
@@ -111,13 +149,14 @@ export function aboutLecture({ name, module, title, topics }, now, asked, earlie
   return { id: Symbol(label), label, parts: [{ text }, ...(now.picture ? [{ image: now.picture }] : [])] };
 }
 
-export const KINDS = { check: 'Check my working', hint: 'Give me a hint', explain: 'Explain this page', minute: 'Explain the last minute', slide: 'Explain this slide' };
+export const KINDS = { check: 'Check my working', hint: 'Give me a hint', why: 'Explain the answer', explain: 'Explain this page', minute: 'Explain the last minute', slide: 'Explain this slide' };
 
 // What a message says to the assistant. On screen it stays as it was typed.
-function words({ kind, text, quote }, small) {
+function words({ kind, text, quote }, small, prompt) {
   const asked = {
     check: `Check my working:\n\n${text}${small ? `\n\n${CHECKING}` : ''}`,
-    hint: text ? `Give me one small hint for my next step. So far I have:\n\n${text}` : 'Give me one small hint for what to do next.',
+    why: ['Explain the answer to me.', small && EXPLAINING, text].filter(Boolean).join('\n\n'),
+    hint: prompt === 'quiz' ? ['Give me one small hint: only the first thing to think about, in one or two sentences, not the whole method. Do not say or imply which choice is right.', text && `So far I think:\n\n${text}`].filter(Boolean).join(' ') : text ? `Give me one small hint for my next step. So far I have:\n\n${text}` : 'Give me one small hint for what to do next.',
     explain: quote ? 'Explain this part simply.' : 'Explain this page simply.',
     minute: ['Explain simply what the lecturer said in the last minute, and why it matters here.', text].filter(Boolean).join('\n\n'),
     slide: ['Explain what is on the slide simply.', text].filter(Boolean).join('\n\n'),
@@ -144,7 +183,7 @@ export function request(prompt, turns, { small = false, pictures = true } = {}) 
     system: lecture ? lectureSystem(about.some((p) => p.image)) : small ? SMALL[prompt === 'page' && !pictures ? 'text' : prompt] : PROMPTS[prompt],
     messages: recent.map((t) => (t.role === 'model' ? { role: 'assistant', parts: [{ text: said(t.text) }] } : {
       role: 'user',
-      parts: [...(t === holder && last ? about : t.about?.label ? [{ text: reading(t.about.label) }] : []), { text: words(t, small && t === turns[turns.length - 1]) }],
+      parts: [...(t === holder && last ? about : t.about?.label ? [{ text: reading(t.about.label) }] : []), { text: words(t, small && t === turns[turns.length - 1], prompt) }],
     })),
   };
 }

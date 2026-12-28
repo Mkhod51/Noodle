@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aboutLecture, aboutPage, aboutQuestion, problem, readable, request } from '../app/js/tutor.js';
+import { aboutLecture, aboutPage, aboutQuestion, aboutQuiz, problem, readable, request } from '../app/js/tutor.js';
 import { createChats } from '../app/js/chat.js';
 
 const mod = { code: 'AB123', name: 'Counting' };
@@ -105,6 +105,42 @@ test('private notes are never shown or sent back, and the verdict gets its own l
   assert.equal(messages[1].parts[0].text, '**Not quite**');
   assert.ok(messages[2].parts[0].text.includes('<notes>') && !messages[0].parts[1].text.includes('<notes>'));
   assert.ok(!JSON.stringify(request('question', turns)).includes('<notes>'));
+});
+
+const quiz = { ask: 'What is $1+1$?', choices: [{ text: '$3$', right: false }, { text: '$2$', right: true }, { text: '$11$', right: false }], why: 'Count on from one.' };
+
+test('a quiz question goes with its choices as they are shown, its answer and what was picked', () => {
+  const [{ text }] = aboutQuiz(mod, sub, quiz, 0).parts;
+  assert.match(text, /<choices>\nA\. \$3\$\nB\. \$2\$\nC\. \$11\$\n<\/choices>/);
+  assert.match(text, /<right_choice>\nB\n/);
+  assert.match(text, /<why_it_is_right>\nCount on from one\./);
+  assert.match(text, /not picked yet/);
+  assert.match(aboutQuiz(mod, sub, quiz, 0, 2).parts[0].text, /picked C, which is wrong\. The right one is B/);
+  assert.match(aboutQuiz(mod, sub, quiz, 0, 1).parts[0].text, /picked B, which is right/);
+});
+
+test('picking a choice is told to the assistant in the next message', () => {
+  const before = aboutQuiz(mod, sub, quiz, 0);
+  const after = aboutQuiz(mod, sub, quiz, 0, 0);
+  assert.notEqual(before.id, after.id);
+  assert.notEqual(before.id, aboutQuiz(mod, sub, quiz, 1).id);
+  const turns = [{ role: 'user', kind: 'hint', text: '', about: before }, { role: 'model', text: 'Count.' }, { role: 'user', kind: 'why', text: '', about: after }];
+  const { system, messages } = request('quiz', turns, { small: true });
+  assert.match(system, /multiple choice/);
+  assert.match(messages[0].parts[0].text, /^Give me one small hint[\s\S]*Do not say or imply/);
+  assert.match(messages[2].parts[0].text, /picked A, which is wrong/);
+  assert.match(messages[2].parts[1].text, /Explain the answer[\s\S]*Use only the reason/);
+  assert.ok(!request('quiz', turns).messages[2].parts[1].text.includes('Use only the reason'));
+});
+
+test('starting again stops a reply and forgets the chat', async () => {
+  let stop;
+  const chat = createChats((_p, _t, onText) => { onText('Half a'); return { done: new Promise((r) => { stop = () => r({ ok: false, why: 'stopped' }); }), stop: () => stop() }; })('quiz');
+  chat.send('quiz', { text: 'Why?' }, async () => about);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(chat.busy, true);
+  await chat.reset();
+  assert.deepEqual([chat.busy, chat.turns.length, chat.draft, chat.problem], [false, 0, '', null]);
 });
 
 test('a failed message goes back in the box, and a chat keeps what was said', async () => {

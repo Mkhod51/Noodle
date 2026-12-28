@@ -12,43 +12,15 @@ export function createChats(ask) {
 
 function createChat(ask) {
   let running = null;
+  let sending = null;
   const watchers = new Set();
   const chat = {
     turns: [], draft: '', open: false, busy: false, problem: null, failed: null, who: null,
 
     // `about` finds the question, page or moment in a lecture. It is only sent when it changed since last time.
-    async send(prompt, { kind = 'ask', text = '', quote = '' }, about) {
-      if (chat.busy) return;
-      const turn = { role: 'user', kind, text, quote };
-      const reply = { role: 'model', text: '' };
-      Object.assign(chat, { busy: true, problem: null, failed: null, draft: '' });
-      chat.turns.push(turn, reply);
-      tell();
-      let result = { ok: false, why: 'stopped' };
-      let stopped = false;
-      running = { stop: () => { stopped = true; } };
-      try {
-        const now = await about({ kind, text });
-        turn.label = now.label;
-        if (now.id !== chat.turns.findLast((t) => t.about)?.about.id) turn.about = now;
-        if (!stopped) {
-          running = ask(prompt, chat.turns.slice(0, -1), (more) => { reply.text += more; tell(); });
-          result = await running.done;
-        }
-      } catch {
-        result = { ok: false, why: 'other' };
-      }
-      running = null;
-      chat.busy = false;
-      chat.who = reply.who = result.who;
-      if (readable(reply.text)) reply.cut = result.ok ? null : result.why;
-      else {
-        // Nothing came back, so the message goes back in the box, ready to send again.
-        chat.turns.splice(chat.turns.indexOf(turn), 2);
-        chat.draft = text;
-        if (result.why !== 'stopped') Object.assign(chat, { problem: result.ok ? 'cut' : result.why, failed: { kind, text, quote } });
-      }
-      tell();
+    send(prompt, asked, about) {
+      if (!chat.busy) sending = send(prompt, asked, about);
+      return sending;
     },
     stop: () => running?.stop(),
     clear() {
@@ -56,9 +28,45 @@ function createChat(ask) {
       Object.assign(chat, { turns: [], draft: '', problem: null, failed: null });
       tell();
     },
+    // Stops a reply that is on its way too, then forgets it all.
+    async reset() { chat.stop(); await sending; chat.clear(); },
     watch(fn) { watchers.add(fn); return () => watchers.delete(fn); },
   };
   const tell = () => watchers.forEach((fn) => fn());
+
+  async function send(prompt, { kind = 'ask', text = '', quote = '' }, about) {
+    const turn = { role: 'user', kind, text, quote };
+    const reply = { role: 'model', text: '' };
+    Object.assign(chat, { busy: true, problem: null, failed: null, draft: '' });
+    chat.turns.push(turn, reply);
+    tell();
+    let result = { ok: false, why: 'stopped' };
+    let stopped = false;
+    running = { stop: () => { stopped = true; } };
+    try {
+      const now = await about({ kind, text });
+      turn.label = now.label;
+      if (now.id !== chat.turns.findLast((t) => t.about)?.about.id) turn.about = now;
+      if (!stopped) {
+        running = ask(prompt, chat.turns.slice(0, -1), (more) => { reply.text += more; tell(); });
+        result = await running.done;
+      }
+    } catch {
+      result = { ok: false, why: 'other' };
+    }
+    running = null;
+    chat.busy = false;
+    chat.who = reply.who = result.who;
+    if (readable(reply.text)) reply.cut = result.ok ? null : result.why;
+    else {
+      // Nothing came back, so the message goes back in the box, ready to send again.
+      chat.turns.splice(chat.turns.indexOf(turn), 2);
+      chat.draft = text;
+      if (result.why !== 'stopped') Object.assign(chat, { problem: result.ok ? 'cut' : result.why, failed: { kind, text, quote } });
+    }
+    tell();
+  }
+
   return chat;
 }
 
