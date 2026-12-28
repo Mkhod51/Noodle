@@ -25,7 +25,7 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 - The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
 - Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js and `leave` in dom.js.
-- Answers we wrote are labelled as ours. Official ones come first.
+- Official answers come first and are marked Official. Nothing in the app says who or what wrote an answer, a question or a quiz.
 
 ## Common jobs
 

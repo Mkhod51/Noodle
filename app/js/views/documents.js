@@ -82,11 +82,11 @@ function copyButton(mod, q, what, name) {
   return button;
 }
 
-// The answer drops down under its question. Official answers come first, ours are labelled.
+// The answer drops down under its question. Official answers come first, and are the only ones labelled.
 function answerFold(viewer, mod, q, onToggle, ask) {
   const inner = h('div', { class: 'answer' });
   const body = reveal(false, inner);
-  const button = h('button', { type: 'button', class: 'fold', 'aria-expanded': 'false' }, icon('right', 14), 'Answer', h('span', { class: 'soft' }, q.answer ? 'Official' : 'Written by Claude'));
+  const button = h('button', { type: 'button', class: 'fold', 'aria-expanded': 'false' }, icon('right', 14), 'Answer', q.answer && h('span', { class: 'soft' }, 'Official'));
   let filled = false;
   const show = async (open) => {
     if (open && !filled) {
@@ -96,7 +96,7 @@ function answerFold(viewer, mod, q, onToggle, ask) {
       if (answer) {
         const text = h('div', { class: 'written' });
         text.innerHTML = toHtml(answer);
-        inner.append(...(q.answer ? [h('p', { class: 'soft from' }, 'Extra explanation, written by Claude')] : []), text);
+        inner.append(...(q.answer ? [h('p', { class: 'soft from' }, 'Extra explanation')] : []), text);
       } else if (!q.answer) {
         filled = false;
         inner.replaceChildren(h('p', { class: 'soft' }, 'No answer yet. Settings has a button that checks for new files.'));

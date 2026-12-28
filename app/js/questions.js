@@ -12,7 +12,7 @@ export function copyText(mod, q, { question, official, answer }, what) {
   const asked = question && [question, q.hint].filter(Boolean).join('\n\n');
   const answered = [
     official && `Official answer:\n\n${official}`,
-    answer && `${official ? 'Extra explanation, written by Claude' : 'Answer, written by Claude'}:\n\n${answer}`,
+    answer && `${official ? 'Extra explanation' : 'Answer'}:\n\n${answer}`,
   ].filter(Boolean).join('\n\n');
   const parts = { question: [asked], answer: [answered], both: [asked, answered] }[what];
   return parts.every(Boolean) ? `${[name, ...parts].join('\n\n')}\n` : '';

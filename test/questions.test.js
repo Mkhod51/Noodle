@@ -33,14 +33,14 @@ test('the checker reports missing text, missing answers and broken maths', () =>
   assert.match(textProblems('# Question\n$x\n# Answer\ny', false)[0], /partner/);
 });
 
-test('copying gives the question, the answer or both, and says who wrote the answer', () => {
+test('copying gives the question, the answer or both, and says when an answer is official', () => {
   const mod = { code: 'CS1' };
   const q = { source: 'Sheet 1, question 2', hint: 'Try n = 1.' };
   const ours = { question: 'Why?', official: '', answer: 'Because.' };
   assert.equal(copyText(mod, q, ours, 'question'), 'CS1, Sheet 1, question 2\n\nWhy?\n\nTry n = 1.\n');
-  assert.equal(copyText(mod, q, ours, 'answer'), 'CS1, Sheet 1, question 2\n\nAnswer, written by Claude:\n\nBecause.\n');
-  assert.equal(copyText(mod, q, ours, 'both'), 'CS1, Sheet 1, question 2\n\nWhy?\n\nTry n = 1.\n\nAnswer, written by Claude:\n\nBecause.\n');
+  assert.equal(copyText(mod, q, ours, 'answer'), 'CS1, Sheet 1, question 2\n\nAnswer:\n\nBecause.\n');
+  assert.equal(copyText(mod, q, ours, 'both'), 'CS1, Sheet 1, question 2\n\nWhy?\n\nTry n = 1.\n\nAnswer:\n\nBecause.\n');
   const official = { question: 'Why?', official: 'Since.', answer: 'More.' };
-  assert.equal(copyText(mod, q, official, 'answer'), 'CS1, Sheet 1, question 2\n\nOfficial answer:\n\nSince.\n\nExtra explanation, written by Claude:\n\nMore.\n');
+  assert.equal(copyText(mod, q, official, 'answer'), 'CS1, Sheet 1, question 2\n\nOfficial answer:\n\nSince.\n\nExtra explanation:\n\nMore.\n');
   assert.equal(copyText(mod, q, { question: 'Why?', official: '', answer: '' }, 'both'), '');
 });

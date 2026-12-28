@@ -50,7 +50,7 @@ export async function quizDoc(mod, sub, { onAnswered }) {
 
   const score = h('span', { class: 'soft' });
   const end = reveal(false, h('div', { class: 'quiz-end' }, score, h('button', { type: 'button', class: 'btn', onclick: () => { mine.clear(); onAnswered(); doc.parentElement?.scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Start again')));
-  const doc = h('div', { class: 'doc quiz' }, h('p', { class: 'soft left' }, `${quiz.length} quick questions, written by Claude`), cards.map((c) => c.el), end);
+  const doc = h('div', { class: 'doc quiz' }, h('p', { class: 'soft left' }, `${quiz.length} quick questions`), cards.map((c) => c.el), end);
   doc.sync = () => {
     cards.forEach((c) => c.draw());
     score.textContent = `${cards.filter((c) => c.won()).length} of ${quiz.length} right`;

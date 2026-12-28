@@ -28,7 +28,7 @@ The copy buttons copy this part, so it has to make sense pasted anywhere.
 
 ## The answer
 
-- **No official answer:** solve it in full. Show each step, name the rule used, prefer the method the lectures teach, and put each part's result in bold. The app labels it "Written by Claude".
+- **No official answer:** solve it in full. Show each step, name the rule used, prefer the method the lectures teach, and put each part's result in bold. Never say in the file who or what wrote it.
 - **Official answer:** the app shows it as a picture. Type it out under `# Official answer`, because that is what gets copied. Copy it faithfully, describe trees and graphs in words, and note a misprint in brackets: `[The printed 0.8 should be 0.5.]`. Leave the `# Answer` part out if it explains itself, and otherwise add the missing reasoning there.
 - **If you disagree with an official answer**, check the lecture notes' own definitions first. Only when certain, start with `**Differs from the official answer:**` and say what and why. For a harmless typo, write one line starting `**Slip in the official answer:**`.
 - If a question is ambiguous or impossible as printed, say so and state the reading you took.
