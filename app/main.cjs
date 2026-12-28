@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, protocol, net, ipcMain, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, Menu, protocol, net, ipcMain, safeStorage, shell, systemPreferences } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -9,7 +9,7 @@ const { createOnline } = require('./main/online.cjs');
 const { createModel } = require('./main/model.cjs');
 const { createEngine } = require('./main/engine.cjs');
 const { createAsking, COMPANIES } = require('./main/asking.cjs');
-const { startDictation } = require('./main/dictation.cjs');
+const { createListening } = require('./main/listening.cjs');
 const { inside } = require('./main/paths.cjs');
 const { buildMenu } = require('./main/menu.cjs');
 const { WebContentsView, session } = require('electron');
@@ -30,6 +30,7 @@ let online = null;
 let model = null;
 let engine = null;
 let lectures = null;
+let listening = null;
 // Whether this copy of Noodle has something to run the free model with.
 let canRun = false;
 
@@ -64,6 +65,27 @@ function handleAssistant() {
   ipcMain.handle('model:pause', () => model.pause());
   // The model has to stop running before its files can go.
   ipcMain.handle('model:remove', () => { engine.close(); return model.remove(); });
+}
+
+function handleListening() {
+  const mac = process.platform === 'darwin';
+  const bin = app.isPackaged ? path.join(process.resourcesPath, 'listen') : process.env.NOODLE_LISTEN;
+  listening = createListening({
+    bin: bin && fs.existsSync(bin) ? bin : null,
+    spawn,
+    access: {
+      status: () => (mac ? systemPreferences.getMediaAccessStatus('microphone') : 'granted'),
+      ask: () => systemPreferences.askForMediaAccess('microphone'),
+    },
+    send: (page, event) => { if (!page.isDestroyed()) page.send('listen:event', event); },
+  });
+  ipcMain.handle('listen:start', (e) => listening.start(e.sender));
+  ipcMain.on('listen:sound', (e, samples) => listening.sound(e.sender, samples));
+  ipcMain.on('listen:stop', (e) => listening.stop(e.sender));
+  // Once you have said no, the Mac doesn't ask again. Only System Settings can change it.
+  ipcMain.on('listen:allow', () => {
+    if (mac) shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone');
+  });
 }
 
 // noodle://app/assets/... is the course material, everything else under noodle://app/ is the app itself.
@@ -150,7 +172,7 @@ else {
     ipcMain.handle('assets:status', () => assets.status());
     ipcMain.handle('assets:install', () => assets.install());
     handleAssistant();
-    ipcMain.handle('dictate', () => startDictation({ menu: Menu, focused: () => !!win?.isFocused() }));
+    handleListening();
     lectures = createLecturePlayer();
     handleLectures();
     Menu.setApplicationMenu(buildMenu((name) => win && win.webContents.send('command', name)));
@@ -158,6 +180,6 @@ else {
     app.on('activate', () => { if (!win) openWindow(); });
   });
 
-  app.on('before-quit', () => { store?.flush(); engine?.close(); });
+  app.on('before-quit', () => { store?.flush(); engine?.close(); listening?.close(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }

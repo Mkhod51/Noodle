@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
 import { getEngine } from './get-engine.js';
+import { buildListen } from './build-listen.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -23,8 +24,10 @@ const [folder] = await packager({
   appCategoryType: 'public.app-category.education',
   icon: path.join(root, 'build', 'icon.icns'),
   asar: true,
+  // What the Mac says when it asks about the microphone.
+  extendInfo: { NSMicrophoneUsageDescription: 'So you can say your working or a question instead of typing it. What you say is turned into text on this Mac.' },
   // Course files never go in the app, so the download can be public.
-  ignore: [/^\/(assets|dist|build|docs|scripts|test|\.git|\.github|\.claude)($|\/)/, /^\/([A-Z]+\.md|\.gitignore)$/],
+  ignore: [/^\/(assets|dist|build|docs|native|scripts|test|\.git|\.github|\.claude)($|\/)/, /^\/([A-Z]+\.md|\.gitignore)$/],
 });
 
 const app = path.join(folder, 'Noodle.app');
@@ -43,6 +46,9 @@ function machO(file) {
 }
 
 if (process.platform === 'darwin') {
+  // Also only made for Apple silicon.
+  const listen = arch === 'arm64' ? buildListen(path.join(app, 'Contents', 'Resources', 'listen')) : null;
+  if (listen) execFileSync('codesign', ['--force', '--sign', '-', listen], { stdio: 'inherit' });
   // Apple silicon only runs signed apps. "-" signs it for local use, without an Apple account.
   // --deep doesn't reach loose files in Resources, so the engine's are signed one by one first.
   for (const entry of engine ? fs.readdirSync(bundled, { withFileTypes: true }) : []) {

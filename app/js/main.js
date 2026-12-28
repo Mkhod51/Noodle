@@ -7,6 +7,7 @@ import { createSettings, assistant } from './settings.js';
 import { watchModel } from './model.js';
 import { connect, createChats } from './chat.js';
 import { request, problem, NAMES } from './tutor.js';
+import { createListener } from './listen.js';
 import { toast } from './dom.js';
 import { menuView } from './views/menu.js';
 import { moduleView } from './views/module.js';
@@ -41,7 +42,8 @@ const sent = new WeakMap();
 const connected = connect(window.noodle);
 const tutor = {
   ...model,
-  dictate: window.noodle.dictate,
+  listen: createListener(window.noodle),
+  allow: window.noodle.listenAllow,
   who: () => settings.get('assistant') || startWith,
   setWho(who) { settings.set('assistant', who); changed(); },
   name: (who = tutor.who()) => NAMES[who],

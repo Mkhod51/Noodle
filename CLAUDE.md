@@ -40,12 +40,14 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 ```
 app/main.cjs             window, IPC, the noodle:// protocol
 app/preload.cjs          window.noodle, everything a page can ask for
-app/main/                store (saving), assets (course files), menu, paths, dictation
+app/main/                store (saving), assets (course files), menu, paths
 app/main/online.cjs      talks to Gemini, OpenAI or Claude and keeps the student's keys; connectors/ has what differs
 app/main/model.cjs       downloads the free model and looks after its files
 app/main/engine.cjs      runs the free model on the Mac, with llama.cpp's server
 app/main/lectures.cjs    the lecture player: the video view and the card view
 app/main/lecture-*.cjs   allowed sites and links, transcript, card position, reading the video
+app/main/listening.cjs   the microphone: asks for it, runs the speech helper; js/listen.js records
+native/listen.swift      the speech helper: sound in, text out, with Apple's own speech recognition
 app/main/asking.cjs      who a page may ask: only the main page may ask a company
 app/card.html, app/js/card.js   the assistant's card over a lecture
 app/js/lecture-context.js       which parts of a transcript go with a question
@@ -65,7 +67,7 @@ app/js/refs.js, places.js   saved pointers (recent, pins); tabs, scroll, open an
 app/js/suggest.js        what to revisit, the question of the day, exam pace
 app/js/dom.js, widgets.js, tabs.js, modules.js, dates.js, settings.js   shared pieces
 modules/                 index.json is the order on the main menu, then one file per module
-scripts/                 new-module, page, check-modules, lectures, get-engine, build-mac, install
+scripts/                 new-module, page, check-modules, lectures, get-engine, build-listen, build-mac, install
 ```
 
 ## Rules
@@ -73,8 +75,9 @@ scripts/                 new-module, page, check-modules, lectures, get-engine, 
 - Never change an existing `id` in `modules/`. Progress is saved against them.
 - Never overwrite, rename or delete the student's own files. `progress.json` is theirs.
 - Lecture material (transcript, pictures of the video) never goes to an online AI company, is never written to disk, and never goes into this repo. The university is reported to forbid putting recordings into AI platforms. Only the model on the Mac sees it, and `main/asking.cjs` enforces that.
+- What is said to the microphone stays on the Mac and is never written to disk.
 - The lecture video view gets no preload and stays on the allowed sites in `lecture-links.cjs`.
 - API keys belong to the student. Each lives encrypted in `gemini-key`, `openai-key` or `claude-key` beside `progress.json`, never in code, logs, commits or the page, and only ever goes to its own company.
-- To try the assistant without a key, point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a stand-in server. For the free model, run `node scripts/get-engine.js` on a Mac and set `NOODLE_ENGINE` to `build/engine/llama-server`. The built app ignores all of these.
+- To try the assistant without a key, point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a stand-in server. For the free model, run `node scripts/get-engine.js` on a Mac and set `NOODLE_ENGINE` to `build/engine/llama-server`. For the microphone, run `node scripts/build-listen.js` and set `NOODLE_LISTEN` to `build/listen`. The built app ignores all of these.
 - The small model needs its own instructions: `CHECKING` in tutor.js. Try any change to them on real working, right and wrong, before shipping it.
 - Pure logic goes in its own file with a test. Commit in small steps.
