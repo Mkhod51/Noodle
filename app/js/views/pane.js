@@ -100,7 +100,7 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
     viewer?.destroy();
     viewer = createViewer(scroller);
     const doc = tab.kind === 'questions' ? await questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange, tutor })
-      : tab.kind === 'quiz' ? await quizDoc(mod, sub, { onAnswered })
+      : tab.kind === 'quiz' ? await quizDoc(mod, sub, { onAnswered, tutor })
       : tab.kind === 'file' ? await fileDoc(viewer, mod, tab.file, scroller)
         : pagesDoc(viewer, mod, sub[tab.kind], openFile);
     if (mine !== turn) return;

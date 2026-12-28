@@ -7,6 +7,7 @@ import { gb, partState, roomFor, soFar, timeLeft } from '../settings.js';
 
 const TEXT = {
   question: { place: 'Type your working, or ask anything', quick: ['check', 'hint'] },
+  quiz: { place: 'Ask about this question', quick: ['hint', 'why'] },
   page: { place: 'Ask about this page', quick: ['explain'] },
   lecture: { place: 'Ask about this lecture', quick: ['minute', 'slide'] },
 };
@@ -56,14 +57,15 @@ export function partRow(tutor, part, { idle, get = () => 'Download', ready = 'Re
 // Lectures always go to the free model, whoever answers everything else.
 const LECTURES = 'Lectures only go to the free model on your Mac';
 
-// A conversation with the study assistant. `prompt` is question, page or lecture, and about() finds what it is about.
+// A conversation with the study assistant. `prompt` is question, quiz, page or lecture, and about() finds what it is about.
 // It closes with destroy(), but a reply that is on its way still arrives.
-export function askBox({ tutor, key, prompt, about }) {
+// `offers(kind)` can hold back a button that makes no sense yet. Call sync() when that changes.
+export function askBox({ tutor, key, prompt, about, offers = () => true }) {
   const chat = tutor.chat(key);
   const { place, quick } = TEXT[prompt];
   const lecture = prompt === 'lecture';
   // Everywhere but under a question, the conversation scrolls inside its own panel.
-  const panel = prompt !== 'question';
+  const panel = prompt === 'page' || lecture;
   let quoted = '';
   let wantsSlide = false;
   // The microphone, while it is on.
@@ -293,6 +295,9 @@ export function askBox({ tutor, key, prompt, about }) {
     }
   }
 
+  const drawOffers = () => quicks.forEach((b, i) => { b.hidden = !offers(quick[i]); });
+  drawOffers();
+
   let frame = 0;
   const unwatchWho = tutor.watch(() => { drawWho(); drawProblem(); });
   drawWho();
@@ -306,6 +311,7 @@ export function askBox({ tutor, key, prompt, about }) {
   return {
     el,
     over,
+    sync: drawOffers,
     toEnd,
     focus: () => box.focus({ preventScroll: true }),
     quote: setQuote,
@@ -327,7 +333,7 @@ export function askFold(options) {
   const chat = tutor.chat(key);
   const inner = h('div');
   const body = reveal(false, inner);
-  const button = h('button', { type: 'button', class: 'btn ask-open', title: 'Check your working, get a hint or ask anything' }, icon('ask', 14), 'Ask');
+  const button = h('button', { type: 'button', class: 'btn ask-open', title: options.prompt === 'quiz' ? 'Get a hint or ask anything' : 'Check your working, get a hint or ask anything' }, icon('ask', 14), 'Ask');
   let box = null;
   const show = (open) => {
     if (open && !box) { box = askBox(options); inner.append(box.el); }
@@ -337,5 +343,12 @@ export function askFold(options) {
   };
   button.addEventListener('click', () => { show(!chat.open); if (chat.open) box.focus(); });
   show(chat.open);
-  return { button, body, destroy: () => box?.destroy() };
+  return {
+    button,
+    body,
+    sync: () => box?.sync(),
+    // Shuts it and forgets what was said.
+    reset() { show(false); chat.reset(); },
+    destroy: () => box?.destroy(),
+  };
 }

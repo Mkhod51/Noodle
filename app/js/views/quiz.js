@@ -2,6 +2,8 @@ import { h, icon } from '../dom.js';
 import { reveal } from '../widgets.js';
 import { toHtml, toInlineHtml } from '../markdown.js';
 import { quizText } from '../quiz.js';
+import { aboutQuiz } from '../tutor.js';
+import { askFold } from './ask.js';
 
 // What you chose, until you quit or start again, so changing tabs doesn't lose it.
 const chosen = new Map();
@@ -12,8 +14,9 @@ const html = (tag, className, text, make = toHtml) => {
   return el;
 };
 
-// A few multiple choice questions on one subtopic. Choosing shows the right one and why.
-export async function quizDoc(mod, sub, { onAnswered }) {
+// A few multiple choice questions on one subtopic. Choosing shows the right one and why. Each has the assistant under it,
+// which gives hints until something is chosen and explains after that.
+export async function quizDoc(mod, sub, { onAnswered, tutor }) {
   const quiz = await quizText(mod, sub);
   if (!quiz.length) {
     return h('div', { class: 'doc empty' }, h('h2', {}, 'No quiz yet'), h('p', { class: 'soft' }, 'Settings has a button that checks for new files.'));
@@ -31,6 +34,13 @@ export async function quizDoc(mod, sub, { onAnswered }) {
       mine.set(n, i);
       onAnswered();
     } }, h('span', { class: 'choice-mark' }), html('span', 'choice-text', c.text, toInlineHtml)));
+    const ask = askFold({
+      tutor,
+      key: `${id}/quiz/${n}`,
+      prompt: 'quiz',
+      about: () => aboutQuiz(mod, sub, q, n, mine.get(n)),
+      offers: (kind) => kind === (mine.has(n) ? 'why' : 'hint'),
+    });
     const draw = () => {
       const pick = mine.get(n);
       const done = pick !== undefined;
@@ -43,19 +53,21 @@ export async function quizDoc(mod, sub, { onAnswered }) {
       });
       if (done) verdict.textContent = pick === right ? 'Right' : `Not quite, it's ${'ABCDEF'[right]}`;
       why.show(done);
+      ask.sync();
     };
-    const el = h('section', { class: 'quiz-question' }, html('div', 'written quiz-ask', q.ask), h('div', { class: 'choices' }, buttons), why);
-    return { el, draw, won: () => mine.get(n) === right };
+    const el = h('section', { class: 'quiz-question' }, html('div', 'written quiz-ask', q.ask), h('div', { class: 'choices' }, buttons), why, h('div', { class: 'quiz-more' }, ask.button), ask.body);
+    return { el, draw, ask, won: () => mine.get(n) === right };
   });
 
   const score = h('span', { class: 'soft' });
-  const end = reveal(false, h('div', { class: 'quiz-end' }, score, h('button', { type: 'button', class: 'btn', onclick: () => { mine.clear(); onAnswered(); doc.parentElement?.scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Start again')));
+  const end = reveal(false, h('div', { class: 'quiz-end' }, score, h('button', { type: 'button', class: 'btn', onclick: () => { mine.clear(); cards.forEach((c) => c.ask.reset()); onAnswered(); doc.parentElement?.scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Start again')));
   const doc = h('div', { class: 'doc quiz' }, h('p', { class: 'soft left' }, `${quiz.length} quick questions`), cards.map((c) => c.el), end);
   doc.sync = () => {
     cards.forEach((c) => c.draw());
     score.textContent = `${cards.filter((c) => c.won()).length} of ${quiz.length} right`;
     end.show(mine.size === quiz.length);
   };
+  doc.destroy = () => cards.forEach((c) => c.ask.destroy());
   doc.sync();
   return doc;
 }

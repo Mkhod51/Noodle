@@ -112,6 +112,7 @@
 .choice[data-state='other'] { opacity: 0.5; }
 .quiz-why { padding: 16px 14px 2px; }
 .quiz-why > strong { display: block; margin-bottom: 4px; font-weight: 600; color: var(--accent); }
+.quiz-more { padding-top: 8px; }
 .quiz-end { padding: 4px 4px 4px 0; display: flex; align-items: center; justify-content: space-between; }
 
 .book-bar { position: sticky; top: -22px; z-index: 3; display: flex; align-items: center; gap: 8px; margin: -22px -22px 14px; padding: 10px 22px; background: var(--panel); }

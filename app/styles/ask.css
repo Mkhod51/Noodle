@@ -3,7 +3,7 @@
 .ask-open[aria-expanded='true'], .tab-row > .icon-btn[aria-expanded='true'] { color: var(--accent); }
 
 .ask { max-width: 100cqw; user-select: text; }
-.ask-question { padding: 14px 0 6px; }
+.ask-question, .ask-quiz { padding: 14px 0 6px; }
 .ask-log { display: grid; gap: 18px; padding: 4px 2px 20px; }
 .ask-me { justify-self: end; max-width: 86%; display: grid; gap: 3px; padding: 10px 14px; border-radius: 12px 12px 4px 12px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); white-space: pre-wrap; overflow-wrap: anywhere; animation: ink 0.2s ease-out; }
 .ask-me > .soft { font-size: 13px; }
