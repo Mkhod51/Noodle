@@ -15,7 +15,7 @@ function createChat(ask) {
   let sending = null;
   const watchers = new Set();
   const chat = {
-    turns: [], draft: '', open: false, busy: false, problem: null, failed: null, who: null,
+    turns: [], draft: '', scans: [], open: false, busy: false, problem: null, failed: null, who: null,
 
     // `about` finds the question, page or moment in a lecture. It is only sent when it changed since last time.
     send(prompt, asked, about) {
@@ -25,7 +25,7 @@ function createChat(ask) {
     stop: () => running?.stop(),
     clear() {
       if (chat.busy) return;
-      Object.assign(chat, { turns: [], draft: '', problem: null, failed: null });
+      Object.assign(chat, { turns: [], draft: '', scans: [], problem: null, failed: null });
       tell();
     },
     // Stops a reply that is on its way too, then forgets it all.
@@ -34,10 +34,11 @@ function createChat(ask) {
   };
   const tell = () => watchers.forEach((fn) => fn());
 
-  async function send(prompt, { kind = 'ask', text = '', quote = '' }, about) {
-    const turn = { role: 'user', kind, text, quote };
+  async function send(prompt, { kind = 'ask', text = '', quote = '', scanned = false }, about) {
+    const turn = { role: 'user', kind, text, quote, scanned };
     const reply = { role: 'model', text: '' };
-    Object.assign(chat, { busy: true, problem: null, failed: null, draft: '' });
+    const { scans } = chat;
+    Object.assign(chat, { busy: true, problem: null, failed: null, draft: '', scans: [] });
     chat.turns.push(turn, reply);
     tell();
     let result = { ok: false, why: 'stopped' };
@@ -62,7 +63,8 @@ function createChat(ask) {
       // Nothing came back, so the message goes back in the box, ready to send again.
       chat.turns.splice(chat.turns.indexOf(turn), 2);
       chat.draft = text;
-      if (result.why !== 'stopped') Object.assign(chat, { problem: result.ok ? 'cut' : result.why, failed: { kind, text, quote } });
+      if (scanned) chat.scans = scans;
+      if (result.why !== 'stopped') Object.assign(chat, { problem: result.ok ? 'cut' : result.why, failed: { kind, text, quote, scanned } });
     }
     tell();
   }

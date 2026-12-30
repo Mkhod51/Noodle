@@ -4,6 +4,7 @@ dist/
 /build/engine*/
 # The speech helper, built for running from source
 /build/listen
+/build/scan
 .DS_Store
 # Course files live in the private Noodle-assets repo
 /assets

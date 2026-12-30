@@ -87,3 +87,16 @@
 .mic[data-state='listening']::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 1.5px var(--accent); animation: listen-ring 1.8s ease-out infinite; }
 @keyframes listen-wait { 50% { opacity: 0.35; } }
 @keyframes listen-ring { from { opacity: 0.7; } to { opacity: 0; transform: scale(1.18, 1.35); } }
+
+/* Handwriting: what was scanned, beside what was read from it. */
+.scan { display: flex; gap: 14px; margin-bottom: 8px; padding: 12px; border-radius: 9px; background: var(--panel); }
+.scan-pictures { flex: none; display: flex; flex-direction: column; gap: 8px; width: 116px; max-height: 260px; overflow-y: auto; }
+.scan-pictures[hidden] { display: none; }
+.scan-pictures img { display: block; width: 100%; border-radius: 6px; animation: ink 0.3s ease-out; }
+.scan-side { flex: 1; min-width: 0; }
+.scan-side > .soft { font-size: 13px; }
+.scan-text { max-height: 236px; overflow: auto; white-space: normal; }
+.scan-side .scan-text:not(:empty) { padding-top: 8px; }
+.scan-text p { margin: 0 0 6px; }
+.scanning { color: var(--accent); }
+.scanning .icon { animation: listen-wait 1.2s ease-in-out infinite; }

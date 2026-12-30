@@ -1,12 +1,13 @@
 import { h, icon, iconButton } from '../dom.js';
 import { bar, reveal } from '../widgets.js';
-import { toReplyHtml } from '../markdown.js';
-import { HEARING, KINDS, readable } from '../tutor.js';
+import { toHtml, toReplyHtml } from '../markdown.js';
+import { HEARING, KINDS, SCANNING, readable } from '../tutor.js';
 import { insert } from '../listen.js';
+import { byLine, photosIn, place as placeScan } from '../scan.js';
 import { gb, partState, roomFor, soFar, timeLeft } from '../settings.js';
 
 const TEXT = {
-  question: { place: 'Type your working, or ask anything', quick: ['check', 'hint'] },
+  question: { place: 'Type your working, or ask anything', quick: ['check', 'hint'], scans: true },
   quiz: { place: 'Ask about this question', quick: ['hint', 'why'] },
   page: { place: 'Ask about this page', quick: ['explain'] },
   lecture: { place: 'Ask about this lecture', quick: ['minute', 'slide'] },
@@ -62,32 +63,35 @@ const LECTURES = 'Lectures only go to the free model on your Mac';
 // `offers(kind)` can hold back a button that makes no sense yet. Call sync() when that changes.
 export function askBox({ tutor, key, prompt, about, offers = () => true }) {
   const chat = tutor.chat(key);
-  const { place, quick } = TEXT[prompt];
+  const { place, quick, scans = false } = TEXT[prompt];
   const lecture = prompt === 'lecture';
   // Everywhere but under a question, the conversation scrolls inside its own panel.
   const panel = prompt === 'page' || lecture;
   let quoted = '';
-  let wantsSlide = false;
+  let wantsSight = false;
   // The microphone, while it is on.
   let hearing = null;
+  // The scan, from pressing the button until the last page is read.
+  let scanning = null;
 
   const box = h('textarea', { rows: lecture ? '1' : '2', placeholder: place, 'aria-label': place, spellcheck: 'false' });
   const send = async (kind, text, quote = quoted) => {
     if (chat.busy) return;
     // The last words said are still on their way.
     if (hearing) { await hearing.stop(); if (chat.busy) return; }
+    if (scanning) return;
     text ??= box.value.trim();
     // There is no slide to explain without the part that sees it, so offer that instead.
-    if (kind === 'slide' && !tutor.mac()?.pages.ready) { wantsSlide = true; drawWho(); return; }
+    if (kind === 'slide' && !tutor.mac()?.pages.ready) { wantsSight = true; drawWho(); return; }
     if (!text && (kind === 'ask' || kind === 'check')) { box.focus(); return; }
     setQuote('');
-    if (wantsSlide) { wantsSlide = false; drawWho(); }
-    chat.send(prompt, { kind, text, quote }, about);
+    if (wantsSight) { wantsSight = false; drawWho(); }
+    chat.send(prompt, { kind, text, quote, scanned: chat.scans.length > 0 }, about);
   };
-  box.addEventListener('input', () => { hearing?.cancel(); chat.draft = box.value; });
+  box.addEventListener('input', () => { hearing?.cancel(); chat.draft = box.value; if (!box.value.trim() && !scanning) chat.scans = []; drawScan(); });
   box.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send('ask'); }
-    if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); if (hearing) hearing.stop(); else box.blur(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(chat.scans.length ? 'check' : 'ask'); }
+    if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); if (scanning) scanning.cancel(); else if (hearing) hearing.stop(); else box.blur(); }
   });
 
   const quoteText = h('span');
@@ -123,6 +127,7 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
     box.placeholder = state === 'listening' ? 'Listening…' : place;
   }
   function hear() {
+    scanning?.cancel();
     box.focus({ preventScroll: true });
     if (HEARING[chat.problem]) { chat.problem = null; drawProblem(); }
     const before = box.value.slice(0, box.selectionStart);
@@ -151,6 +156,73 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
     });
   }
 
+  // Handwriting, from the iPhone's scanner or a photo. What was read goes in the box, and is shown as maths above it to look over.
+  const pictures = h('div', { class: 'scan-pictures' });
+  const scanSaid = h('p', { class: 'soft', role: 'status' });
+  const scanText = h('div', { class: 'written scan-text' });
+  const scanRow = reveal(false, h('div', { class: 'scan' }, pictures, h('div', { class: 'scan-side' }, scanSaid, scanText)));
+  const scanButton = scans && iconButton('scan', 'Scan your working with your iPhone', () => (scanning ? scanning.cancel() : scan((job) => job.phone())), { onpointerdown: (e) => e.preventDefault() });
+  let scanState = null;
+  function drawScan() {
+    if (!scans) return;
+    const read = chat.scans.length > 0 && !!box.value.trim();
+    scanButton.classList.toggle('scanning', !!scanning);
+    scanButton.title = scanning ? 'Stop scanning' : 'Scan your working with your iPhone';
+    scanButton.setAttribute('aria-label', scanButton.title);
+    if (scanning || read) {
+      pictures.hidden = !chat.scans.length;
+      if (pictures.children.length !== chat.scans.length) pictures.replaceChildren(...chat.scans.map((p, i) => h('img', { src: `data:image/jpeg;base64,${p}`, alt: `Page ${i + 1} of your working` })));
+      scanSaid.textContent = !scanning ? 'Is this what you wrote? Fix anything misread in the box, then press Return to check it.'
+        : { phone: 'Opening the scanner on your iPhone…', scanning: 'Point your iPhone at your page. It scans by itself, then tap Save.', reading: 'Reading your writing…' }[scanState];
+      scanText.innerHTML = read ? toHtml(byLine(scanning ? readable(box.value, false) : box.value)) : '';
+    }
+    scanRow.show(!!scanning || read);
+    const check = quicks[quick.indexOf('check')];
+    check.classList.toggle('primary', read && !scanning);
+    for (const b of quicks) b.disabled = chat.busy || !!scanning;
+    go.disabled = !!scanning;
+  }
+  function scan(start) {
+    if (chat.busy) return;
+    // The model on this Mac needs its other part to see, so offer that first.
+    if (tutor.who() === 'mac' && !tutor.mac()?.pages.ready) { wantsSight = true; drawWho(); return; }
+    hearing?.cancel();
+    if (HEARING[chat.problem] || SCANNING[chat.problem]) { chat.problem = null; drawProblem(); }
+    const before = box.value.slice(0, box.selectionStart);
+    const after = box.value.slice(box.selectionEnd);
+    tutor.wake();
+    // An ending can come before the starting has finished.
+    let over = false;
+    const job = tutor.scan({
+      onState(state) { scanState = state; drawScan(); },
+      onPicture(picture) { chat.scans = [...chat.scans, picture]; drawScan(); },
+      onText(text) {
+        const now = placeScan(before, text, after);
+        chat.draft = box.value = now.text;
+        box.setSelectionRange(now.end, now.end);
+        drawScan();
+      },
+      onEnd(why) {
+        over = true;
+        scanning = null;
+        if (!box.value.trim()) chat.scans = [];
+        if (why) { Object.assign(chat, { problem: why === 'other' ? 'scanning' : why, failed: null, who: tutor.who() }); drawProblem(); }
+        drawScan();
+        if (el.isConnected) { box.focus({ preventScroll: true }); setTimeout(() => form.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260); }
+      },
+    });
+    scanning = job;
+    start(job);
+    if (over) scanning = null;
+    drawScan();
+  }
+  const takePhotos = (e, data) => {
+    const photos = scans && tutor.ready() ? photosIn(data) : [];
+    if (!photos.length) return;
+    e.preventDefault();
+    scan((job) => job.photos(photos));
+  };
+
   // Who is answering, so it is clear whether what you ask leaves the Mac.
   const whoButton = h('button', { type: 'button', class: 'btn plain ask-who', onclick: tutor.openSettings });
 
@@ -168,8 +240,8 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
   setupRow.classList.add('ask-clip');
 
   // The model can read a page's words before it has the part that sees it.
-  const pagesRow = panel && partRow(tutor, 'pages', { idle: () => '', get: (part) => `Let it see the ${lecture ? 'slide' : 'page'}, ${gb(part.size)}` });
-  const seeRow = pagesRow && reveal(false, h('div', { class: 'ask-see' }, h('p', { class: 'soft' }, lecture
+  const pagesRow = (panel || scans) && partRow(tutor, 'pages', { idle: () => '', get: (part) => `Let it ${scans ? 'read handwriting' : `see the ${lecture ? 'slide' : 'page'}`}, ${gb(part.size)}` });
+  const seeRow = pagesRow && reveal(false, h('div', { class: 'ask-see' }, h('p', { class: 'soft' }, scans ? 'It needs one more download, once, before it can read your handwriting.' : lecture
     ? 'It can’t see the slide without one more download. It can still answer from what’s said.'
     : 'It can only read this page’s words, so formulas may come out garbled.'), pagesRow));
 
@@ -181,15 +253,21 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
   // Over a lecture, Start over goes in the card's header, and who answers never changes.
   const form = lecture
     ? h('div', { class: 'ask-form' }, seeRow, whereRow, noticeRow, h('div', { class: 'ask-buttons' }, quicks), h('div', { class: 'ask-line' }, box, mic, stop, go))
-    : h('div', { class: 'ask-form' }, seeRow, quoteRow, box, h('div', { class: 'ask-buttons' }, quicks, over, h('span', { class: 'ask-send' }, whoButton, mic, stop, go)));
+    : h('div', { class: 'ask-form' }, seeRow, quoteRow, scanRow, box, h('div', { class: 'ask-buttons' }, quicks, over, h('span', { class: 'ask-send' }, whoButton, scanButton, mic, stop, go)));
+  if (scans) {
+    form.addEventListener('paste', (e) => takePhotos(e, e.clipboardData));
+    form.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+    form.addEventListener('drop', (e) => takePhotos(e, e.dataTransfer));
+  }
   const formRow = reveal(false, form);
   formRow.classList.add('ask-clip');
   const el = h('div', { class: `ask ask-${prompt}` }, logRow, problemRow, setupRow, formRow);
 
   // Each message is drawn once, and only a reply that is still arriving is drawn again.
   const drawn = [];
+  const scanned = (text) => { const words = h('div', { class: 'written scan-text' }); words.innerHTML = toHtml(byLine(text)); return words; };
   const bubble = (turn) => h('div', { class: 'ask-me' },
-    h('span', { class: 'soft' }), turn.quote && h('span', { class: 'soft ask-said' }, `“${turn.quote}”`), lecture && KINDS[turn.kind] && h('span', {}, KINDS[turn.kind]), turn.text && h('span', {}, turn.text));
+    h('span', { class: 'soft' }), turn.quote && h('span', { class: 'soft ask-said' }, `“${turn.quote}”`), lecture && KINDS[turn.kind] && h('span', {}, KINDS[turn.kind]), turn.text && (turn.scanned ? scanned(turn.text) : h('span', {}, turn.text)));
   function drawTurn(i) {
     const turn = chat.turns[i];
     let old = drawn[i];
@@ -251,6 +329,8 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
     go.hidden = chat.busy;
     over.hidden = chat.busy || !turns;
     for (const b of quicks) b.disabled = chat.busy;
+    if (scanButton) scanButton.disabled = chat.busy;
+    drawScan();
     if (follow && end() > 0) place.scrollTop += end() + (panel ? 0 : 16);
   }
   function drawProblem() {
@@ -289,7 +369,7 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
     whoButton.title = `${where}. Change in Settings`;
     go.title = where;
     if (seeRow) {
-      const unseen = ready && !!mac && !mac.pages.ready && (!lecture || wantsSlide || !!mac.pages.busy);
+      const unseen = ready && !!mac && !mac.pages.ready && (prompt === 'page' || wantsSight || !!(lecture && mac.pages.busy));
       if (unseen) pagesRow.draw();
       seeRow.show(unseen);
     }
@@ -323,7 +403,7 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
       const there = end() < 40;
       return () => { scroller().scrollTop = there ? scroller().scrollHeight : scrollTop; };
     },
-    destroy() { hearing?.cancel(); unwatch(); unwatchWho(); cancelAnimationFrame(frame); drawn.forEach((d) => clearTimeout(d.waking)); },
+    destroy() { hearing?.cancel(); scanning?.cancel(); unwatch(); unwatchWho(); cancelAnimationFrame(frame); drawn.forEach((d) => clearTimeout(d.waking)); },
   };
 }
 

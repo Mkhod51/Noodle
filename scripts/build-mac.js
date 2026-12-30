@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
 import { getEngine } from './get-engine.js';
 import { buildListen } from './build-listen.js';
+import { buildScan } from './build-scan.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -48,7 +49,8 @@ function machO(file) {
 if (process.platform === 'darwin') {
   // Also only made for Apple silicon.
   const listen = arch === 'arm64' ? buildListen(path.join(app, 'Contents', 'Resources', 'listen')) : null;
-  if (listen) execFileSync('codesign', ['--force', '--sign', '-', listen], { stdio: 'inherit' });
+  const scan = arch === 'arm64' ? buildScan(path.join(app, 'Contents', 'Resources', 'scan')) : null;
+  for (const helper of [listen, scan].filter(Boolean)) execFileSync('codesign', ['--force', '--sign', '-', helper], { stdio: 'inherit' });
   // Apple silicon only runs signed apps. "-" signs it for local use, without an Apple account.
   // --deep doesn't reach loose files in Resources, so the engine's are signed one by one first.
   for (const entry of engine ? fs.readdirSync(bundled, { withFileTypes: true }) : []) {

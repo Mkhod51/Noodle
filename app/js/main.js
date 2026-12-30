@@ -6,8 +6,9 @@ import { createRefs } from './refs.js';
 import { createSettings, assistant } from './settings.js';
 import { watchModel } from './model.js';
 import { connect, createChats } from './chat.js';
-import { request, problem, NAMES } from './tutor.js';
+import { readRequest, request, problem, NAMES } from './tutor.js';
 import { createListener } from './listen.js';
+import { createScanner } from './scan.js';
 import { toast } from './dom.js';
 import { menuView } from './views/menu.js';
 import { moduleView } from './views/module.js';
@@ -43,6 +44,8 @@ const connected = connect(window.noodle);
 const tutor = {
   ...model,
   listen: createListener(window.noodle),
+  // Whoever answers also reads the handwriting, so it goes nowhere the question wouldn't.
+  scan: createScanner(window.noodle, (picture, onText) => connected(tutor.who(), readRequest(picture), onText)),
   allow: window.noodle.listenAllow,
   who: () => settings.get('assistant') || startWith,
   setWho(who) { settings.set('assistant', who); changed(); },

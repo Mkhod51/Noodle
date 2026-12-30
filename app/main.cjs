@@ -10,6 +10,7 @@ const { createModel } = require('./main/model.cjs');
 const { createEngine } = require('./main/engine.cjs');
 const { createAsking, COMPANIES } = require('./main/asking.cjs');
 const { createListening } = require('./main/listening.cjs');
+const { createScanning } = require('./main/scanning.cjs');
 const { inside } = require('./main/paths.cjs');
 const { buildMenu } = require('./main/menu.cjs');
 const { WebContentsView, session } = require('electron');
@@ -31,6 +32,7 @@ let model = null;
 let engine = null;
 let lectures = null;
 let listening = null;
+let scanning = null;
 // Whether this copy of Noodle has something to run the free model with.
 let canRun = false;
 
@@ -86,6 +88,22 @@ function handleListening() {
   ipcMain.on('listen:allow', () => {
     if (mac) shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone');
   });
+}
+
+// Handwriting only goes to the app's own page. The iPhone's camera is opened by macOS, so Noodle asks for no permission.
+function handleScanning() {
+  const bin = app.isPackaged ? path.join(process.resourcesPath, 'scan') : process.env.NOODLE_SCAN;
+  scanning = createScanning({
+    bin: bin && fs.existsSync(bin) ? bin : null,
+    spawn,
+    send: (page, event) => {
+      if (!page.isDestroyed()) page.send('scan:event', event);
+    },
+  });
+  const mine = (e) => lectures.from(e.sender) === 'page';
+  ipcMain.handle('scan:phone', (e) => (mine(e) ? scanning.phone(e.sender) : { ok: false, why: 'other' }));
+  ipcMain.handle('scan:photo', (e, bytes) => (mine(e) ? scanning.photo(bytes) : { ok: false, why: 'other' }));
+  ipcMain.on('scan:stop', (e) => scanning.stop(e.sender));
 }
 
 // noodle://app/assets/... is the course material, everything else under noodle://app/ is the app itself.
@@ -173,6 +191,7 @@ else {
     ipcMain.handle('assets:install', () => assets.install());
     handleAssistant();
     handleListening();
+    handleScanning();
     lectures = createLecturePlayer();
     handleLectures();
     Menu.setApplicationMenu(buildMenu((name) => win && win.webContents.send('command', name)));
@@ -180,6 +199,6 @@ else {
     app.on('activate', () => { if (!win) openWindow(); });
   });
 
-  app.on('before-quit', () => { store?.flush(); engine?.close(); listening?.close(); });
+  app.on('before-quit', () => { store?.flush(); engine?.close(); listening?.close(); scanning?.close(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }

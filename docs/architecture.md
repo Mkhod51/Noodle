@@ -128,6 +128,10 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | `listenStop()` | `listen:stop` | send | | the last words still arrive |
 | `onListen(fn)` | `listen:event` | to whoever is listening | `{ text, final }`, then once `{ end: true, why }` | |
 | `listenAllow()` | `listen:allow` | send | | opens System Settings at the microphone |
+| `scanPhone()` | `scan:phone` | page | opens the scanner on the iPhone | `{ ok }` or `{ ok: false, why: 'noscan' }` |
+| `scanPhoto(bytes)` | `scan:photo` | page | `Uint8Array`, a photo macOS can open | `{ ok, picture }`, a JPEG in base64, or `{ ok: false, why: 'noscan' \| 'unreadable' \| 'other' }` |
+| `scanStop()` | `scan:stop` | send | | gives up on the iPhone |
+| `onScan(fn)` | `scan:event` | to the page | `{ phone }`, `{ picture }` for each page, then once `{ end: true, why }` | |
 | `onCommand(fn)` | `command` | to the main page only | command name | |
 | `lectureOpen({ url, title, bounds, about })` | `lecture:open` | page | `bounds` = `{ x, y, width, height }` in CSS px; `about` = `{ name, module, title, topics }` | `{ ok }` or `{ ok: false, why: 'address' \| 'bounds' \| 'window' \| 'sender' }` |
 | `lectureBounds(bounds)` | `lecture:bounds` | page | | `{ ok }` |
@@ -218,6 +222,10 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 6. Pieces come back on `ai:text`. `readable()` hides private notes and unfinished maths, and `toReplyHtml()` in `markdown.js` draws it.
 
 Chats live in memory until you quit, one per question (`<mod>/<question>`) or document (`<mod>/<sub>/<tab>`). Lecture chats are kept by the main process.
+
+### Handwriting
+
+The scan button under a question, or a photo pasted or dropped there. `native/scan.swift` gets a straightened page: `scan phone` presses macOS's own Scan Documents item, so Noodle needs no camera permission, and `scan photo` finds the paper in a photo. `js/scan.js` sends each page to whoever answers with `readRequest()` in `tutor.js`, which only copies it out. The text goes in the box, shown as maths above it, and Return checks it. The check gets the text, not the picture: in a trial the small model missed a mistake when it marked from a photo and found it in the text. On the Mac it needs the model's `pages` part. Mac and iPhone need the same Apple Account, and Bluetooth and Wi-Fi on.
 
 ### Who answers
 
@@ -333,6 +341,7 @@ Not covered: the screens (`app/js/views`), `card.js`, `model.js`, `pdf.js`, `dom
 | `NOODLE_ASSETS` | Course files folder | honoured |
 | `NOODLE_GEMINI`, `NOODLE_OPENAI`, `NOODLE_CLAUDE` | Stand-in server for that company | ignored |
 | `NOODLE_ENGINE` | Path to `llama-server` or a stand-in | ignored |
+| `NOODLE_SCAN` | Path to the scan helper or a stand-in | ignored |
 | `NOODLE_LISTEN` | Path to the speech helper or a stand-in | ignored |
 | `NOODLE_MODEL` | JSON file replacing the list of model files | ignored |
 | `NOODLE_ARCH` | Build architecture for `npm run dist` | |
