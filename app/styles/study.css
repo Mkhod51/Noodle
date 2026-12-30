@@ -12,8 +12,8 @@
 .pair .icon-btn:first-child { border-radius: 8px 0 0 8px; }
 .pair .icon-btn:last-child { border-radius: 0 8px 8px 0; box-shadow: -1px 0 0 var(--bg); }
 .pair .icon-btn:active { transform: none; }
-/* The tick draws itself in as the button settles into being done. */
-.done { min-width: 116px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; }
+/* The tick draws itself in as the button settles into being done. Its colours change at once, or the writing would vanish on the way. */
+.done { transition: transform 0.1s, filter 0.15s; min-width: 116px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; }
 .done .icon { width: 0; margin-right: 0; stroke-width: 2.2; stroke-dasharray: 16; stroke-dashoffset: 16; transition: width 0.25s var(--ease), margin 0.25s var(--ease), stroke-dashoffset 0.3s 0.12s; }
 .done[data-on='true'] { background: var(--raised); color: var(--accent); }
 .done[data-on='true'] .icon { width: 14px; margin-right: 7px; stroke-dashoffset: 0; }

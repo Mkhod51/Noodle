@@ -35,12 +35,12 @@ This sends the files you added to that company. Check your university allows it.
 
 ## What it does
 
-- **Main menu**: each module with its progress, the questions you've done and the days left until its exam. **Continue** goes back to where you stopped, with the same tabs, page and open answers. Around them:
+- **Main menu**: **Continue** goes back to where you stopped, with the same tabs, page and open answers, or on to the next subtopic if you finished that one. Under it is each module, with its progress and the days left until its exam. Below them is a shelf that shows one of these at a time, and you choose which in Settings:
   - **Revisit**: questions you've labelled **Shaky** or **Needs revisiting**, then subtopics rated 1 or 2, then ticked ones with questions left.
   - **Question of the day**: one from a subtopic you've ticked, the same all day.
-  - **Activity**: a square for each day of the last year, stronger the more you ticked.
+  - **Activity**: a square for each day of the last six months, beside the shelf, stronger the more you ticked.
   - **Pinned** and **Recent**: press the pin on any subtopic or file to keep it here.
-  - **Quick note**: a box for things to ask or look up. It saves as you type.
+  - **Note**: a box for things to ask or look up. It saves as you type.
 - **Module page**: every topic and subtopic, with ticks, questions done, a confidence rating from 1 to 4, how many subtopics a week will finish it by the exam, and the textbook, past papers, problem sets and notes. **Skip** leaves a subtopic for later: Noodle stops suggesting it, but it still counts as left to do, until you bring it back or tick it.
 - **Lectures**: each module's recordings, by week. One opens in Echo360's own player, filling most of the window. Press **Ask** in the corner for a card with the study assistant. Drag it where you like, resize it or close it, and Noodle remembers where you had it. It knows what's being said and, once you have the model's picture part, what's on the screen. Only the free model on your Mac answers here, whoever answers elsewhere: the university is reported not to allow recordings on AI platforms. **Explain the last minute** and **Explain this slide** are one press. Recordings are only streamed, never saved.
 - **Study**: two sides with a divider you can drag. Each side has tabs for Notes, Textbook, Questions and Quiz, and **+** opens any other file. The textbook's contents and index pages are clickable, and you can type a page number.
@@ -48,7 +48,7 @@ This sends the files you added to that company. Check your university allows it.
 - **Quiz**: three multiple choice questions on each subtopic, to check you understood it. Pick a choice to see if it's right and why.
 - **Ask**: a study assistant, free on your Mac or using your own Gemini, OpenAI or Claude key. Under a question it already knows the question and its answer, so it can check your working or give you a hint without giving the answer away. Under a quiz question it gives hints until you pick, then explains the answer. Press the microphone to say your working instead of typing it. The button moves with your voice while it listens, and what you say is turned into text on your Mac (this needs macOS 26 or newer). The speech bubble above notes and books asks about the page you're on, or the part you've highlighted. That chat sits under the pages or beside them: the button next to the bubble moves it.
 - **Scan your working**: press the scan button under a question and your iPhone's scanner opens. Noodle reads the page, shows you what it read so you can fix it, then checks it. You can also paste or drop in a photo. Your Mac and iPhone need the same Apple Account, with Bluetooth and Wi-Fi on.
-- **Settings**: who answers in the assistant, exam dates, colour theme, dark or white pages, and your modules.
+- **Settings**: who answers in the assistant, exam dates, 15 colour themes, accent colours, lettering, how much things move, sounds, what the main menu shows, how pages look, and your modules.
 
 The assistant has two ways of answering. You choose in Settings:
 

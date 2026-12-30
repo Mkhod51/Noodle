@@ -38,8 +38,8 @@ Short how-tos. Background is in [architecture.md](architecture.md). Finish each 
 ## Add a theme
 
 1. `app/styles/themes.css`: copy a `[data-theme='...']` block and set every variable.
-2. `app/js/settings.js`: add `{ id, name }` to `THEMES`. The swatch in Settings follows by itself.
-3. A light theme also needs what `paper` has: `color-scheme: light`, the hover rule in `base.css` and the two page rules in `study.css`, which name `paper`.
+2. `app/js/settings.js`: add `{ id, name, shade }` to `THEMES`, where `shade` is its `--bg`. Its picture in Settings follows by itself, and `npm test` checks that it can be read.
+3. A light theme also needs `light: true`. That puts `data-tone="light"` on the page, which the styles use.
 
 The lecture video and the window behind it use a fixed dark colour (`DARK` in `main/lectures.cjs`, `backgroundColor` in `main.cjs`).
 
