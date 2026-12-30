@@ -1,4 +1,5 @@
 // Builds dist/Noodle.app and dist/Noodle-mac.zip. Run it on a Mac:  npm run dist
+// NOODLE_NAME="Noodle 2" builds one to try beside the real app, with its own name, data and keys.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -10,6 +11,7 @@ import { buildScan } from './build-scan.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
+const name = process.env.NOODLE_NAME || 'Noodle';
 const arch = process.env.NOODLE_ARCH || 'arm64';
 // Runs the free model. It is only made for Apple silicon.
 const engine = arch === 'arm64' ? await getEngine() : null;
@@ -20,19 +22,24 @@ const [folder] = await packager({
   overwrite: true,
   platform: 'darwin',
   arch,
-  name: 'Noodle',
-  appBundleId: 'com.mkhod51.noodle',
+  name,
+  appBundleId: `com.mkhod51.${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
   appCategoryType: 'public.app-category.education',
   icon: path.join(root, 'build', 'icon.icns'),
   asar: true,
+  // The name decides where the app keeps its data, so it has to be right inside the app too.
+  afterCopy: [async ({ buildPath }) => {
+    const file = path.join(buildPath, 'package.json');
+    fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), productName: name }, null, 2));
+  }],
   // What the Mac says when it asks about the microphone.
   extendInfo: { NSMicrophoneUsageDescription: 'So you can say your working or a question instead of typing it. What you say is turned into text on this Mac.' },
   // Course files never go in the app, so the download can be public.
   ignore: [/^\/(assets|dist|build|docs|native|scripts|test|\.git|\.github|\.claude)($|\/)/, /^\/([A-Z]+\.md|\.gitignore)$/],
 });
 
-const app = path.join(folder, 'Noodle.app');
-const zip = path.join(dist, 'Noodle-mac.zip');
+const app = path.join(folder, `${name}.app`);
+const zip = path.join(dist, `${name.replace(/ /g, '-')}-mac.zip`);
 const bundled = path.join(app, 'Contents', 'Resources', 'engine');
 // Copied here and not with the packager's extraResource, which turns the dylibs' symlinks into paths on this computer.
 if (engine) fs.cpSync(engine, bundled, { recursive: true, verbatimSymlinks: true });

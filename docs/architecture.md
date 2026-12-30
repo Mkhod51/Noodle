@@ -379,6 +379,7 @@ Not covered: the screens (`app/js/views`), `card.js`, `model.js`, `pdf.js`, `dom
 | `NOODLE_LISTEN` | Path to the speech helper or a stand-in | ignored |
 | `NOODLE_MODEL` | JSON file replacing the list of model files | ignored |
 | `NOODLE_ARCH` | Build architecture for `npm run dist` | |
+| `NOODLE_NAME` | Builds the app under another name, with its own data, to try beside the real one | |
 | `NOODLE_APP`, `NOODLE_FILES` | Where `install.sh` puts things | |
 
 ## Build, install, update and release
