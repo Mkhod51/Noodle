@@ -1,7 +1,7 @@
 {
   "name": "noodle",
   "productName": "Noodle",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A study app for your own university modules",
   "license": "GPL-3.0-only",
   "private": true,
@@ -9,6 +9,7 @@
   "main": "app/main.cjs",
   "scripts": {
     "start": "electron .",
+    "demo": "node scripts/demo/run.js",
     "check": "node scripts/check-modules.js",
     "test": "node --test test/*.test.js",
     "new-module": "node scripts/new-module.js",
