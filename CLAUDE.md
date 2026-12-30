@@ -23,6 +23,7 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
 - One AI feature: the study assistant, under a question or a quiz question, under or beside a page, or in the card over a lecture, and only when asked. The student picks who answers in Settings: a free model on the Mac (the default) or their own Gemini, OpenAI or Claude key. Lectures always use the one on the Mac. It never opens by itself and never changes who answers by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
 - The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
+- A question can be labelled Shaky or Needs revisiting, one at a time. Labels are separate from ticks, and only the student puts them on or takes them off.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
 - Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js and `leave` in dom.js.
 - Official answers come first and are marked Official. Nothing in the app says who or what wrote an answer, a question or a quiz.
@@ -61,7 +62,7 @@ app/js/quiz.js           reads a subtopic's quiz; views/quiz.js shows it
 app/js/lectures.js       reads a module's lectures.json and groups it by week
 app/js/tutor.js          what the assistant is told: instructions, the question or page, the conversation
 app/js/chat.js           keeps each conversation; views/ask.js shows it
-app/js/progress.js       ticks, skips, questions done, confidence, exam dates
+app/js/progress.js       ticks, skips, questions done, question labels, confidence, exam dates
 app/js/activity.js       what was ticked on each day, for the grid on the main menu
 app/js/refs.js, places.js   saved pointers (recent, pins); tabs, scroll, open answers and Continue
 app/js/suggest.js        what to revisit, the question of the day, exam pace

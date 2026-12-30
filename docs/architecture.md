@@ -89,7 +89,7 @@ There is no router. `main.js` keeps `history`, a list of places such as `{ view:
 | --- | --- | --- |
 | `menu` | `views/menu.js` (panels in `views/panels.js`) | |
 | `module` | `views/module.js` | `mod`, `topic`, `folder`, `scroll` |
-| `study` | `views/study.js` (two of `views/pane.js`) | `mod`, `sub` or `file` |
+| `study` | `views/study.js` (two of `views/pane.js`) | `mod`, `sub` or `file`, and `question` to open at one, used once |
 | `settings` | `views/settings.js` | `focus` |
 | `lecture` | `views/lecture.js` | `mod`, `lecture` |
 
@@ -153,6 +153,7 @@ One JSON object in the user data folder (`~/Library/Application Support/Noodle/`
 | `done` | `{ "<mod>/<sub>": true }` | `progress.js` |
 | `skipped` | `{ "<mod>/<sub>": true }` | `progress.js` |
 | `answered` | `{ "<mod>/<question>": true }` | `progress.js` |
+| `labels` | `{ "<mod>/<question>": "shaky" or "revisit" }` | `progress.js` |
 | `confidence` | `{ "<mod>/<sub>": 1..4 }` | `progress.js` |
 | `exams` | `{ "<mod>": "YYYY-MM-DD" }` | `progress.js` |
 | `activity` | `{ "YYYY-MM-DD": ["sub:<mod>/<sub>", "q:<mod>/<question>"] }` | `activity.js` |
