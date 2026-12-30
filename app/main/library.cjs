@@ -23,7 +23,10 @@ function writeSafely(file, text) {
   fs.renameSync(temp, file);
 }
 
-function createLibrary({ dir, unzip, trash }) {
+// Whether there is a PDF or a zip somewhere near the top of a folder. Safari opens zips into folders by itself.
+const holdsFiles = (at, depth = 0) => entries(at).some((e) => !e.name.startsWith('.') && (e.isFile() ? /\.(pdf|zip)$/i.test(e.name) : e.isDirectory() && depth < 4 && holdsFiles(path.join(at, e.name), depth + 1)));
+
+function createLibrary({ dir, unzip, trash, downloads }) {
   const folder = (code) => {
     if (!CODE.test(code || '')) throw new Error('That module name can’t be used.');
     return path.join(dir(), code);
@@ -141,8 +144,21 @@ function createLibrary({ dir, unzip, trash }) {
     }
   }
 
+  // What has arrived in Downloads since a time, newest first. Only looks when asked, and changes nothing there.
+  function arrived(since) {
+    const at = downloads();
+    // A folder macOS won't let Noodle read is not the same as an empty one.
+    const found = fs.readdirSync(at, { withFileTypes: true });
+    return found.filter((e) => !e.name.startsWith('.') && (e.isFile() ? /\.(pdf|zip)$/i.test(e.name) : e.isDirectory())).flatMap((e) => {
+      const file = path.join(at, e.name);
+      const stat = fs.statSync(file, { throwIfNoEntry: false });
+      const when = stat && Math.max(stat.birthtimeMs, stat.mtimeMs);
+      return stat && when >= since && (e.isFile() || holdsFiles(file)) ? [{ name: e.name, path: file, when, folder: e.isDirectory() }] : [];
+    }).sort((a, b) => b.when - a.when).slice(0, 300);
+  }
+
   return {
-    list, add, read, write, text, bring,
+    list, add, read, write, text, bring, arrived,
     where: (file) => { const at = path.join(dir(), file); return at.startsWith(dir() + path.sep) ? at : null; },
     // Goes to the Bin, so it can be put back.
     remove: async (code) => { await trash(mine(code)); return { ok: true }; },

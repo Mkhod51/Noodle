@@ -105,6 +105,8 @@ const setup = createSetup(window.noodle, {
 
 function go(place, { replace = false } = {}) {
   if (replace) history.pop();
+  // Once a module is made, Back skips the questions that made it.
+  if (place.view === 'setup') while (history[history.length - 1]?.view === 'add') history.pop();
   // The main menu is the start, so there is nothing to go back to from it.
   if (place.view === 'menu') history.length = 0;
   if (place.view === 'module') place = modulePlace(place.mod);

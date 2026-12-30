@@ -26,42 +26,48 @@ function fold(title, body, open = false) {
   return el;
 }
 
-// How to download a module, one fold for each kind of site.
-export function downloadGuide(setup, open = false) {
-  const box = h('div', { class: 'download-guide' });
-  setup.downloading().then((text) => {
-    const [, ...parts] = text.split(/^## /m);
-    box.append(...parts.map((part) => {
-      const [title, ...rest] = part.split('\n');
-      const body = h('div', { class: 'written' });
-      body.innerHTML = toHtml(rest.join('\n'));
-      return fold(title, body);
-    }));
-  });
-  return fold('How to download your module', [soft('Get your module’s files from your university’s site, then add them here. Open the site yours uses.'), box], open);
+// The parts of the download guide by title, such as "Moodle".
+async function guideParts(setup) {
+  const [, ...parts] = (await setup.downloading()).split(/^## /m);
+  return new Map(parts.map((part) => {
+    const [title, ...rest] = part.split('\n');
+    const body = h('div', { class: 'written' });
+    body.innerHTML = toHtml(rest.join('\n'));
+    return [title, body];
+  }));
 }
 
-// The first step: a name. Everything else happens on the module's own setup page.
-export function addView({ go, back, setup, reload }) {
-  const code = h('input', { type: 'text', maxlength: '24', placeholder: 'CS101', 'aria-label': 'Module code', autocomplete: 'off', spellcheck: 'false' });
-  const name = h('input', { type: 'text', maxlength: '80', placeholder: 'Introduction to Programming', 'aria-label': 'Module name', autocomplete: 'off' });
-  const problem = h('p', { class: 'key-problem', role: 'status', hidden: true });
-  const WHY = { code: 'Use letters, numbers, spaces and hyphens for the code, up to 24 of them.', taken: 'You already have a module or folder with that code.' };
-  const form = h('form', { class: 'add-form', onsubmit: async (e) => {
-    e.preventDefault();
-    const got = await window.noodle.modules.add({ code: code.value, name: name.value });
-    problem.hidden = got.ok;
-    if (!got.ok) { problem.textContent = WHY[got.why] || got.error || 'That didn’t work.'; code.focus(); return; }
-    await reload();
-    go({ view: 'setup', mod: got.id }, { replace: true });
-  } },
-  h('label', {}, h('span', {}, 'Code'), code), h('label', {}, h('span', {}, 'Name'), name), h('button', { type: 'submit', class: 'btn primary' }, 'Next'));
-  requestAnimationFrame(() => code.focus());
-  return { el: h('div', { class: 'screen settings' },
-    h('header', { class: 'topbar drag' }, iconButton('left', 'Back', back), h('strong', {}, 'Add a module')),
-    h('main', { class: 'settings-main' },
-      h('section', {}, h('h2', {}, 'What is it called?'), soft('If it has no code, make up a short name.'), form, problem),
-      h('section', {}, downloadGuide(setup)))) };
+// The three ways to get a module's files. The student picks one at the start and can change it later.
+const GET = [
+  { id: 'have', name: 'I already have my files', about: 'They’re on this Mac, in a folder, a zip or as PDFs.', short: 'I have them' },
+  { id: 'myself', name: 'I’ll download them myself', about: 'Steps for Moodle, Canvas, Blackboard and ordinary web pages.', short: 'Download them myself' },
+  { id: 'ai', name: 'I’ll use AI to download them', about: 'Claude or ChatGPT goes through your module’s page in your browser and downloads everything.', short: 'Use AI to download them' },
+];
+
+// First how, then a name. The rest is on the module's own setup page.
+export function addView({ go, back, reload, state }) {
+  const main = h('main', { class: 'settings-main' });
+  const choose = () => main.replaceChildren(h('section', {}, h('h2', {}, 'How will you get its files?'), soft('Noodle works from your module’s notes, problem sheets and past papers.'),
+    h('div', { class: 'choices' }, GET.map((w) => h('button', { type: 'button', onclick: () => go({ view: 'add', way: w.id }) }, h('span', {}, h('strong', {}, w.name), h('span', { class: 'soft' }, w.about)), icon('right', 14))))));
+  const naming = () => {
+    const code = h('input', { type: 'text', maxlength: '24', placeholder: 'CS101', 'aria-label': 'Module code', autocomplete: 'off', spellcheck: 'false' });
+    const name = h('input', { type: 'text', maxlength: '80', placeholder: 'Introduction to Programming', 'aria-label': 'Module name', autocomplete: 'off' });
+    const problem = h('p', { class: 'key-problem', role: 'status', hidden: true });
+    const why = { code: 'Use letters, numbers, spaces and hyphens for the code, up to 24 of them.', taken: 'You already have a module or folder with that code.' };
+    const form = h('form', { class: 'add-form', onsubmit: async (e) => {
+      e.preventDefault();
+      const got = await window.noodle.modules.add({ code: code.value, name: name.value });
+      problem.hidden = got.ok;
+      if (!got.ok) { problem.textContent = why[got.why] || got.error || 'That didn’t work.'; code.focus(); return; }
+      await reload();
+      go({ view: 'setup', mod: got.id, way: state.way }, { replace: true });
+    } },
+    h('label', {}, h('span', {}, 'Code'), code), h('label', {}, h('span', {}, 'Name'), name), h('button', { type: 'submit', class: 'btn primary' }, 'Next'));
+    main.replaceChildren(h('section', {}, h('h2', {}, 'What is it called?'), soft('If it has no code, make up a short name.'), form, problem));
+    requestAnimationFrame(() => code.focus());
+  };
+  if (state.way) naming(); else choose();
+  return { el: h('div', { class: 'screen settings setup' }, h('header', { class: 'topbar drag' }, iconButton('left', 'Back', back), h('strong', {}, 'Add a module')), main) };
 }
 
 const WHY = {
@@ -73,7 +79,7 @@ const WHY = {
 };
 
 // A module's files, what each is for, and the ways to have an AI set it up.
-export function setupView({ mod, go, back, setup, saved, reload }) {
+export function setupView({ mod, go, back, setup, saved, reload, state }) {
   const { noodle } = window;
   const { code } = mod;
   let now = null;
@@ -88,7 +94,7 @@ export function setupView({ mod, go, back, setup, saved, reload }) {
     drop.inert = true;
     try {
       const { added, same, skipped, bad } = await setup.bring(code, paths);
-      if (added.length) guide.close();
+      if (added.length) { found.clear(); getting.close(); }
       const other = skipped.filter((s) => /\.(pptx?|docx?|key|odp|odt|rtf)$/i.test(s));
       say([added.length ? `Added ${plural(added.length, 'file')}.` : 'No new files were added.', same && `${plural(same, 'file')} ${same === 1 ? 'was' : 'were'} already here.`,
         bad.length && `Couldn’t open ${bad.join(', ')}.`,
@@ -96,13 +102,114 @@ export function setupView({ mod, go, back, setup, saved, reload }) {
     } catch (e) { say(e.message); }
     drop.inert = false;
   };
-  const guide = downloadGuide(setup, !mod.files.length);
   const drop = h('div', { class: 'drop' }, h('strong', {}, 'Drop your files here'), h('span', { class: 'soft' }, 'A folder, zips or PDFs. Noodle copies them, so yours stay where they are.'),
     button('Choose files', async () => bring(await noodle.modules.choose())));
   const over = (on) => (e) => { e.preventDefault(); drop.classList.toggle('over', on); };
   drop.addEventListener('dragover', over(true));
   drop.addEventListener('dragleave', over(false));
   drop.addEventListener('drop', (e) => { over(false)(e); bring([...e.dataTransfer.files].map((f) => noodle.pathOf(f)).filter(Boolean)); });
+
+  // ---------- Getting them ----------
+  // What has turned up in Downloads since this screen opened. macOS asks before the first look, so it waits for a press.
+  const since = Date.now();
+  const found = (() => {
+    const rows = h('ul', { class: 'setup-files' });
+    const note = h('span', { class: 'soft', role: 'status' }, 'Noodle can show what you’ve just downloaded, so you don’t have to find it.');
+    const off = new Set();
+    let list = [];
+    let timer = null;
+    let at = since - 60000;
+    const chosen = () => list.filter((f) => !off.has(f.path));
+    const add = button('Add', () => bring(chosen().map((f) => f.path)), true);
+    add.hidden = true;
+    const look = button('Look in Downloads', () => { look.hidden = true; check(); });
+    const draw = () => {
+      const n = chosen().length;
+      add.hidden = !list.length;
+      add.disabled = !n;
+      add.textContent = n === list.length && n > 1 ? `Add all ${n}` : `Add ${n}`;
+      note.textContent = list.length ? 'New in Downloads' : 'Nothing new yet. Files show here as they arrive.';
+      rows.replaceChildren(...list.map((f) => h('li', {}, tick(`Add ${f.name}`, !off.has(f.path), () => { if (off.has(f.path)) off.delete(f.path); else off.add(f.path); requestAnimationFrame(draw); return !off.has(f.path); }), h('span', { class: 'setup-name' }, h('span', {}, f.name)))));
+    };
+    const check = async () => {
+      clearTimeout(timer);
+      if (gone) return;
+      try {
+        const now_ = await setup.arrived(at);
+        if (now_.map((f) => f.path).join() !== list.map((f) => f.path).join() || !timer) { list = now_; draw(); }
+        timer = setTimeout(check, 3000);
+      } catch { look.hidden = false; note.textContent = 'Noodle can’t see your Downloads folder. Allow it in System Settings, under Privacy & Security, Files and Folders, or drop the files below.'; }
+    };
+    return { el: h('div', { class: 'found' }, h('div', { class: 'key' }, note, look, add), rows), clear() { at = Date.now(); list = []; off.clear(); if (look.hidden) draw(); }, stop() { clearTimeout(timer); } };
+  })();
+
+  const getting = (() => {
+    const HAVE = h('div', {}, soft('Drop in everything for this module at once: notes, problem sheets, solutions, past papers and the textbook. Noodle works out which is which.'));
+
+    // Themselves: the site, then its steps, then what arrived.
+    const sites = ['Moodle', 'Canvas', 'Blackboard', 'Web page', 'OneDrive or Drive'];
+    const titles = { 'Web page': 'A web page with links', 'OneDrive or Drive': 'Teams, OneDrive or Google Drive' };
+    let site = saved.get('setupSite') || 'Moodle';
+    const steps = h('div');
+    const what = h('div', { class: 'download-guide' });
+    let parts = null;
+    const pick = sites.map((name) => h('button', { type: 'button', role: 'radio', onclick: () => { site = name; saved.set('setupSite', name); drawSite(); } }, name));
+    const drawSite = () => { sites.forEach((s, i) => pick[i].setAttribute('aria-checked', String(s === site))); if (parts) steps.replaceChildren(parts.get(titles[site] || site)); };
+    guideParts(setup).then((got) => { parts = got; drawSite(); what.append(...['What to get', 'Slides that aren’t PDFs', 'Fair use'].map((t) => fold(t, got.get(t)))); });
+    const MYSELF = h('div', {}, h('ol', { class: 'setup-steps' },
+      h('li', {}, h('span', {}, 'Where does your university put its files?'), h('div', { class: 'segments', role: 'radiogroup', 'aria-label': 'Your university’s site' }, pick)),
+      h('li', {}, h('span', {}, 'Download everything for this module.'), h('div', { class: 'download-guide' }, steps)),
+      h('li', {}, h('span', {}, 'Add what you downloaded.'))), what);
+
+    // AI: the module's page, whose AI, one-time setup, the request, then what arrived.
+    const address = h('input', { type: 'url', placeholder: 'https://', 'aria-label': 'Address of your module’s page', spellcheck: 'false', autocomplete: 'off' });
+    address.addEventListener('input', () => { problem.hidden = true; });
+    const problem = h('p', { class: 'key-problem', role: 'status', hidden: true }, 'Paste the address of your module’s page first. It starts with https://');
+    const request = async (who) => {
+      let ok = false;
+      try { ok = new URL(address.value.trim()).protocol === 'https:'; } catch { /* Said below. */ }
+      problem.hidden = ok;
+      if (!ok) { address.focus(); return null; }
+      return setup.fetching(mod, address.value.trim(), who);
+    };
+    const send = (who, then) => async () => { const text = await request(who); if (text) then(text); };
+    const addNoodle = h('p', { class: 'key-problem', hidden: true }, 'Claude didn’t open. Install the Claude app from claude.ai/download, sign in, and press this again.');
+    const link = (name, url) => h('button', { type: 'button', class: 'btn', onclick: () => window.open(url) }, name);
+    const whose = [
+      { id: 'claude', name: 'Claude', el: h('div', {}, soft('Needs the Claude app, Google Chrome and a paid Claude plan. When it’s done, Claude puts the files into Noodle for you.'), h('ol', { class: 'setup-steps' },
+        h('li', {}, h('span', {}, 'Once only: add Claude to Chrome, and sign in to it there. Then turn it on in the Claude app, in Settings, under Connectors.'), link('Get Claude for Chrome', 'https://claude.com/chrome')),
+        h('li', {}, h('span', {}, 'Once only: add Noodle to the Claude app. Press Install when Claude asks.'), button('Add Noodle to Claude', async () => { const got = await noodle.claude.install(); addNoodle.hidden = got.ok; }), addNoodle),
+        h('li', {}, h('span', {}, 'In Chrome, sign in to your university’s site.')),
+        h('li', {}, h('span', {}, 'Open a chat with the request filled in, turn on Claude in Chrome from its Connectors menu, and send it. Claude asks before it downloads.'), button('Open in Claude', send('claude', (t) => noodle.claude.open(t)), true), button('Copy the request', send('claude', (t) => copy(t, 'Copied')))))) },
+      { id: 'chatgpt', name: 'ChatGPT', el: h('div', {}, soft('Needs the ChatGPT app for Mac and Google Chrome. How much it can do depends on your plan.'), h('ol', { class: 'setup-steps' },
+        h('li', {}, h('span', {}, 'Once only: in the ChatGPT app, open Settings, then Computer Use, and install it for Chrome.'), link('Get the ChatGPT app', 'https://chatgpt.com/download/')),
+        h('li', {}, h('span', {}, 'In Chrome, sign in to your university’s site.')),
+        h('li', {}, h('span', {}, 'Start a new chat in the ChatGPT app, type @ and choose Chrome, then paste the request and send it. ChatGPT asks before it downloads.'), button('Copy the request', send('chatgpt', (t) => copy(t, 'Copied')), true)),
+        h('li', {}, h('span', {}, 'When it’s done, add the files here.')))) },
+    ];
+    let who = saved.get('setupFetch') || 'claude';
+    const whoFolds = whose.map((w) => reveal(w.id === who, w.el));
+    const whoPick = whose.map((w) => h('button', { type: 'button', role: 'radio', onclick: () => { who = w.id; saved.set('setupFetch', who); drawWho(); } }, w.name));
+    const drawWho = () => whose.forEach((w, i) => { whoPick[i].setAttribute('aria-checked', String(w.id === who)); whoFolds[i].show(w.id === who); });
+    drawWho();
+    const AI = h('div', {}, h('p', { class: 'warn' }, 'The AI uses your browser as you, signed in, and what’s on those pages goes to that company. Check your university allows it, and stay nearby while it works.'),
+      h('label', { class: 'address' }, h('span', {}, 'Your module’s page'), address), problem,
+      h('div', { class: 'segments', role: 'radiogroup', 'aria-label': 'Which AI' }, whoPick), whoFolds);
+
+    const bodies = { have: HAVE, myself: MYSELF, ai: AI };
+    let at = state.way || null;
+    const folds = GET.map((w) => reveal(w.id === at, h('div', { class: 'get-pane' }, bodies[w.id])));
+    const arrivals = reveal(at === 'myself' || at === 'ai', found.el);
+    const names = GET.map((w) => h('button', { type: 'button', role: 'radio', onclick: () => show(at === w.id ? null : w.id) }, w.short));
+    const show = (next) => {
+      at = next;
+      state.way = next;
+      GET.forEach((w, i) => { names[i].setAttribute('aria-checked', String(w.id === at)); folds[i].show(w.id === at); });
+      arrivals.show(at === 'myself' || at === 'ai');
+    };
+    show(at);
+    return { el: h('div', { class: 'getting' }, h('div', { class: 'segments', role: 'radiogroup', 'aria-label': 'How to get the files' }, names), folds, arrivals), close: () => show(null) };
+  })();
 
   const fileList = h('ul', { class: 'setup-files' });
   const select = (label, options, value, pick, disabled) => {
@@ -297,12 +404,12 @@ export function setupView({ mod, go, back, setup, saved, reload }) {
   const el = h('div', { class: 'screen settings setup' },
     h('header', { class: 'topbar drag' }, iconButton('left', 'Back', back), h('strong', {}, code), h('span', { class: 'soft' }, mod.name), h('span', { class: 'fill' }), button('Open the module', () => go({ view: 'module', mod: mod.id }))),
     h('main', { class: 'settings-main' }, ready, checkSection,
-      h('section', {}, h('h2', {}, 'Files'), guide, drop, said, filesNote, fileList), work,
+      h('section', {}, h('h2', {}, 'Files'), getting.el, drop, said, filesNote, fileList), work,
       h('section', {}, h('h2', {}, 'Remove'), soft('Its folder goes to the Bin, and your ticks are kept in case you put it back.'), h('div', { class: 'key' }, h('span', {}, remove, ' ', keep)))));
   // The first draw needs the files read, so these wait out of sight.
   for (const s of [work, ready, checkSection]) s.hidden = true;
   let timer = null;
   const stop = setup.watch(() => { clearTimeout(timer); timer = setTimeout(draw, 60); });
   draw();
-  return { el, destroy() { gone = true; clearTimeout(timer); stop(); } };
+  return { el, destroy() { gone = true; found.stop(); clearTimeout(timer); stop(); } };
 }

@@ -59,6 +59,7 @@ function makeAddon({ addon, socket, app, version, icon }) {
       { name: 'next_part', description: 'Get the next part of setting one up' },
       { name: 'save_part', description: 'Save that part in Noodle' },
       { name: 'look_at_page', description: 'Look at a page of a file in the module' },
+      { name: 'add_downloads', description: 'Add files you just downloaded to a module' },
     ],
     compatibility: { platforms: ['darwin'] },
   };

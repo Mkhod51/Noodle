@@ -125,7 +125,7 @@ const fromPage = (run) => async (e, ...args) => {
 };
 
 function handleModules() {
-  library = createLibrary({ dir: () => assets.dir(), unzip, trash: (at) => shell.trashItem(at) });
+  library = createLibrary({ dir: () => assets.dir(), unzip, trash: (at) => shell.trashItem(at), downloads: () => (app.isPackaged ? '' : process.env.NOODLE_DOWNLOADS) || app.getPath('downloads') });
   const handle = (name, run) => ipcMain.handle(`module:${name}`, fromPage(run));
   handle('list', () => ({ ...library.list(), ...assets.status() }));
   handle('add', (what) => library.add(what));
@@ -133,6 +133,7 @@ function handleModules() {
   handle('text', (code, file) => library.text(code, file));
   handle('write', (code, what) => { library.write(code, what); return { ok: true }; });
   handle('bring', (code, paths) => library.bring(code, paths));
+  handle('arrived', (since) => ({ ok: true, files: library.arrived(Number(since) || Date.now()) }));
   handle('remove', (code) => library.remove(code));
   handle('update', () => assets.update());
   handle('show', (file) => { const at = library.where(file); if (at) shell.showItemInFolder(at); });
@@ -189,7 +190,7 @@ function handleConnections() {
     const why = await shell.openPath(file);
     return why ? { ok: false, file } : { ok: true };
   }));
-  ipcMain.handle('claude:open', fromPage((text) => shell.openExternal(`claude://claude.ai/new?q=${encodeURIComponent(String(text).slice(0, 2000))}`)));
+  ipcMain.handle('claude:open', fromPage((text) => shell.openExternal(`claude://claude.ai/new?q=${encodeURIComponent(String(text).slice(0, 6000))}`)));
 }
 
 // noodle://app/assets/... is the course material, everything else under noodle://app/ is the app itself.

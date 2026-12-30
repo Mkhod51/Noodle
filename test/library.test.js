@@ -14,7 +14,7 @@ function library() {
   const binned = [];
   // A stand-in zip: a text file naming a folder to copy.
   const unzip = async (file, to) => fs.cpSync(fs.readFileSync(file, 'utf8'), to, { recursive: true });
-  return { dir, binned, lib: createLibrary({ dir: () => dir, unzip, trash: async (at) => binned.push(at) }) };
+  return { dir, binned, lib: createLibrary({ dir: () => dir, unzip, trash: async (at) => binned.push(at), downloads: () => path.join(dir, '..', 'Downloads') }) };
 }
 
 test('modules are added once, whatever the letter case, and read back in order', () => {
@@ -72,4 +72,14 @@ test('removing a module puts its folder in the Bin', async () => {
   await lib.remove('M1');
   assert.deepEqual(binned, [path.join(dir, 'M1')]);
   await assert.rejects(lib.remove('..'));
+});
+
+test('only new PDFs, zips and folders of them are shown from Downloads', () => {
+  const { lib, dir } = library();
+  const at = path.join(dir, '..', 'Downloads');
+  assert.throws(() => lib.arrived(0), 'a folder that cannot be read is not an empty one');
+  const start = Date.now() - 1000;
+  for (const f of ['new.pdf', 'all.ZIP', 'photo.jpg', 'half.pdf.crdownload', '.secret.pdf', 'Module/Week 1/a.pdf', 'Holiday/b.jpg']) put(path.join(at, f));
+  assert.deepEqual(lib.arrived(start).map((f) => f.name).sort(), ['Module', 'all.ZIP', 'new.pdf']);
+  assert.deepEqual(lib.arrived(Date.now() + 60000), []);
 });

@@ -123,6 +123,7 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | `modules.add({ code, name })` | `module:add` | page | | `{ ok, code, id }` or `{ ok: false, why: 'code' \| 'taken' }` |
 | `modules.read(code)`, `text(code, file)`, `write(code, { mod, setup, texts })` | `module:*` | page | | `{ mod, setup }`, text, `{ ok }` |
 | `modules.bring(code, paths)` | `module:bring` | page | files, folders or zips | `{ ok, added: [{ file, from }], same, skipped }` |
+| `modules.arrived(since)` | `module:arrived` | page | time in ms | `{ ok, files: [{ name, path, when, folder }] }`, new in Downloads |
 | `modules.remove(code)`, `update()`, `show(file)`, `choose()` | `module:*` | page | | to the Bin; git pull; show in Finder; a file picker |
 | `chatgpt.status()`, `in()`, `cancel()`, `out()`, `models()`, `ask(body)`, `stop()` | `chatgpt:*` | page | | `{ on, email }`, `{ ok, why? }`, `{ ok, models }`, `{ ok, text }` |
 | `claude.status()`, `turn(on)`, `install()`, `open(text)` | `claude:*` | page | | `{ on, app }`, `{ ok }` |
@@ -227,6 +228,7 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 
 ## Setting up a module
 
+0. The student says how they get the files (`GET` in `views/setup.js`). For downloads, `library.arrived()` lists new PDFs, zips and folders in Downloads, only after they press a button. An AI in their own browser gets `app/setup/fetching.md`; Noodle never opens the university's site or sees a sign-in.
 1. `library.bring()` copies the files in. `addFiles()` in `js/setup/steps.js` guesses each one's kind from its name (`kinds.js`) and makes a basic topic of each lecture file.
 2. `nextStep()` works out the next part from what is saved: notes, then textbook, questions, solutions and missing answers. Nothing about a part is kept in memory, so setup can stop and carry on at any time, and with a different AI. New files only add parts.
 3. `promptFor()` puts together that part's sections of `app/setup/guide.md`, the subtopics so far and the text of the pages, with every line of a sheet numbered (Q1, Q2) so an AI can point at lines instead of measuring.
@@ -237,7 +239,7 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 | --- | --- | --- |
 | Copy and paste | The student | 24,000 characters |
 | ChatGPT | `runner.js`: ask, save, send mistakes back up to three times | 60,000, with page pictures |
-| Claude | Claude, through four tools: `list_modules`, `next_part`, `save_part`, `look_at_page` (`js/setup/claude.js`) | 60,000, pictures on request |
+| Claude | Claude, through five tools: `add_downloads`, `list_modules`, `next_part`, `save_part`, `look_at_page` (`js/setup/claude.js`) | 60,000, pictures on request |
 
 **Claude.** `makeAddon()` writes `Noodle.mcpb`, an extension with no packages, and opening it makes the Claude app offer to install it. `addon/server.cjs` speaks MCP over stdio and passes each call over `claude.sock`, which only this user can open. It opens Noodle if it is closed.
 

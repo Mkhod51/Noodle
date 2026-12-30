@@ -31,26 +31,34 @@ export function createSetup(noodle, { changed }) {
       return { code: mod.code, name: mod.name, progress: progressOf(mod, setup || emptySetup()), paths: mod.files.flatMap((g) => g.files.map((f) => f.file)) };
     }));
   };
-  noodle.onClaude(createAnswers({ engine, list, picture, heard: (code, title) => { Object.assign(claude, { code, title }); tell(); } }));
+
+  const DAY = 24 * 60 * 60 * 1000;
+  const arrived = async (since) => { const got = await noodle.modules.arrived(since); if (!got.ok) throw new Error(got.error); return got.files; };
+  // Copies files in, works out what each is, and makes a topic of each lecture file.
+  async function bring(code, paths) {
+    const got = await noodle.modules.bring(code, paths);
+    if (!got.ok) throw new Error(got.error || 'Those files could not be added.');
+    const files = [];
+    const bad = [];
+    for (const f of got.added) {
+      try { files.push({ ...f, pages: await pageCount(f.file) }); } catch { bad.push(f.file.split('/').at(-1)); }
+    }
+    if (files.length) await engine.edit(code, ({ mod, setup }) => addFiles(mod, setup, files));
+    return { ...got, added: files, bad };
+  }
+  noodle.onClaude(createAnswers({ engine, list, picture, bring, arrived: () => arrived(Date.now() - DAY), heard: (code, title) => { Object.assign(claude, { code, title }); tell(); } }));
 
   return {
-    engine, runner, claude, guide,
+    engine, runner, claude, guide, bring, arrived,
+    // What to ask an AI that can use the student's browser. The same words for each, but for the last line.
+    async fetching({ code, name }, address, who) {
+      const END = { claude: `When that is done, use Noodle's add_downloads tool to add the files you downloaded to ${code}. Then stop, and tell me to check them in Noodle.`, chatgpt: 'When that is done, tell me to go back to Noodle, which will show the files so I can add them.' }[who];
+      return (await page('fetching.md')).trim().replace('{MODULE}', () => [code, name].filter(Boolean).join(' ')).replace('{PAGE}', () => address || 'ask me for its address first').replace('{END}', () => END);
+    },
     downloading: () => page('downloading.md'),
     watch(fn) { watchers.add(fn); const off = runner.watch(fn); return () => { watchers.delete(fn); off(); }; },
     read: disk.read,
     state: async (code) => { const { mod, setup } = await disk.read(code); return { mod, setup: setup || emptySetup(), progress: progressOf(mod, setup || emptySetup()) }; },
-    // Copies files in, works out what each is, and makes a topic of each lecture file.
-    async bring(code, paths) {
-      const got = await noodle.modules.bring(code, paths);
-      if (!got.ok) throw new Error(got.error || 'Those files could not be added.');
-      const files = [];
-      const bad = [];
-      for (const f of got.added) {
-        try { files.push({ ...f, pages: await pageCount(f.file) }); } catch { bad.push(f.file.split('/').at(-1)); }
-      }
-      if (files.length) await engine.edit(code, ({ mod, setup }) => addFiles(mod, setup, files));
-      return { ...got, added: files, bad };
-    },
     setFile: (code, file, now) => engine.edit(code, ({ mod, setup }) => { Object.assign(setup.files[file], now); arrange(mod, setup); }),
     clearChecks: (code) => engine.edit(code, ({ setup }) => { setup.checks = []; }),
     async chatgpt(code, chosen) { model = chosen; await runner.start(code); },

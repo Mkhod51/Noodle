@@ -50,7 +50,7 @@ app/main/                store (saving), assets (where modules are kept), menu, 
 app/main/library.cjs     the modules on disk: adding, copying files in, saving, removing
 app/main/chatgpt.cjs     Sign in with ChatGPT, and asking on the student's plan
 app/main/claude.cjs, app/addon/   the private socket and the extension the Claude app uses to reach it
-app/setup/               guide.md is what an AI is told; downloading.md is the student's download guide
+app/setup/               guide.md is what an AI is told; downloading.md is the student's download guide; fetching.md is what an AI is asked when it downloads the files
 app/js/setup/            steps.js cuts the work into parts and checks replies, engine.js runs them, crop.js cuts out questions, service.js joins it to the app
 app/main/online.cjs      talks to Gemini, OpenAI or Claude and keeps the student's keys; connectors/ has what differs
 app/main/model.cjs       downloads the free model and looks after its files

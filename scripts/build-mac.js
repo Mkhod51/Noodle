@@ -32,8 +32,8 @@ const [folder] = await packager({
     const file = path.join(buildPath, 'package.json');
     fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), productName: name }, null, 2));
   }],
-  // What the Mac says when it asks about the microphone.
-  extendInfo: { NSMicrophoneUsageDescription: 'So you can say your working or a question instead of typing it. What you say is turned into text on this Mac.' },
+  // What the Mac says when it asks about Downloads and the microphone.
+  extendInfo: { NSDownloadsFolderUsageDescription: 'So it can show you the module files you just downloaded, and add the ones you choose.', NSMicrophoneUsageDescription: 'So you can say your working or a question instead of typing it. What you say is turned into text on this Mac.' },
   // Course files never go in the app, so the download can be public.
   ignore: [/^\/(assets|dist|build|docs|native|scripts|test|\.git|\.github|\.claude)($|\/)/, /^\/([A-Z]+\.md|\.gitignore)$/],
 });

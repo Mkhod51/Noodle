@@ -5,7 +5,7 @@ const ask = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 contextBridge.exposeInMainWorld('noodle', {
   load: () => ipcRenderer.invoke('store:all'),
   save: (key, value) => ipcRenderer.invoke('store:set', key, value),
-  modules: Object.fromEntries(['list', 'add', 'read', 'text', 'write', 'bring', 'remove', 'update', 'show', 'choose'].map((name) => [name, ask(`module:${name}`)])),
+  modules: Object.fromEntries(['list', 'add', 'read', 'text', 'write', 'bring', 'arrived', 'remove', 'update', 'show', 'choose'].map((name) => [name, ask(`module:${name}`)])),
   // Where a file dropped on the page is on this Mac.
   pathOf: (file) => webUtils.getPathForFile(file),
   chatgpt: Object.fromEntries(['status', 'in', 'cancel', 'out', 'models', 'ask', 'stop'].map((name) => [name, ask(`chatgpt:${name}`)])),

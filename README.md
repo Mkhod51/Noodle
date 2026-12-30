@@ -16,8 +16,11 @@ It puts Noodle in Applications and opens it. Run the same line again to update. 
 
 ## Add a module
 
-1. **Download your files** from Moodle, Canvas, Blackboard or your module's page. Noodle has a guide for each under **Add a module**, and it is [here too](app/setup/downloading.md).
-2. Press **Add a module**, give it a name, and drop in the folder, zips or PDFs. Noodle copies them, works out which are notes, sheets, solutions and past papers, and makes a topic of each lecture. You can study from there without any AI.
+1. Press **Add a module** and say how you'll get its files. Noodle walks you through each way:
+   - **I already have my files**: drop in the folder, zips or PDFs.
+   - **I'll download them myself**: steps for Moodle, Canvas, Blackboard and ordinary web pages ([here too](app/setup/downloading.md)). Noodle can show what's new in your Downloads so you can add it in one press.
+   - **I'll use AI to download them**: Claude or ChatGPT goes through your module's page in Chrome, where you're signed in, and downloads everything. [This is what it's asked to do](app/setup/fetching.md). Claude needs a paid plan for this.
+2. Noodle copies the files, works out which are notes, sheets, solutions and past papers, and makes a topic of each lecture. You can study from there without any AI.
 3. To have the topics split up, every question filed under its subtopic, and answers and quizzes written, choose how under **Set up with AI**:
 
 | | How it works | You need |

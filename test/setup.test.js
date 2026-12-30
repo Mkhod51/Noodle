@@ -231,3 +231,17 @@ test('Claude is told what to do at every turn', async () => {
   assert.ok((await say('look_at_page', { module: 'M1', file: '../../secret.pdf', page: 1 })).isError);
   assert.ok((await say('next_part', { module: 'XX9' })).isError);
 });
+
+test('Claude can add what it downloaded, by name, and nothing else', async () => {
+  const { engine } = start(['M1/files/Lecture 1.pdf']);
+  const brought = [];
+  const say = createAnswers({
+    engine, picture: async () => '', list: async () => [{ code: 'M1', name: '', progress: {}, paths: [] }],
+    arrived: async () => [{ name: 'Week 1.pdf', path: '/d/Week 1.pdf' }, { name: 'private.pdf', path: '/d/private.pdf' }],
+    bring: async (code, paths) => { brought.push([code, paths]); return { added: [1], same: 0, skipped: ['x/slides.pptx'] }; },
+  });
+  const got = await say('add_downloads', { module: 'M1', files: ['week 1.pdf', '/etc/gone.pdf'] });
+  assert.deepEqual(brought, [['M1', ['/d/Week 1.pdf']]]);
+  assert.ok(['Added 1', 'slides.pptx', 'gone.pdf'].every((t) => got.content[0].text.includes(t)));
+  assert.ok((await say('add_downloads', { module: 'M1', files: ['../../x'] })).isError);
+});

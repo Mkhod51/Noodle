@@ -57,3 +57,18 @@
 .menu-add:hover { background: var(--panel); color: var(--ink); }
 .welcome { max-width: 560px; }
 .welcome p { margin: 8px 0 20px; }
+
+/* Choosing how to get the files. */
+.choices { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.choices button { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 12px; background: var(--panel); text-align: left; transition: background 0.15s; }
+.choices button:hover { background: var(--raised); }
+.choices button > span { display: flex; flex-direction: column; gap: 3px; }
+.getting { margin-bottom: 16px; }
+.get-pane { padding-top: 14px; }
+.settings-main .get-pane p { margin: 0 0 12px; }
+.address { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.address input:focus-visible { outline-offset: -2px; }
+.get-pane > .segments + .reveal { margin-top: 12px; }
+.address input { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--raised); color: inherit; }
+.setup-steps .segments { margin-bottom: 4px; }
+.found { padding-top: 4px; }

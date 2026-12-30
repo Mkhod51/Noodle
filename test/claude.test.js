@@ -33,7 +33,7 @@ test('Claude reaches Noodle through the add-on', async () => {
   const hello = await c.ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'x', version: '1' } });
   assert.equal(hello.result.protocolVersion, '2025-06-18');
   const { result } = await c.ask('tools/list');
-  assert.deepEqual(result.tools.map((t) => t.name), ['list_modules', 'next_part', 'save_part', 'look_at_page']);
+  assert.deepEqual(result.tools.map((t) => t.name), ['list_modules', 'next_part', 'save_part', 'look_at_page', 'add_downloads']);
   const got = await c.ask('tools/call', { name: 'save_part', arguments: { module: 'M1', reply: 'REPLY: $\\frac{1}{2}$\nEND' } });
   assert.equal(got.result.content[0].text.length, 100000);
   assert.deepEqual(seen[0], ['save_part', { module: 'M1', reply: 'REPLY: $\\frac{1}{2}$\nEND' }]);

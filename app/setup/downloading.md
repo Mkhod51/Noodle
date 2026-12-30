@@ -49,7 +49,7 @@ Clicking a PDF may open it in the browser instead. Press Command and S there to 
 
 Select the folder or files and choose **Download**. A folder comes as a zip.
 
-## Slides that aren't PDFs
+## Slides that aren’t PDFs
 
 Noodle reads PDFs only. Open the file in PowerPoint, Keynote or Word, choose **File**, then **Export** or **Save As**, and pick **PDF**.
 
