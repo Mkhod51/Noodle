@@ -1,0 +1,305 @@
+import { h, icon, iconButton, toast } from '../dom.js';
+import { bar, reveal, tick } from '../widgets.js';
+import { toHtml } from '../markdown.js';
+import { KINDS, titleOf } from '../setup/kinds.js';
+import { pairOf } from '../setup/steps.js';
+import { fixPrompt, SIZES } from '../setup/engine.js';
+
+const button = (name, onclick, primary = false) => h('button', { type: 'button', class: primary ? 'btn primary' : 'btn', onclick }, name);
+const soft = (...text) => h('p', { class: 'soft' }, ...text);
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); toast(done); } catch { toast('That couldn’t be copied'); }
+}
+
+// A line that opens to show more.
+function fold(title, body, open = false) {
+  const inner = reveal(open, h('div', { class: 'fold-body' }, body));
+  const head = h('button', { type: 'button', class: 'fold', 'aria-expanded': String(open), onclick: () => {
+    const now = head.getAttribute('aria-expanded') !== 'true';
+    head.setAttribute('aria-expanded', String(now));
+    inner.show(now);
+  } }, icon('right', 14), title);
+  return h('div', { class: 'setup-fold' }, head, inner);
+}
+
+// How to download a module, one fold for each kind of site.
+export function downloadGuide(setup, open = false) {
+  const box = h('div', { class: 'download-guide' });
+  setup.downloading().then((text) => {
+    const [, ...parts] = text.split(/^## /m);
+    box.append(...parts.map((part) => {
+      const [title, ...rest] = part.split('\n');
+      const body = h('div', { class: 'written' });
+      body.innerHTML = toHtml(rest.join('\n'));
+      return fold(title, body);
+    }));
+  });
+  return fold('How to download your module', [soft('Get your module’s files from your university’s site, then add them here. Open the site yours uses.'), box], open);
+}
+
+// The first step: a name. Everything else happens on the module's own setup page.
+export function addView({ go, back, setup, reload }) {
+  const code = h('input', { type: 'text', maxlength: '24', placeholder: 'CS101', 'aria-label': 'Module code', autocomplete: 'off', spellcheck: 'false' });
+  const name = h('input', { type: 'text', maxlength: '80', placeholder: 'Introduction to Programming', 'aria-label': 'Module name', autocomplete: 'off' });
+  const problem = h('p', { class: 'key-problem', role: 'status', hidden: true });
+  const WHY = { code: 'Use letters, numbers, spaces and hyphens for the code, up to 24 of them.', taken: 'You already have a module or folder with that code.' };
+  const form = h('form', { class: 'add-form', onsubmit: async (e) => {
+    e.preventDefault();
+    const got = await window.noodle.modules.add({ code: code.value, name: name.value });
+    problem.hidden = got.ok;
+    if (!got.ok) { problem.textContent = WHY[got.why] || got.error || 'That didn’t work.'; code.focus(); return; }
+    await reload();
+    go({ view: 'setup', mod: got.id }, { replace: true });
+  } },
+  h('label', {}, h('span', {}, 'Code'), code), h('label', {}, h('span', {}, 'Name'), name), h('button', { type: 'submit', class: 'btn primary' }, 'Next'));
+  requestAnimationFrame(() => code.focus());
+  return { el: h('div', { class: 'screen settings' },
+    h('header', { class: 'topbar drag' }, iconButton('left', 'Back', back), h('strong', {}, 'Add a module')),
+    h('main', { class: 'settings-main' },
+      h('section', {}, h('h2', {}, 'What is it called?'), soft('If it has no code, make up a short name.'), form, problem),
+      h('section', {}, downloadGuide(setup)))) };
+}
+
+const WHY = {
+  signin: 'ChatGPT needs you to sign in again.', plan: 'This ChatGPT account can’t use its plan in other apps. It needs Plus or Pro.',
+  allow: 'Noodle wasn’t allowed to use your plan. Sign in again and allow it.', limit: 'You’ve reached a limit on your ChatGPT plan. Everything so far is saved, so carry on once it resets.',
+  busy: 'ChatGPT is busy. Everything so far is saved. Try again in a few minutes.', offline: 'You’re offline, or ChatGPT can’t be reached.', stopped: '',
+  model: 'That model isn’t available to you. Choose another one.', lock: 'This Mac can’t encrypt your sign-in, so Noodle won’t keep it.', cut: 'The reply was cut off. Try again.',
+  long: 'The reply was too long. Try again.', stuck: 'ChatGPT couldn’t get this part right after three tries. Try again, choose another model, or do this part with copy and paste.', other: 'Something went wrong. Everything so far is saved. Try again.',
+};
+
+// A module's files, what each is for, and the ways to have an AI set it up.
+export function setupView({ mod, go, back, setup, saved, reload }) {
+  const { noodle } = window;
+  const { code } = mod;
+  let now = null;
+  let gone = false;
+
+  // ---------- Files ----------
+  const said = h('p', { class: 'soft', role: 'status', hidden: true });
+  const say = (text) => { said.textContent = text; said.hidden = !text; };
+  const bring = async (paths) => {
+    if (!paths.length) return;
+    say('Adding your files…');
+    drop.inert = true;
+    try {
+      const { added, same, skipped, bad } = await setup.bring(code, paths);
+      const other = skipped.filter((s) => /\.(pptx?|docx?|key|odp|odt|rtf)$/i.test(s));
+      say([added.length ? `Added ${plural(added.length, 'file')}.` : 'No new files were added.', same && `${plural(same, 'file')} ${same === 1 ? 'was' : 'were'} already here.`,
+        bad.length && `Couldn’t open ${bad.join(', ')}.`,
+        other.length && `${plural(other.length, 'file')} ${other.length === 1 ? 'isn’t a PDF' : 'aren’t PDFs'}, so save ${other.length === 1 ? 'it' : 'them'} as PDF first: ${other.map((s) => s.split('/').at(-1)).slice(0, 6).join(', ')}${other.length > 6 ? ' and more' : ''}.`].filter(Boolean).join(' '));
+    } catch (e) { say(e.message); }
+    drop.inert = false;
+  };
+  const drop = h('div', { class: 'drop' }, h('strong', {}, 'Drop your files here'), h('span', { class: 'soft' }, 'A folder, zips or PDFs. Noodle copies them, so yours stay where they are.'),
+    button('Choose files', async () => bring(await noodle.modules.choose())));
+  const over = (on) => (e) => { e.preventDefault(); drop.classList.toggle('over', on); };
+  drop.addEventListener('dragover', over(true));
+  drop.addEventListener('dragleave', over(false));
+  drop.addEventListener('drop', (e) => { over(false)(e); bring([...e.dataTransfer.files].map((f) => noodle.pathOf(f)).filter(Boolean)); });
+
+  const fileList = h('ul', { class: 'setup-files' });
+  const select = (label, options, value, pick, disabled) => {
+    const el = h('select', { 'aria-label': label, disabled }, options.map((o) => h('option', { value: o.id, selected: o.id === value }, o.name)));
+    el.addEventListener('change', () => pick(el.value));
+    return el;
+  };
+  const drawFiles = () => {
+    const files = Object.entries(now.setup.files);
+    const sheets = files.filter(([, f]) => ['sheet', 'paper'].includes(f.kind)).map(([file]) => file);
+    const order = KINDS.map((k) => k.id);
+    files.sort(([a, x], [b, y]) => order.indexOf(x.kind) - order.indexOf(y.kind) || titleOf(a).localeCompare(titleOf(b), 'en', { numeric: true }));
+    fileList.replaceChildren(...files.map(([file, f]) => {
+      const name = titleOf(file);
+      const started = (f.read || 0) > 0;
+      const due = ['sheet', 'paper'].includes(f.kind) && h('label', { class: 'due', title: 'Noodle won’t have answers written for it' },
+        tick(`${name} still counts towards my mark`, !!f.due, () => { setup.setFile(code, file, { due: !f.due }); return !f.due; }), h('span', { class: 'soft' }, 'Still counts'));
+      return h('li', {}, h('span', { class: 'setup-name' }, h('span', {}, name), h('span', { class: 'soft num' }, plural(f.pages, 'page'), now.progress.files[file] && ', set up')),
+        due,
+        f.kind === 'solutions' && select(`${name} are the solutions to`, [{ id: '', name: 'Choose its sheet' }, ...sheets.map((s) => ({ id: s, name: `For ${titleOf(s)}` }))], pairOf(now.setup, file) || '', (of) => setup.setFile(code, file, { of }), started),
+        select(`What ${name} is`, KINDS, f.kind, (kind) => setup.setFile(code, file, { kind }), started));
+    }));
+    fileList.hidden = !files.length;
+    filesNote.hidden = !files.length;
+  };
+  const filesNote = soft('Check what each file is. Tick “Still counts” for work you haven’t handed in, and no answers are written for it.');
+
+  // ---------- Setting it up ----------
+  const percent = h('strong', { class: 'num' });
+  const progressBar = bar(0);
+  const status = h('span', { class: 'soft' });
+  const panes = { claude: claudePane(), chatgpt: chatgptPane(), paste: pastePane() };
+  const ways = [{ id: 'claude', name: 'Claude' }, { id: 'chatgpt', name: 'ChatGPT' }, { id: 'paste', name: 'Copy and paste' }];
+  let way = saved.get('setupWay') || 'claude';
+  const segments = ways.map((w) => h('button', { type: 'button', role: 'radio', onclick: () => { way = w.id; saved.set('setupWay', way); drawWay(); } }, w.name));
+  const folds = ways.map((w) => reveal(false, h('div', { class: 'who-pane' }, panes[w.id].el)));
+  folds.forEach((f) => f.classList.add('who-fold'));
+  const drawWay = () => {
+    ways.forEach((w, i) => { segments[i].setAttribute('aria-checked', String(w.id === way)); folds[i].show(w.id === way); });
+    panes[way].draw();
+  };
+  const work = h('section', {}, h('h2', {}, 'Set up with AI'),
+    soft('Splits your lectures into topics, files every question under one, and writes answers and quizzes. It uses the Claude or ChatGPT account you already have, not an API key.'),
+    h('p', { class: 'warn' }, 'This sends your course files to that company. Check your university allows it first. AI makes mistakes, so check anything that looks wrong.'),
+    h('div', { class: 'setup-progress' }, h('div', {}, percent, status), progressBar),
+    h('div', { class: 'segments', role: 'radiogroup', 'aria-label': 'How to set it up' }, segments), folds,
+    fold('Read the instructions the AI gets', guideText()));
+  const ready = h('section', { class: 'setup-done' }, h('h2', {}, 'It’s all set up'), soft('Add new files here as they come out, and only those get set up.'), button(`Open ${code}`, () => go({ view: 'module', mod: mod.id }), true));
+
+  function guideText() {
+    const box = h('pre', { class: 'guide-text' });
+    setup.guide().then((text) => { box.textContent = text.replace(/<!--.*?-->\n?/g, ''); });
+    return box;
+  }
+
+  function claudePane() {
+    const start = `Set up my ${code} module in Noodle. Keep going until it’s finished.`;
+    const live = soft();
+    const problem = h('p', { class: 'key-problem', hidden: true });
+    const install = button('Add Noodle to Claude', async () => {
+      const got = await noodle.claude.install();
+      problem.hidden = got.ok;
+      if (!got.ok) { problem.textContent = 'Claude didn’t open. Install the Claude app from claude.ai/download, sign in, and press this again.'; return; }
+      draw();
+    }, true);
+    const off = button('Turn off', async () => { await noodle.claude.turn(false); draw(); });
+    const on = button('Turn on', async () => { await noodle.claude.turn(true); draw(); });
+    const draw = async () => {
+      const s = await noodle.claude.status();
+      if (gone) return;
+      off.hidden = !s.on;
+      on.hidden = s.on;
+      const { claude } = setup;
+      live.textContent = claude.code === code && claude.title ? `Claude is on: ${claude.title}` : s.on ? 'Noodle is ready for Claude. Keep it open while Claude works.' : 'Noodle isn’t listening to Claude yet.';
+    };
+    return { draw, el: h('div', {},
+      soft('Claude works through your module by itself and saves each part here. It needs the Claude app for Mac, and uses your Claude plan’s normal limits.'),
+      h('ol', { class: 'setup-steps' },
+        h('li', {}, h('span', {}, 'Once only: add Noodle to the Claude app. Press Install when Claude asks.'), install),
+        h('li', {}, h('span', {}, 'Open a chat with the request filled in, and send it. Let Claude use Noodle’s tools when it asks.'), button('Open in Claude', () => noodle.claude.open(start)), button('Copy the request', () => copy(start, 'Copied')))),
+      problem, h('div', { class: 'key' }, live, off, on),
+      soft('If you reach a limit, everything so far is saved. Say “carry on setting up” once it resets.')) };
+  }
+
+  function chatgptPane() {
+    let account = null;
+    let models = null;
+    let why = '';
+    let waiting = false;
+    const box = h('div');
+    const load = async () => {
+      account = await noodle.chatgpt.status();
+      if (account.on && !models) { const got = await noodle.chatgpt.models(); if (got.ok) models = got.models; else { why = got.why; account = await noodle.chatgpt.status(); } }
+      if (!gone) show();
+    };
+    const signIn = async () => {
+      waiting = true; why = ''; show();
+      const got = await noodle.chatgpt.in();
+      waiting = false; why = got.ok ? '' : got.why; models = null;
+      await load();
+    };
+    const show = () => {
+      const run = setup.runner.state;
+      const mine = run.code === code;
+      const said_ = why || (mine && !run.busy && run.why) || '';
+      const text = WHY[said_] ?? WHY.other;
+      const note = h('p', { class: 'key-problem', hidden: !said_ || !text }, text, said_ === 'stuck' && run.problems && h('span', { class: 'soft' }, ` ${run.problems[0]}`));
+      if (!account?.on) {
+        box.replaceChildren(h('div', { class: 'key' }, h('button', { type: 'button', class: 'btn primary', disabled: waiting || !account, onclick: signIn }, 'Continue with ChatGPT'),
+          waiting && h('span', { class: 'soft' }, 'Finish signing in in your browser'), waiting && button('Cancel', () => noodle.chatgpt.cancel())), note);
+        return;
+      }
+      const pick = select('Model', models || [], saved.get('chatgptModel'), (id) => saved.set('chatgptModel', id), run.busy);
+      box.replaceChildren(
+        h('div', { class: 'key' }, h('span', { class: 'soft' }, `Signed in${account.email ? ` as ${account.email}` : ''}`), button('Sign out', async () => { setup.stopChatgpt(); await noodle.chatgpt.out(); models = null; why = ''; load(); })),
+        models && h('div', { class: 'key' }, h('span', {}, 'Model'), pick),
+        h('div', { class: 'key' }, h('span', { class: 'soft', role: 'status' }, run.busy && mine ? [run.title, run.note].filter(Boolean).join('. ') || 'Starting' : run.busy ? `Working on ${run.code}` : 'Keep Noodle open while it works.'),
+          run.busy ? button('Stop', () => setup.stopChatgpt()) : h('button', { type: 'button', class: 'btn primary', disabled: !models, onclick: () => { why = ''; setup.chatgpt(code, pick.value); } }, now?.progress.percent ? 'Carry on' : 'Start')), note);
+    };
+    return { draw: () => { if (account) show(); else { show(); load(); } }, el: h('div', {},
+      soft('Works through your module by itself, here in Noodle. It uses the plan you already pay for, and needs ChatGPT Plus or Pro. You can limit how much Noodle may use in ChatGPT’s settings, under Usage.'), box) };
+  }
+
+  function pastePane() {
+    let step = null;
+    let asked = 0;
+    const title = h('strong');
+    const reply = h('textarea', { rows: '5', placeholder: 'Paste the whole reply here', 'aria-label': 'The AI’s reply', spellcheck: 'false' });
+    const list = h('ul', { class: 'problems' });
+    const problem = h('div', { class: 'paste-problem', hidden: true }, h('p', { class: 'key-problem' }), list);
+    let problems = [];
+    const show = button('Show the PDF', () => noodle.modules.show(step.files[0]));
+    const box = h('div', {}, h('p', {}, title),
+      h('ol', { class: 'setup-steps' },
+        h('li', {}, h('span', {}, 'Copy this part’s prompt and paste it into a chat with any AI.'), button('Copy the prompt', () => copy(step.prompt, 'Prompt copied'), true)),
+        h('li', {}, h('span', {}, 'If there are formulas or figures, attach the PDF as well. It makes a big difference.'), show),
+        h('li', {}, h('span', {}, 'Copy the whole reply, paste it here and check it.'))),
+      reply, h('div', { class: 'key' }, h('span', { class: 'soft' }, 'One chat can do several parts. Start a new one if it gets slow or forgetful.'), button('Check and save', async () => {
+        const got = await setup.engine.save(code, reply.value, SIZES.paste).catch((e) => ({ ok: false, problems: [e.message] }));
+        problem.hidden = got.ok;
+        if (got.ok) { reply.value = ''; toast('Saved'); draw(true); return; }
+        problems = got.problems;
+        problem.firstChild.textContent = `${plural(problems.length, 'thing')} to fix before Noodle can use this. Send them back to the same chat, then paste its new reply.`;
+        list.replaceChildren(...problems.slice(0, 6).map((p) => h('li', {}, p)), ...(problems.length > 6 ? [h('li', {}, `and ${problems.length - 6} more`)] : []));
+      }, true)), problem);
+    problem.append(button('Copy what to fix', () => copy(fixPrompt(problems, step.code), 'Copied')));
+    const draw = async (fresh = false) => {
+      const mine = ++asked;
+      if (fresh || !step) title.textContent = 'Getting the next part ready…';
+      const got = await setup.engine.next(code, SIZES.paste).catch((e) => ({ error: e.message }));
+      if (gone || mine !== asked) return;
+      if (got.error || got.done) { title.textContent = got.error || 'Nothing left to do.'; return; }
+      step = got;
+      title.textContent = step.title;
+      show.parentElement.hidden = !step.files.length;
+    };
+    return { draw, el: box };
+  }
+
+  // ---------- Things to check, and the end ----------
+  const checks = h('ul', { class: 'problems' });
+  const checkSection = h('section', {}, h('h2', {}, 'Worth checking'), soft('The AI wasn’t sure about these. Compare them with the page.'), checks, button('Clear the list', () => setup.clearChecks(code)));
+  let sure = false;
+  const remove = button('Remove this module', async () => {
+    if (!sure) { sure = true; remove.textContent = `Move ${code} to the Bin?`; keep.hidden = false; keep.focus(); return; }
+    setup.stopChatgpt();
+    const got = await noodle.modules.remove(code);
+    if (!got.ok) { toast(got.error || 'It couldn’t be removed'); return; }
+    await reload();
+    go({ view: 'menu' });
+  });
+  const keep = h('button', { type: 'button', class: 'btn', hidden: true, onclick: () => { sure = false; remove.textContent = 'Remove this module'; keep.hidden = true; } }, 'Keep it');
+
+  async function draw() {
+    const got = await setup.state(code).catch(() => null);
+    if (gone || !got) return;
+    now = got;
+    const any = Object.keys(now.setup.files).length > 0;
+    drawFiles();
+    percent.textContent = `${now.progress.percent}%`;
+    progressBar.set(now.progress.percent);
+    const topics = now.mod.topics.filter((t) => !t.basic);
+    const subs = topics.flatMap((t) => t.subtopics);
+    status.textContent = subs.length ? `${plural(subs.length, 'subtopic')}, ${plural(subs.reduce((n, s) => n + s.questions.length, 0), 'question')}` : 'Not started';
+    work.hidden = !any || now.progress.done;
+    ready.hidden = !any || !now.progress.done;
+    checks.replaceChildren(...(now.setup.checks || []).map((c) => h('li', {}, h('span', { class: 'soft' }, `${c.where}: `), c.text)));
+    checkSection.hidden = !now.setup.checks?.length;
+    if (!work.hidden) drawWay();
+  }
+
+  const el = h('div', { class: 'screen settings setup' },
+    h('header', { class: 'topbar drag' }, iconButton('left', 'Back', back), h('strong', {}, code), h('span', { class: 'soft' }, mod.name), h('span', { class: 'fill' }), button('Open the module', () => go({ view: 'module', mod: mod.id }))),
+    h('main', { class: 'settings-main' },
+      h('section', {}, h('h2', {}, 'Files'), downloadGuide(setup, !mod.files.length), drop, said, filesNote, fileList),
+      work, ready, checkSection,
+      h('section', {}, h('h2', {}, 'Remove'), soft('Its folder goes to the Bin, and your ticks are kept in case you put it back.'), h('div', { class: 'key' }, h('span', {}, remove, ' ', keep)))));
+  // The first draw needs the files read, so these wait out of sight.
+  for (const s of [work, ready, checkSection]) s.hidden = true;
+  let timer = null;
+  const stop = setup.watch(() => { clearTimeout(timer); timer = setTimeout(draw, 60); });
+  draw();
+  return { el, destroy() { gone = true; clearTimeout(timer); stop(); } };
+}

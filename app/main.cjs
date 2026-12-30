@@ -1,10 +1,13 @@
-const { app, BrowserWindow, Menu, protocol, net, ipcMain, safeStorage, shell, systemPreferences } = require('electron');
+const { app, BrowserWindow, Menu, dialog, protocol, net, ipcMain, safeStorage, shell, systemPreferences } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { execFile, spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { createStore } = require('./main/store.cjs');
 const { createAssets } = require('./main/assets.cjs');
+const { createLibrary } = require('./main/library.cjs');
+const { createChatGPT } = require('./main/chatgpt.cjs');
+const { createClaude, makeAddon } = require('./main/claude.cjs');
 const { createOnline } = require('./main/online.cjs');
 const { createModel } = require('./main/model.cjs');
 const { createEngine } = require('./main/engine.cjs');
@@ -27,6 +30,9 @@ if (process.env.NOODLE_DATA) app.setPath('userData', process.env.NOODLE_DATA);
 let win = null;
 let store = null;
 let assets = null;
+let library = null;
+let chatgpt = null;
+let claude = null;
 let online = null;
 let model = null;
 let engine = null;
@@ -104,6 +110,86 @@ function handleScanning() {
   ipcMain.handle('scan:phone', (e) => (mine(e) ? scanning.phone(e.sender) : { ok: false, why: 'other' }));
   ipcMain.handle('scan:photo', (e, bytes) => (mine(e) ? scanning.photo(bytes) : { ok: false, why: 'other' }));
   ipcMain.on('scan:stop', (e) => scanning.stop(e.sender));
+}
+
+// Zips are opened by macOS itself. It never writes outside the folder it is given.
+const unzip = (file, to) => new Promise((resolve, reject) => {
+  const [cmd, args] = process.platform === 'darwin' ? ['/usr/bin/ditto', ['-x', '-k', file, to]] : ['unzip', ['-q', file, '-d', to]];
+  execFile(cmd, args, { timeout: 5 * 60 * 1000 }, (e) => (e ? reject(e) : resolve()));
+});
+
+// Only the app's own page may touch modules or use a sign-in.
+const fromPage = (run) => async (e, ...args) => {
+  if (lectures.from(e.sender) !== 'page') return { ok: false, why: 'sender' };
+  try { return await run(...args); } catch (error) { return { ok: false, error: error.message }; }
+};
+
+function handleModules() {
+  library = createLibrary({ dir: () => assets.dir(), unzip, trash: (at) => shell.trashItem(at) });
+  const handle = (name, run) => ipcMain.handle(`module:${name}`, fromPage(run));
+  handle('list', () => ({ ...library.list(), ...assets.status() }));
+  handle('add', (what) => library.add(what));
+  handle('read', (code) => library.read(code));
+  handle('text', (code, file) => library.text(code, file));
+  handle('write', (code, what) => { library.write(code, what); return { ok: true }; });
+  handle('bring', (code, paths) => library.bring(code, paths));
+  handle('remove', (code) => library.remove(code));
+  handle('update', () => assets.update());
+  handle('show', (file) => { const at = library.where(file); if (at) shell.showItemInFolder(at); });
+  handle('choose', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { message: 'Choose the folder, zips or PDFs you downloaded', buttonLabel: 'Add', properties: ['openFile', 'openDirectory', 'multiSelections'], filters: [{ name: 'PDFs and zips', extensions: ['pdf', 'zip'] }] });
+    return canceled ? [] : filePaths;
+  });
+}
+
+// ChatGPT answers Noodle, on the student's plan. Claude asks Noodle, from the Claude app.
+function handleConnections() {
+  const userData = app.getPath('userData');
+  const env = app.isPackaged ? {} : process.env;
+  chatgpt = createChatGPT({ dir: userData, safeStorage, fetch: (url, options) => net.fetch(url, options), openExternal: (url) => shell.openExternal(url), ...(env.NOODLE_CHATGPT && { issuer: env.NOODLE_CHATGPT, api: `${env.NOODLE_CHATGPT}/v1` }) });
+  ipcMain.handle('chatgpt:status', fromPage(() => chatgpt.status()));
+  ipcMain.handle('chatgpt:in', fromPage(async () => { const got = await chatgpt.signIn(); if (win) win.focus(); return got; }));
+  ipcMain.handle('chatgpt:cancel', fromPage(() => chatgpt.cancel()));
+  ipcMain.handle('chatgpt:out', fromPage(() => chatgpt.signOut()));
+  ipcMain.handle('chatgpt:models', fromPage(() => chatgpt.models()));
+  ipcMain.handle('chatgpt:ask', fromPage((body) => chatgpt.ask(body, (n) => win?.webContents.send('chatgpt:length', n))));
+  ipcMain.handle('chatgpt:stop', fromPage(() => chatgpt.stop()));
+
+  // What Claude asks is answered by the page, which has the PDFs open.
+  const waiting = new Map();
+  let next = 0;
+  let ready = false;
+  ipcMain.on('claude:answer', (e, id, result) => { if (lectures.from(e.sender) === 'page') { waiting.get(id)?.(result); waiting.delete(id); } });
+  ipcMain.on('claude:ready', (e) => { if (lectures.from(e.sender) === 'page') ready = true; });
+  const answer = async (name, args) => {
+    if (!win) { ready = false; openWindow(); }
+    for (let i = 0; i < 100 && !ready; i += 1) await new Promise((r) => { setTimeout(r, 100); });
+    if (!win || !ready) throw new Error('Noodle is still opening. Try again in a moment.');
+    const id = ++next;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { waiting.delete(id); reject(new Error('Noodle took too long. Try again.')); }, 200000);
+      waiting.set(id, (result) => { clearTimeout(timer); resolve(result); });
+      win.webContents.send('claude:ask', id, name, args);
+    });
+  };
+  const socket = path.join(userData, 'claude.sock');
+  claude = createClaude({ socket, answer });
+  if (store.get('claude')) claude.start();
+  const has = () => process.platform === 'darwin' && !!app.getApplicationNameForProtocol('claude://');
+  ipcMain.handle('claude:status', fromPage(() => ({ on: claude.on(), app: has() })));
+  ipcMain.handle('claude:turn', fromPage((on) => { store.set('claude', !!on); if (on) claude.start(); else claude.stop(); return { ok: true }; }));
+  // Opening the file is what makes Claude offer to install it.
+  ipcMain.handle('claude:install', fromPage(async () => {
+    const file = path.join(userData, 'Noodle.mcpb');
+    const addon = path.join(__dirname, 'addon');
+    const bundle = app.isPackaged ? path.join(process.resourcesPath, '..', '..') : app.getPath('exe');
+    fs.writeFileSync(file, makeAddon({ addon, socket, app: bundle, version: app.getVersion(), icon: path.join(addon, 'icon.png') }));
+    store.set('claude', true);
+    claude.start();
+    const why = await shell.openPath(file);
+    return why ? { ok: false, file } : { ok: true };
+  }));
+  ipcMain.handle('claude:open', fromPage((text) => shell.openExternal(`claude://claude.ai/new?q=${encodeURIComponent(String(text).slice(0, 2000))}`)));
 }
 
 // noodle://app/assets/... is the course material, everything else under noodle://app/ is the app itself.
@@ -187,18 +273,18 @@ else {
     ipcMain.handle('store:all', () => store.all());
     // The app's page has its own copy of what is saved, so nothing else may change it.
     ipcMain.handle('store:set', (e, key, value) => { if (lectures.from(e.sender) !== 'card') store.set(key, value); });
-    ipcMain.handle('assets:status', () => assets.status());
-    ipcMain.handle('assets:install', () => assets.install());
     handleAssistant();
     handleListening();
     handleScanning();
     lectures = createLecturePlayer();
     handleLectures();
+    handleModules();
+    handleConnections();
     Menu.setApplicationMenu(buildMenu((name) => win && win.webContents.send('command', name)));
     openWindow();
     app.on('activate', () => { if (!win) openWindow(); });
   });
 
-  app.on('before-quit', () => { store?.flush(); engine?.close(); listening?.close(); scanning?.close(); });
+  app.on('before-quit', () => { store?.flush(); engine?.close(); listening?.close(); scanning?.close(); claude?.stop(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }

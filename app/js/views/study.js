@@ -3,14 +3,13 @@ import { confidencePicker, pinButton, skipButton } from '../widgets.js';
 import { neighbour } from '../modules.js';
 import { fileName } from '../tabs.js';
 import { hasQuiz } from '../quiz.js';
-import { missing } from './menu.js';
 import { createPane } from './pane.js';
 
 const LIMIT = (v) => Math.min(75, Math.max(25, v));
 
 // Study: two sides, each with its own tabs. `sub` is a subtopic, or `file` is a single file on its own.
 // `question` is the id of one to open at.
-export function studyView({ mod, sub, file, question, progress, settings, places, recent, pins, tutor, go, back, assets, install }) {
+export function studyView({ mod, sub, file, question, progress, settings, places, recent, pins, tutor, go, back }) {
   const place = { mod, sub, file };
   const title = sub ? sub.name : fileName(mod, file);
   const move = (step) => {
@@ -74,7 +73,7 @@ export function studyView({ mod, sub, file, question, progress, settings, places
   }
 
   function toggleSplit() {
-    if (!sub || !assets.ready) return;
+    if (!sub) return;
     panes.forEach((p) => p.state());
     const chats = panes.map((p) => p.keepChat());
     settings.set('two', !settings.get('two'));
@@ -84,7 +83,6 @@ export function studyView({ mod, sub, file, question, progress, settings, places
   }
 
   const el = h('div', { class: 'study' }, header);
-  if (!assets.ready) el.append(h('div', { class: 'study-missing' }, missing(install)));
   else {
     // Reading on the left and questions on the right, unless there is nothing to read.
     // A question opens on the right, or on the only side showing.

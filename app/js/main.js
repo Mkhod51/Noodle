@@ -1,4 +1,6 @@
 import { loadModules } from './modules.js';
+import { forget } from './course.js';
+import { createSetup } from './setup/service.js';
 import { createProgress } from './progress.js';
 import { createActivity } from './activity.js';
 import { createPlaces } from './places.js';
@@ -11,7 +13,8 @@ import { createListener } from './listen.js';
 import { createScanner } from './scan.js';
 import { toast } from './dom.js';
 import { menuView } from './views/menu.js';
-import { moduleView } from './views/module.js';
+import { moduleView, readAllLectures } from './views/module.js';
+import { addView, setupView } from './views/setup.js';
 import { studyView } from './views/study.js';
 import { lectureView } from './views/lecture.js';
 import { settingsView } from './views/settings.js';
@@ -28,8 +31,9 @@ const progress = createProgress(data, window.noodle.save, activity.record);
 const places = createPlaces(data.places, window.noodle.save);
 const recent = createRefs(data.recent, (list) => saved.set('recent', list), { newestFirst: true, limit: 12 });
 const pins = createRefs(data.pins, (list) => saved.set('pins', list));
-const modules = await loadModules();
-let assets = await window.noodle.assetsStatus();
+const modules = [];
+let folder = await loadModules(modules);
+readAllLectures(modules);
 const ai = await window.noodle.aiStatus();
 let { keys } = ai;
 // Worked out once, so taking a key away never changes who answers by itself.
@@ -75,13 +79,29 @@ const history = [{ view: 'menu' }];
 const visited = new Map();
 let screen = null;
 
-async function install() {
-  const result = await window.noodle.assetsInstall();
-  const before = assets.ready;
-  assets = await window.noodle.assetsStatus();
-  if (result.ok && !before) { toast('Course files are ready'); draw(); }
+// Reads the modules again after one was added, set up further or taken away.
+async function reload() {
+  folder = await loadModules(modules);
+  readAllLectures(modules);
+}
+
+// For someone who keeps their modules in a git repo.
+async function update() {
+  const result = await window.noodle.modules.update();
+  if (result.ok) { modules.forEach((m) => forget(m.code)); await reload(); }
   return result;
 }
+
+const setup = createSetup(window.noodle, {
+  async changed(code, carry) {
+    forget(code);
+    await reload();
+    const mod = modules.find((m) => m.code === code);
+    for (const move of carry) progress.carry(mod, move);
+    // The page you are studying from stays as it is. Lists are drawn again so they show what's new.
+    if (['menu', 'module'].includes(history[history.length - 1].view)) draw(true);
+  },
+});
 
 function go(place, { replace = false } = {}) {
   if (replace) history.pop();
@@ -111,8 +131,8 @@ function back() {
 function openTopicOf({ mod, sub }) {
   const place = history[history.length - 1];
   if (place.view !== 'module') return;
-  const topic = modules.find((m) => m.id === mod).subtopics.find((s) => s.id === sub).topic.id;
-  if (place.topic !== topic) { place.topic = topic; place.scroll = 0; }
+  const topic = modules.find((m) => m.id === mod)?.subtopics.find((s) => s.id === sub)?.topic.id;
+  if (topic && place.topic !== topic) { place.topic = topic; place.scroll = 0; }
 }
 
 // Study goes on top of its module, so Back leads somewhere familiar.
@@ -127,14 +147,23 @@ let shown = null;
 function draw(within = false) {
   if (shown && screen) shown.scroll = screen.el.scrollTop;
   screen?.destroy?.();
-  const place = history[history.length - 1];
+  let place = history[history.length - 1];
+  let mod = modules.find((m) => m.id === place.mod);
+  // A module can be taken away, and a subtopic replaced, while they are somewhere to go back to.
+  while (place.mod && (!mod || (place.sub && !mod.subtopics.some((s) => s.id === place.sub)))) {
+    history.pop();
+    if (!history.length) history.push({ view: 'menu' });
+    place = history[history.length - 1];
+    mod = modules.find((m) => m.id === place.mod);
+  }
   shown = place;
-  const mod = modules.find((m) => m.id === place.mod);
-  const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, openPlace, go, back, assets, install, state: place };
+  const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, openPlace, go, back, folder, update, setup, reload, state: place };
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
   else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file, question: place.question });
   else if (place.view === 'lecture') screen = lectureView({ ...common, mod, id: place.lecture });
   else if (place.view === 'settings') screen = settingsView(common);
+  else if (place.view === 'add') screen = addView(common);
+  else if (place.view === 'setup') screen = setupView({ ...common, mod });
   else screen = menuView(common);
   // Only the first time. After that the subtopic opens where you left it.
   delete place.question;

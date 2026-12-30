@@ -4,19 +4,18 @@ import { countdown, daysUntil, longDate } from '../dates.js';
 import { pace } from '../suggest.js';
 import { byWeek, loadLectures, shortDate } from '../lectures.js';
 import { toInlineHtml } from '../markdown.js';
-import { loadModules } from '../modules.js';
 
 // What has been read so far. Each module is read as the app starts, so its page is drawn whole the first time.
 const known = new Map();
 const readLectures = (mod) => loadLectures(mod).then((list) => { known.set(mod.id, list); return list; });
-loadModules().then((mods) => mods.forEach(readLectures));
+export const readAllLectures = (mods) => mods.forEach(readLectures);
 
 // What state.folder holds while the lectures are showing. No folder of files is called this.
 const LECTURES = ':lectures';
 
 // One module: topics on the right, exam and files on the left.
-export function moduleView({ mod, progress, pins, go, assets, state }) {
-  const openTopic = state.topic ?? (progress.next(mod) || mod.subtopics[0]).topic.id;
+export function moduleView({ mod, progress, pins, go, state }) {
+  const openTopic = state.topic ?? (progress.next(mod) || mod.subtopics[0])?.topic.id;
   const exam = progress.exam(mod);
   const q = progress.questions(mod);
   const c = progress.averageConfidence(mod);
@@ -56,7 +55,8 @@ export function moduleView({ mod, progress, pins, go, assets, state }) {
     h('button', { type: 'button', class: 'side-exam', title: 'Change the exam date', onclick: () => go({ view: 'settings', focus: mod.id }) },
       h('span', { class: 'soft' }, 'Exam'), h('strong', { class: 'num' }, countdown(exam.date)), h('span', { class: 'soft' }, longDate(exam.date)),
       exam.placeholder && h('span', { class: 'placeholder' }, 'Placeholder date'), speed),
-    h('nav', { class: 'side-files', 'aria-label': 'Files' }, lectureRow, folderButtons));
+    h('nav', { class: 'side-files', 'aria-label': 'Files' }, lectureRow, folderButtons,
+      h('button', { type: 'button', class: 'soft', onclick: () => go({ view: 'setup', mod: mod.id }) }, 'Add files or set up')));
 
   // Topics and files take turns in the same place, so the rest of the page stays still.
   const topicList = topics();
@@ -89,7 +89,7 @@ export function moduleView({ mod, progress, pins, go, assets, state }) {
   function files(folder) {
     return h('main', { class: 'mod-main' }, h('h2', { class: 'files-title' }, folder.name),
       h('ul', { class: 'files' }, folder.files.map((f) => h('li', { class: 'file' }, h('button', {
-        type: 'button', disabled: !assets.ready, onclick: () => go({ view: 'study', mod: mod.id, file: f.file }),
+        type: 'button', onclick: () => go({ view: 'study', mod: mod.id, file: f.file }),
       }, h('span', {}, f.name), icon('right', 14)), pinButton(pins, { mod, file: f.file })))));
   }
 
@@ -145,7 +145,8 @@ export function moduleView({ mod, progress, pins, go, assets, state }) {
       return h('section', { class: 'topic' }, head, list);
     };
 
-    const el = h('main', { class: 'mod-main' }, mod.topics.map(topicSection));
+    const el = h('main', { class: 'mod-main' }, mod.topics.map(topicSection), !mod.topics.length && h('div', { class: 'welcome' }, h('h2', {}, 'No topics yet'), h('p', { class: 'soft' }, 'Topics come from your lecture notes. Add them, and Noodle makes a topic of each.'),
+      h('button', { type: 'button', class: 'btn primary', onclick: () => go({ view: 'setup', mod: mod.id }) }, 'Add files')));
     drawNext();
     return el;
   }

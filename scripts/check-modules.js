@@ -1,15 +1,15 @@
-// Checks every module file: the shape and unique ids and, when the course files are here,
-// that every page exists, every question and quiz is complete and displays properly, and lectures are sound.
+// Checks every module in the student's modules folder: the shape and unique ids, that every page exists,
+// that every question and quiz is complete and displays properly, and that lectures are sound.
 //   npm run check
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validDate } from '../app/js/dates.js';
 import { lecturesFile } from '../app/js/lectures.js';
-import { parseQuestion, toHtmlStrict } from '../app/js/markdown.js';
+import { mathsProblems, parseQuestion } from '../app/js/markdown.js';
 import { questionFile } from '../app/js/questions.js';
 import { hasQuiz, parseQuiz, quizFile } from '../app/js/quiz.js';
-import { assets, openPdf, root } from './lib/assets.js';
+import { assets, moduleFiles, openPdf } from './lib/assets.js';
 
 // What is wrong with a question's text file, if anything. text is null when the file is missing.
 export function textProblems(text, official) {
@@ -19,16 +19,11 @@ export function textProblems(text, official) {
   if (!question) out.push('has no "# Question" part, so it cannot be copied');
   if (!answer && !official) out.push('has no "# Answer" part');
   if (official && !typed) out.push('has no "# Official answer" part, so its answer cannot be copied');
-  for (const [name, part] of [['question', question], ['official answer', typed], ['answer', answer]]) out.push(...mathsProblems(part, name));
+  for (const [name, part] of [['question', question], ['official answer', typed], ['answer', answer]]) out.push(...mathsIn(part, name));
   return out;
 }
 
-function mathsProblems(text, name) {
-  const out = [];
-  if ((text.replace(/\\\$/g, '').match(/\$/g) || []).length % 2) out.push(`has a $ without a partner in its ${name}`);
-  try { toHtmlStrict(text); } catch (e) { out.push(`has maths that cannot be shown in its ${name}: ${e.message}`); }
-  return out;
-}
+const mathsIn = (text, name) => mathsProblems(text).map((p) => `has a mistake in its ${name}: ${p}`);
 
 // What is wrong with a subtopic's quiz, if anything. text is null when the file is missing.
 export function quizProblems(text) {
@@ -40,7 +35,7 @@ export function quizProblems(text) {
     if (q.choices.length < 3 || q.choices.length > 5) out.push('needs three to five choices');
     if (new Set(q.choices.map((c) => c.text)).size !== q.choices.length) out.push('has the same choice twice');
     if (!q.why) out.push('does not say why');
-    for (const part of [q.ask, q.why, ...q.choices.map((c) => c.text)]) out.push(...mathsProblems(part, 'text'));
+    for (const part of [q.ask, q.why, ...q.choices.map((c) => c.text)]) out.push(...mathsIn(part, 'text'));
     return out.map((what) => `quiz question ${i + 1} ${what}`);
   }) : ['has an empty quiz'];
 }
@@ -95,9 +90,10 @@ export function problems(mod, pagesOf = () => null, textOf = null) {
           page(part.file, part.page, q.source);
           if (!box(part.rect)) say(q.source, 'bad rect');
         }
-        if (textOf) for (const p of textProblems(textOf(questionFile(mod, q)), !!q.answer)) say(q.source, `${q.id} ${p}`);
+        // One still waiting for its answer is not a mistake.
+        if (textOf && !q.unanswered) for (const p of textProblems(textOf(questionFile(mod, q)), !!q.answer)) say(q.source, `${q.id} ${p}`);
       }
-      if (textOf && hasQuiz(sub)) for (const p of quizProblems(textOf(quizFile(mod, sub)))) say(`${sub.id} ${sub.name}`, p);
+      if (textOf && hasQuiz(sub) && !topic.basic) for (const p of quizProblems(textOf(quizFile(mod, sub)))) say(`${sub.id} ${sub.name}`, p);
     }
   }
   for (const folder of mod.files) {
@@ -110,28 +106,23 @@ export function problems(mod, pagesOf = () => null, textOf = null) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const here = !!assets;
+  if (!assets) { console.error('No modules folder here. Set NOODLE_ASSETS to it.'); process.exit(1); }
   const counts = new Map();
-  const read = (id) => JSON.parse(fs.readFileSync(path.join(root, 'modules', `${id}.json`), 'utf8'));
-  const mods = read('index').map(read);
-  if (here) {
-    const files = new Set(JSON.stringify(mods).match(/"file":"[^"]+"/g).map((m) => JSON.parse(`{${m}}`).file));
-    for (const file of files) {
-      const full = path.join(assets, file);
-      if (!fs.existsSync(full)) { counts.set(file, 0); continue; }
-      const loading = await openPdf(file);
-      const doc = await loading.promise;
-      counts.set(file, doc.numPages);
-      await loading.destroy();
-    }
+  const mods = moduleFiles().map((file) => JSON.parse(fs.readFileSync(file, 'utf8')));
+  const files = new Set((JSON.stringify(mods).match(/"file":"(?:[^"\\]|\\.)+"/g) || []).map((m) => JSON.parse(`{${m}}`).file));
+  for (const file of files) {
+    if (!fs.existsSync(path.join(assets, file))) { counts.set(file, 0); continue; }
+    const loading = await openPdf(file);
+    counts.set(file, (await loading.promise).numPages);
+    await loading.destroy();
   }
   const textOf = (file) => { try { return fs.readFileSync(path.join(assets, file), 'utf8'); } catch { return null; } };
-  const found = mods.flatMap((m) => problems(m, (f) => (here ? counts.get(f) : null), here ? textOf : null));
+  const found = mods.flatMap((m) => problems(m, (f) => counts.get(f), textOf));
   const exists = (file) => fs.existsSync(path.join(assets, file));
-  for (const m of here ? mods : []) {
+  for (const m of mods) {
     const text = textOf(lecturesFile(m));
     if (text !== null) found.push(...lectureProblems(text, exists).map((p) => `${m.id}: ${p}`));
   }
-  console.log(found.length ? found.join('\n') : `${mods.length} modules are fine${here ? `, all ${counts.size} files are there, every question has its text and an answer, and every subtopic has a quiz` : ' (course files not checked)'}`);
+  console.log(found.length ? found.join('\n') : `${mods.length} modules are fine, and all ${counts.size} files are there`);
   process.exit(found.length ? 1 : 0);
 }

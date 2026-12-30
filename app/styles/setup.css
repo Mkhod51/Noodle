@@ -1,0 +1,59 @@
+/* Adding a module and setting it up. The rest comes from settings.css. */
+.add-form { display: flex; align-items: flex-end; gap: 12px; }
+.add-form label { display: flex; flex-direction: column; gap: 6px; }
+.add-form label:nth-child(2) { flex: 1; }
+.add-form input, .setup textarea, .setup select { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--raised); color: inherit; }
+.add-form input { width: 100%; }
+.add-form label:first-child { width: 150px; }
+.setup select { font: inherit; padding: 0 8px; max-width: 190px; }
+.setup select:disabled { opacity: 0.5; }
+
+.setup-fold { margin-bottom: 14px; }
+.setup-fold .fold { min-height: 36px; display: flex; align-items: center; gap: 10px; font-weight: 550; }
+.setup-fold .fold .icon { color: var(--soft); transition: transform 0.24s ease-out; }
+.setup-fold .fold[aria-expanded='true'] .icon { transform: rotate(90deg); }
+.fold-body { padding: 4px 0 6px 24px; }
+.fold-body > p { margin: 0 0 8px !important; }
+.download-guide .setup-fold { margin-bottom: 0; }
+.download-guide .setup-fold .fold { font-weight: 450; }
+.download-guide .written { user-select: text; }
+.settings-main .download-guide .written p { margin: 0 0 10px; }
+.download-guide .written :is(ul, ol) { margin: 0 0 10px; padding-left: 20px; }
+.download-guide .written li { margin-bottom: 4px; }
+.guide-text { max-height: 420px; margin: 0; padding: 14px 16px; overflow: auto; border-radius: 10px; background: var(--panel); color: var(--soft); font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; user-select: text; }
+
+.drop { padding: 26px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; border: 1.5px dashed var(--line); border-radius: 12px; text-align: center; transition: background 0.15s, border-color 0.15s; }
+.drop.over { background: var(--panel); border-color: var(--accent); }
+.drop .btn { margin-top: 6px; }
+.drop + p { margin: 14px 0 0; }
+.setup .drop ~ p.soft { margin: 14px 0 0; }
+
+.setup-files { margin: 10px 0 0; padding: 0; list-style: none; }
+.setup-files li { min-height: 52px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+.setup-files li:last-child { border: 0; }
+.setup-name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.setup-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setup-name .soft { font-size: 13px; }
+.due { display: flex; align-items: center; }
+.due .soft { font-size: 13px; }
+
+.warn { padding: 10px 14px; border-radius: 10px; background: var(--panel); }
+.settings-main .warn { margin: 0 0 18px; }
+.setup-progress { margin-bottom: 18px; }
+.setup-progress > div { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.setup-progress strong { font-size: 20px; font-weight: 650; }
+.setup-steps { margin: 12px 0; padding-left: 20px; }
+.setup-steps li { padding: 4px 0 10px 4px; }
+.setup-steps li > span { display: block; margin-bottom: 8px; }
+.setup-steps .btn { margin-right: 8px; }
+.setup textarea { display: block; width: 100%; padding: 11px 13px; border-radius: 10px; font: 13px/1.5 ui-monospace, Menlo, monospace; resize: vertical; user-select: text; }
+.setup .key > .soft { flex: 1; }
+.problems { margin: 8px 0 12px; padding-left: 20px; user-select: text; }
+.problems li { margin-bottom: 4px; }
+.setup .who-fold + .setup-fold { margin: 22px 0 0; }
+
+/* The main menu before there are any modules, and the way to add another. */
+.menu-add { width: 100%; min-height: 44px; margin-top: 8px; padding: 0 20px; display: flex; align-items: center; gap: 10px; border-radius: 12px; color: var(--soft); transition: background 0.15s; }
+.menu-add:hover { background: var(--panel); color: var(--ink); }
+.welcome { max-width: 560px; }
+.welcome p { margin: 8px 0 20px; }

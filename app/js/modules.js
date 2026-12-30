@@ -1,4 +1,4 @@
-// Loads the module files listed in modules/index.json. To add a module, add its file and list it there.
+// The student's modules, read from their own folder. The app has none of its own.
 export function prepare(mod) {
   mod.subtopics = [];
   for (const topic of mod.topics) {
@@ -10,9 +10,11 @@ export function prepare(mod) {
   return mod;
 }
 
-export async function loadModules(get = (name) => fetch(`noodle://app/modules/${name}.json`).then((r) => r.json())) {
-  const ids = await get('index');
-  return Promise.all(ids.map((id) => get(id).then(prepare)));
+// Fills `modules` in place, because every screen holds on to the same list. Gives the folders that couldn't be read.
+export async function loadModules(modules, list = () => window.noodle.modules.list()) {
+  const { modules: found = [], broken = [], git = false } = await list();
+  modules.splice(0, modules.length, ...found.map(prepare));
+  return { broken, git };
 }
 
 export const neighbour = (mod, sub, step) => mod.subtopics[mod.subtopics.indexOf(sub) + step] || null;

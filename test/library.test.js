@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const { createLibrary } = createRequire(import.meta.url)('../app/main/library.cjs');
+const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'noodle-'));
+const put = (at, text = at) => { fs.mkdirSync(path.dirname(at), { recursive: true }); fs.writeFileSync(at, text); };
+
+function library() {
+  const dir = path.join(temp(), 'assets');
+  const binned = [];
+  // A stand-in zip: a text file naming a folder to copy.
+  const unzip = async (file, to) => fs.cpSync(fs.readFileSync(file, 'utf8'), to, { recursive: true });
+  return { dir, binned, lib: createLibrary({ dir: () => dir, unzip, trash: async (at) => binned.push(at) }) };
+}
+
+test('modules are added once, whatever the letter case, and read back in order', () => {
+  const { lib, dir } = library();
+  assert.deepEqual(lib.list(), { modules: [], broken: [] });
+  assert.deepEqual(lib.add({ code: ' ZZ 1 ', name: 'Last' }), { ok: true, code: 'ZZ 1', id: 'zz-1' });
+  assert.equal(lib.add({ code: 'AA1', name: 'After' }).ok, true);
+  assert.equal(lib.add({ code: 'aa1', name: '' }).why, 'taken');
+  for (const code of ['', '..', '../x', 'a/b', '.git', 'x'.repeat(30)]) assert.equal(lib.add({ code, name: '' }).why, 'code', code);
+  put(path.join(dir, 'BAD', 'module.json'), '{');
+  put(path.join(dir, 'JUSTFILES', 'a.pdf'));
+  assert.deepEqual([lib.list().modules.map((m) => m.code), lib.list().broken], [['ZZ 1', 'AA1'], ['BAD']]);
+});
+
+test('files are copied in, never replaced, and the same one only once', async () => {
+  const { lib, dir } = library();
+  lib.add({ code: 'M1', name: '' });
+  const from = temp();
+  put(path.join(from, 'Sheets', 'PS2.pdf'), 'one');
+  put(path.join(from, 'More', 'ps2.pdf'), 'two');
+  put(path.join(from, 'More', 'Again', 'PS2.pdf'), 'one');
+  put(path.join(from, 'slides.pptx'));
+  put(path.join(from, '.hidden.pdf'));
+  const inner = temp();
+  put(path.join(inner, 'Notes', 'L1.pdf'), 'three');
+  put(path.join(from, 'moodle.zip'), inner);
+  const got = await lib.bring('M1', [from]);
+  const at = path.join(dir, 'M1', 'files');
+  assert.deepEqual(Object.fromEntries(fs.readdirSync(at).map((f) => [f, fs.readFileSync(path.join(at, f), 'utf8')])), got.added.length === 3 && Object.fromEntries(got.added.map((a) => [path.basename(a.file), fs.readFileSync(path.join(dir, a.file), 'utf8')])));
+  assert.deepEqual(new Set(fs.readdirSync(at).map((f) => f.toLowerCase())).size, 3);
+  assert.deepEqual([got.same, got.skipped.map((s) => path.basename(s))], [1, ['slides.pptx']]);
+  assert.ok(got.added.some((a) => a.from.endsWith('moodle/Notes/L1.pdf')));
+  assert.equal(fs.readFileSync(path.join(from, 'Sheets', 'PS2.pdf'), 'utf8'), 'one');
+  const again = await lib.bring('M1', [from]);
+  assert.deepEqual([again.added.length, again.same], [0, 4]);
+});
+
+test('only module text can be written, with a copy of the last module file kept', () => {
+  const { lib, dir } = library();
+  lib.add({ code: 'M1', name: 'A' });
+  const { mod, setup } = lib.read('M1');
+  lib.write('M1', { mod: { ...mod, name: 'B' }, setup, texts: { 'questions/ps1-1.md': '# Question\n\nx\n' } });
+  assert.equal(lib.read('M1').mod.name, 'B');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'M1', 'module.json.bak'), 'utf8')).name, 'A');
+  assert.ok(lib.text('M1', 'questions/ps1-1.md').includes('x'));
+  for (const name of ['../x.md', 'questions/../../x.md', 'module.json', 'files/a.pdf']) assert.throws(() => lib.write('M1', { mod, texts: { [name]: 'x' } }), name);
+  assert.equal(lib.text('M1', '../../secret'), '');
+  assert.throws(() => lib.read('../M1'));
+  assert.equal(lib.where('../../etc/passwd'), null);
+});
+
+test('removing a module puts its folder in the Bin', async () => {
+  const { lib, dir, binned } = library();
+  lib.add({ code: 'M1', name: 'A' });
+  await lib.remove('M1');
+  assert.deepEqual(binned, [path.join(dir, 'M1')]);
+  await assert.rejects(lib.remove('..'));
+});

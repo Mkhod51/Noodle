@@ -104,7 +104,7 @@ function answerFold(viewer, mod, q, onToggle, ask) {
         inner.append(...(q.answer ? [h('p', { class: 'soft from' }, 'Extra explanation')] : []), text);
       } else if (!q.answer) {
         filled = false;
-        inner.replaceChildren(h('p', { class: 'soft' }, 'No answer yet. Settings has a button that checks for new files.'));
+        inner.replaceChildren(h('p', { class: 'soft' }, 'No answer yet. Setting up the module with AI adds one, once the work no longer counts.'));
       }
     }
     button.setAttribute('aria-expanded', String(open));
@@ -145,6 +145,6 @@ export async function fileDoc(viewer, mod, file, scroller) {
     sheets = await viewer.whole(file, linksFor(book, go));
     return h('div', { class: 'doc book' }, h('div', { class: 'book-bar' }, jump('Contents', book.contents), jump('Index', book.index), form, back), sheets);
   } catch {
-    return h('div', { class: 'doc empty' }, h('h2', {}, 'This file could not be opened'), h('p', { class: 'soft' }, 'It may be missing from your course files. Settings has a button that checks for new files.'));
+    return h('div', { class: 'doc empty' }, h('h2', {}, 'This file could not be opened'), h('p', { class: 'soft' }, 'It may be missing from the module’s folder.'));
   }
 }

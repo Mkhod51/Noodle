@@ -75,6 +75,17 @@ export function createProgress(data, save, log = () => {}) {
       return rated.length ? { average: rated.reduce((a, b) => a + b, 0) / rated.length, rated: rated.length } : null;
     },
 
+    // When a subtopic is replaced by better ones, what you did with it goes to all of them. Nothing new is counted as done today.
+    carry(mod, { from, to }) {
+      for (const [name, map] of [['done', done], ['skipped', skipped], ['confidence', confidence]]) {
+        const had = map[`${mod.id}/${from}`];
+        if (!had) continue;
+        for (const now of to) map[`${mod.id}/${now}`] ??= had;
+        delete map[`${mod.id}/${from}`];
+        save(name, map);
+      }
+    },
+
     topic: (mod, topic) => tally(mod, topic.subtopics),
     module: (mod) => tally(mod, mod.subtopics),
     next: (mod) => counted(mod.subtopics).find((s) => !done[id(mod, s)] && !skipped[id(mod, s)]) || null,

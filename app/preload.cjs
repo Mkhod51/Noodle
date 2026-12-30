@@ -1,10 +1,21 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+const ask = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 
 contextBridge.exposeInMainWorld('noodle', {
   load: () => ipcRenderer.invoke('store:all'),
   save: (key, value) => ipcRenderer.invoke('store:set', key, value),
-  assetsStatus: () => ipcRenderer.invoke('assets:status'),
-  assetsInstall: () => ipcRenderer.invoke('assets:install'),
+  modules: Object.fromEntries(['list', 'add', 'read', 'text', 'write', 'bring', 'remove', 'update', 'show', 'choose'].map((name) => [name, ask(`module:${name}`)])),
+  // Where a file dropped on the page is on this Mac.
+  pathOf: (file) => webUtils.getPathForFile(file),
+  chatgpt: Object.fromEntries(['status', 'in', 'cancel', 'out', 'models', 'ask', 'stop'].map((name) => [name, ask(`chatgpt:${name}`)])),
+  onChatgptLength: (fn) => ipcRenderer.on('chatgpt:length', (_e, n) => fn(n)),
+  claude: Object.fromEntries(['status', 'turn', 'install', 'open'].map((name) => [name, ask(`claude:${name}`)])),
+  // Answers what Claude asks, one thing at a time.
+  onClaude: (fn) => {
+    ipcRenderer.on('claude:ask', async (_e, id, name, args) => ipcRenderer.send('claude:answer', id, await fn(name, args)));
+    ipcRenderer.send('claude:ready');
+  },
   aiStatus: () => ipcRenderer.invoke('ai:status'),
   aiKey: (who, key) => ipcRenderer.invoke('ai:key', who, key),
   aiAsk: (id, who, body) => ipcRenderer.invoke('ai:ask', id, who, body),

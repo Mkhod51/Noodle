@@ -64,3 +64,11 @@ export function parseQuestion(text) {
   }
   return { question: parts.question.trim(), official: parts.official.trim(), answer: parts.answer.trim() };
 }
+
+// What is wrong with the maths in a piece of text, if anything.
+export function mathsProblems(text) {
+  const out = [];
+  if ((text.replace(/\\\$/g, '').match(/\$/g) || []).length % 2) out.push('there is a $ without a partner. Write money as \\$5');
+  try { toHtmlStrict(text); } catch (e) { out.push(`this maths cannot be shown: ${e.message}`); }
+  return out;
+}

@@ -1,0 +1,152 @@
+// The student's modules on disk. Each is one folder, with everything about it inside:
+//   CS101/module.json    topics, subtopics and questions, pointing at pages of the PDFs
+//   CS101/setup.json     what each file is for and how far setting it up has got
+//   CS101/files/*.pdf    the files the student added
+//   CS101/questions/, CS101/quiz/    text, one file for each question and each quiz
+// It never overwrites or deletes a student's PDF.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const CODE = /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,23}$/u;
+const TEXT = /^(questions|quiz)\/[a-z0-9][a-zA-Z0-9._-]*\.md$/;
+const LIMIT = 2000;
+
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const entries = (dir) => { try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; } };
+
+// Goes to a temporary file first, so a crash can't leave half a file.
+function writeSafely(file, text) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temp = `${file}.tmp`;
+  fs.writeFileSync(temp, text);
+  fs.renameSync(temp, file);
+}
+
+function createLibrary({ dir, unzip, trash }) {
+  const folder = (code) => {
+    if (!CODE.test(code || '')) throw new Error('That module name can’t be used.');
+    return path.join(dir(), code);
+  };
+  const has = (code) => fs.existsSync(path.join(folder(code), 'module.json'));
+  const mine = (code) => { if (!has(code)) throw new Error(`There is no module called ${code}.`); return folder(code); };
+
+  // Broken module files are named, so one of them can't hide the rest.
+  function list() {
+    const modules = [];
+    const broken = [];
+    for (const e of entries(dir())) {
+      if (!e.isDirectory() || !CODE.test(e.name)) continue;
+      const file = path.join(dir(), e.name, 'module.json');
+      if (!fs.existsSync(file)) continue;
+      try {
+        const mod = readJson(file);
+        if (!mod.id || !Array.isArray(mod.topics) || !Array.isArray(mod.files)) throw new Error('not a module');
+        modules.push({ ...mod, code: e.name });
+      } catch { broken.push(e.name); }
+    }
+    modules.sort((a, b) => (a.position ?? 1e9) - (b.position ?? 1e9) || a.code.localeCompare(b.code, 'en', { numeric: true }));
+    return { modules, broken };
+  }
+
+  function add({ code, name }) {
+    const clean = String(code || '').trim().replace(/\s+/g, ' ');
+    if (!CODE.test(clean)) return { ok: false, why: 'code' };
+    // The Mac treats cs101 and CS101 as one folder.
+    if (entries(dir()).some((e) => e.name.toLowerCase() === clean.toLowerCase())) return { ok: false, why: 'taken' };
+    const { modules } = list();
+    const slug = clean.toLowerCase().replace(/ /g, '-');
+    if (modules.some((m) => m.id === slug)) return { ok: false, why: 'taken' };
+    const year = new Date().getFullYear() + (new Date().getMonth() >= 5 ? 1 : 0);
+    const mod = { id: slug, code: clean, name: String(name || '').trim(), position: Math.max(0, ...modules.map((m) => m.position || 0)) + 1, exam: { date: `${year}-05-15`, placeholder: true }, topics: [], files: [] };
+    write(clean, { mod, setup: { files: {}, checks: [] } });
+    return { ok: true, code: clean, id: slug };
+  }
+
+  function read(code) {
+    const at = mine(code);
+    const file = path.join(at, 'setup.json');
+    return { mod: { ...readJson(path.join(at, 'module.json')), code }, setup: fs.existsSync(file) ? readJson(file) : null };
+  }
+
+  function write(code, { mod, setup, texts = {} }) {
+    const at = folder(code);
+    if (!mod?.id || mod.code !== code || !Array.isArray(mod.topics)) throw new Error('That is not a module.');
+    // The text goes first: a question without its text is worse than text without a question.
+    for (const [name, text] of Object.entries(texts)) {
+      if (!TEXT.test(name)) throw new Error(`${name} can’t be written.`);
+      writeSafely(path.join(at, name), text);
+    }
+    const file = path.join(at, 'module.json');
+    if (fs.existsSync(file)) fs.copyFileSync(file, `${file}.bak`);
+    if (setup) writeSafely(path.join(at, 'setup.json'), `${JSON.stringify(setup, null, 1)}\n`);
+    writeSafely(file, `${JSON.stringify(mod, null, 1)}\n`);
+  }
+
+  const text = (code, name) => {
+    if (!TEXT.test(name)) return '';
+    try { return fs.readFileSync(path.join(mine(code), name), 'utf8'); } catch { return ''; }
+  };
+
+  // Every PDF in what was dropped or chosen: files, folders and zips. `from` is the way to it, for guessing what it is.
+  async function gather(paths, temps) {
+    const pdfs = [];
+    const skipped = [];
+    const walk = async (at, from, depth) => {
+      if (pdfs.length + skipped.length >= LIMIT || path.basename(at).startsWith('.') || path.basename(at) === '__MACOSX') return;
+      const stat = fs.lstatSync(at);
+      if (stat.isDirectory()) {
+        if (depth < 12) for (const e of entries(at)) await walk(path.join(at, e.name), `${from}/${e.name}`, depth + 1);
+      } else if (!stat.isFile()) return;
+      else if (/\.pdf$/i.test(at)) pdfs.push({ at, from });
+      else if (/\.zip$/i.test(at) && depth < 12) {
+        const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'noodle-zip-'));
+        temps.push(temp);
+        try { await unzip(at, temp); } catch { skipped.push(from); return; }
+        await walk(temp, from.replace(/\.zip$/i, ''), depth + 1);
+      } else skipped.push(from);
+    };
+    for (const p of paths) await walk(fs.realpathSync(p), path.basename(p), 0);
+    return { pdfs, skipped };
+  }
+
+  // Copies PDFs in and leaves the student's own files where they are. The same file twice is only added once.
+  async function bring(code, paths) {
+    const at = path.join(mine(code), 'files');
+    fs.mkdirSync(at, { recursive: true });
+    const temps = [];
+    try {
+      const { pdfs, skipped } = await gather(paths, temps);
+      const added = [];
+      let same = 0;
+      const there = new Map(entries(at).filter((e) => e.isFile()).map((e) => [e.name.toLowerCase(), e.name]));
+      for (const pdf of pdfs) {
+        const bytes = fs.readFileSync(pdf.at);
+        const base = path.basename(pdf.at).replace(/\.pdf$/i, '').normalize('NFC').replace(/[/\\:]/g, '-').trim() || 'File';
+        let name = `${base}.pdf`;
+        let twin = false;
+        for (let n = 2; there.has(name.toLowerCase()); n += 1) {
+          if (fs.readFileSync(path.join(at, there.get(name.toLowerCase()))).equals(bytes)) { twin = true; break; }
+          name = `${base} ${n}.pdf`;
+        }
+        if (twin) { same += 1; continue; }
+        // "wx" fails if something is there after all, so nothing is ever replaced.
+        fs.writeFileSync(path.join(at, name), bytes, { flag: 'wx' });
+        there.set(name.toLowerCase(), name);
+        added.push({ file: `${code}/files/${name}`, from: pdf.from });
+      }
+      return { ok: true, added, same, skipped };
+    } finally {
+      for (const t of temps) fs.rmSync(t, { recursive: true, force: true });
+    }
+  }
+
+  return {
+    list, add, read, write, text, bring,
+    where: (file) => { const at = path.join(dir(), file); return at.startsWith(dir() + path.sep) ? at : null; },
+    // Goes to the Bin, so it can be put back.
+    remove: async (code) => { await trash(mine(code)); return { ok: true }; },
+  };
+}
+
+module.exports = { createLibrary };

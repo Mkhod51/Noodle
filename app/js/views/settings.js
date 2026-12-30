@@ -3,7 +3,6 @@ import { reveal } from '../widgets.js';
 import { ASSISTANTS, THEMES, gb } from '../settings.js';
 import { countdown, longDate, validDate } from '../dates.js';
 import { partRow } from './ask.js';
-import { missing } from './menu.js';
 
 const choice = (name, options, current, pick, className) => {
   const buttons = options.map((o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.id === current), 'data-theme': className === 'themes' ? o.id : null, onclick: () => {
@@ -113,7 +112,7 @@ function assistantSection(tutor, focus) {
   return { el, destroy: tutor.watch(draw) };
 }
 
-export function settingsView({ modules, progress, settings, tutor, back, assets, install, state }) {
+export function settingsView({ modules, progress, settings, tutor, back, go, folder, update: fetchNew, state }) {
   const exams = modules.map((mod) => {
     const note = h('span', { class: 'exam-note' });
     const input = h('input', { type: 'date', 'aria-label': `Exam date for ${mod.code}` });
@@ -135,12 +134,12 @@ export function settingsView({ modules, progress, settings, tutor, back, assets,
   update.addEventListener('click', async () => {
     update.disabled = true;
     update.textContent = 'Checking…';
-    const result = await install();
+    const result = await fetchNew();
     update.disabled = false;
     update.textContent = result.ok ? 'Up to date' : 'Try again';
     if (!result.ok) where.textContent = result.error;
   });
-  const where = h('p', { class: 'soft' }, 'Notes, textbook, sheets and past papers are on this Mac and work offline.');
+  const where = h('p', { class: 'soft' }, 'Your modules folder is a git copy, so Noodle can fetch what’s new in it.');
 
   const assistant = assistantSection(tutor, state.focus === 'key');
   const el = h('div', { class: 'screen settings' },
@@ -148,8 +147,8 @@ export function settingsView({ modules, progress, settings, tutor, back, assets,
     h('main', { class: 'settings-main' },
       h('section', {}, h('h2', {}, 'Colour theme'), choice('Colour theme', THEMES, settings.get('theme'), (id) => settings.set('theme', id), 'themes')),
       h('section', {}, h('h2', {}, 'Pages'), choice('Pages', [{ id: 'dark', name: 'Match the theme' }, { id: 'white', name: 'White paper' }], settings.get('pages'), (id) => settings.set('pages', id), 'segments')),
-      h('section', {}, h('h2', {}, 'Exam dates'), exams),
+      h('section', {}, h('h2', {}, 'Exam dates'), exams.length ? exams : h('p', { class: 'soft' }, 'Each module you add gets one here.')),
       assistant.el,
-      assets.ready ? h('section', {}, h('h2', {}, 'Course files'), where, update) : missing(install)));
+      h('section', {}, h('h2', {}, 'Modules'), h('p', { class: 'soft' }, 'Kept in Noodle’s own folder on this Mac. They work offline.'), folder.git && where, h('div', { class: 'key' }, h('span', {}, h('button', { type: 'button', class: 'btn', onclick: () => go({ view: 'add' }) }, 'Add a module'), ' ', folder.git && update)))));
   return { el, destroy: assistant.destroy };
 }

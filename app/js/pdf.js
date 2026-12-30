@@ -1,4 +1,5 @@
 // Draws course PDFs. Two shapes: a run of pages you scroll through, and one cropped question.
+import { inkBox, toLines } from './setup/lines.js';
 import * as pdfjs from '../../node_modules/pdfjs-dist/build/pdf.min.mjs';
 
 const LIB = new URL('../../node_modules/pdfjs-dist/', import.meta.url).href;
@@ -80,7 +81,7 @@ class Sheet {
       if (e?.name === 'RenderingCancelledException') return;
       this.drawn = 0;
       this.el.classList.add('failed');
-      this.el.textContent = e?.name === 'ResponseException' || e?.name === 'MissingPDFException' ? 'This file is missing from your course files.' : 'This page could not be shown.';
+      this.el.textContent = e?.name === 'ResponseException' || e?.name === 'MissingPDFException' ? 'This file is missing from the module’s folder.' : 'This page could not be shown.';
     }
   }
 
@@ -148,6 +149,64 @@ export async function pagePicture(file, number, width = 1200) {
   canvas.height = Math.round(viewport.height);
   await page.render({ canvas, viewport }).promise;
   return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+
+const lineCache = new Map();
+
+export const pageCount = async (file) => (await open(file)).numPages;
+
+// A page's size and its lines of text, each with where it is: [left, top, right, bottom] in points.
+export async function pageLines(file, number) {
+  const key = `${file}#${number}`;
+  if (!lineCache.has(key)) {
+    lineCache.set(key, readLines(file, number));
+    lineCache.get(key).catch(() => lineCache.delete(key));
+    if (lineCache.size > 400) lineCache.delete(lineCache.keys().next().value);
+  }
+  return lineCache.get(key);
+}
+
+async function readLines(file, number) {
+  const page = await (await open(file)).getPage(number);
+  const view = page.getViewport({ scale: 1 });
+  const { items } = await page.getTextContent();
+  return { width: view.width, height: view.height, lines: toLines(items, (x, y) => view.convertToViewportPoint(x, y)) };
+}
+
+// How each page of a book starts, or its bookmarks when it has enough of them.
+export async function pageStarts(file) {
+  const doc = await open(file);
+  const outline = await doc.getOutline().catch(() => null);
+  const marks = [];
+  const walk = async (list, depth) => {
+    for (const x of list || []) {
+      const dest = typeof x.dest === 'string' ? await doc.getDestination(x.dest) : x.dest;
+      const at = dest && await (typeof dest[0] === 'object' ? doc.getPageIndex(dest[0]) : Promise.resolve(dest[0])).catch(() => null);
+      if (Number.isInteger(at)) marks.push({ page: at + 1, text: `${'  '.repeat(depth)}${x.title.trim()}` });
+      if (depth < 3) await walk(x.items, depth + 1);
+    }
+  };
+  await walk(outline, 0);
+  if (marks.length >= 20) return marks.sort((a, b) => a.page - b.page);
+  const starts = [];
+  for (let n = 1; n <= doc.numPages; n += 1) {
+    const { lines } = await pageLines(file, n);
+    const text = lines.slice(0, 3).map((l) => l.text.trim()).filter(Boolean).join(' / ').slice(0, 110);
+    if (text) starts.push({ page: n, text });
+  }
+  return starts;
+}
+
+// The part of a rectangle with something drawn in it, or null when it is blank. The page's own colour is
+// whatever its edge is, so a slide with a dark background works too.
+export async function inkIn(file, number, [left, top, right, bottom]) {
+  const page = await (await open(file)).getPage(number);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(right - left));
+  canvas.height = Math.max(1, Math.round(bottom - top));
+  await page.render({ canvas, viewport: page.getViewport({ scale: 1, offsetX: -left, offsetY: -top }) }).promise;
+  const box = inkBox(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height));
+  return box && [left + box[0], top + box[1], left + box[2], top + box[3]];
 }
 
 // Draws sheets just before they scroll into view and forgets them once they are far away,

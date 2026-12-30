@@ -1,10 +1,9 @@
 #!/bin/bash
-# Installs or updates Noodle and its course files.
+# Installs or updates Noodle. Your modules and progress are kept apart from the app and are never touched.
 #   curl -fsSL https://raw.githubusercontent.com/Mkhod51/Noodle/main/scripts/install.sh | bash
 set -euo pipefail
 
 app_url="https://github.com/Mkhod51/Noodle/releases/latest/download/Noodle-mac.zip"
-files_repo="https://github.com/Mkhod51/Noodle-assets.git"
 bundle_id="com.mkhod51.noodle"
 app="${NOODLE_APP:-/Applications/Noodle.app}"
 files="${NOODLE_FILES:-$HOME/Library/Application Support/Noodle/assets}"
@@ -34,23 +33,9 @@ main() {
     exit 1
   fi
 
-  echo "Downloading course files"
+  # Only for someone who keeps their modules in a git repo.
   if [ -d "$files/.git" ]; then
-    git -C "$files" pull --ff-only || files_failed=1
-  elif [ -d "$files" ] && [ -n "$(ls -A "$files")" ]; then
-    echo "$files already has files in it that did not come from GitHub, so it was left alone."
-  else
-    mkdir -p "$(dirname "$files")"
-    git clone --depth 1 "$files_repo" "$files" || files_failed=1
-  fi
-
-  if [ -n "${files_failed:-}" ]; then
-    echo
-    echo "The app is installed, but the course files could not be downloaded."
-    echo "They are private, so this Mac has to be signed in to GitHub:"
-    echo "  brew install gh && gh auth login && gh auth setup-git"
-    echo "Then run this again, or press Download in Noodle."
-    exit 1
+    git -C "$files" pull --ff-only || echo "Your modules could not be updated, so they are as they were."
   fi
 
   echo "Done. Noodle is in your Applications folder."

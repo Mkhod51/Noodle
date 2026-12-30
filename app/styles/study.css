@@ -9,7 +9,6 @@
 /* Moving to the next subtopic only changes the pages, so only they fade. */
 .study.within { animation: none; }
 .study.within .split { animation: ink 0.16s ease-out; }
-.study-missing { max-width: 640px; margin: 8vh auto 0; }
 
 .split { flex: 1; min-height: 0; display: flex; }
 .split.dragging { cursor: col-resize; }

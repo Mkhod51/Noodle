@@ -1,4 +1,4 @@
-import { h, iconButton } from '../dom.js';
+import { h, icon, iconButton } from '../dom.js';
 import { bar, questionCount } from '../widgets.js';
 import { countdown, isoDay, longDate } from '../dates.js';
 import { createViewer } from '../pdf.js';
@@ -7,8 +7,8 @@ import { questionOfTheDay, revisit } from '../suggest.js';
 import { activityPanel, dayPanel, notePanel, pinnedPanel, recentPanel, revisitPanel } from './panels.js';
 
 // The main menu: where you stopped and the modules first, then the quieter panels.
-export function menuView({ modules, progress, places, recent, pins, activity, saved, openPlace, go, assets, install }) {
-  const last = assets.ready && continueWith(places.last(modules), progress);
+export function menuView({ modules, progress, places, recent, pins, activity, saved, openPlace, go, folder }) {
+  const last = continueWith(places.last(modules), progress);
 
   const moduleRow = (mod) => {
     const p = progress.module(mod);
@@ -61,15 +61,17 @@ export function menuView({ modules, progress, places, recent, pins, activity, sa
     h('header', { class: 'topbar drag' }, h('span', { class: 'fill' }), iconButton('settings', 'Settings', () => go({ view: 'settings' }))),
     h('main', { class: 'menu-main' },
       h('h1', {}, 'Noodle'),
-      !assets.ready && missing(install),
+      folder.broken.length > 0 && h('section', { class: 'missing' }, h('h2', {}, `${folder.broken.join(' and ')} couldn’t be opened`), h('p', { class: 'soft' }, 'Its module.json is damaged. The copy beside it, module.json.bak, is from just before the last change.')),
+      !modules.length ? welcome(go) :
       h('div', { class: 'menu-cols' },
         h('div', { class: 'menu-wide' },
           last && h('button', { type: 'button', class: 'menu-continue', onclick: () => openPlace(last) },
             h('span', { class: 'menu-place' }, h('strong', {}, placeName(last)), h('span', { class: 'soft' }, `${last.mod.code}, ${last.sub ? last.sub.topic.name : 'whole file'}`)),
             h('span', { class: 'btn primary' }, 'Continue')),
-          h('ul', { class: 'menu-list' }, rows.map((r) => r.el)),
+          h('ul', { class: 'menu-list' }, rows.map((r) => r.el),
+            h('li', {}, h('button', { type: 'button', class: 'menu-add', onclick: () => go({ view: 'add' }) }, icon('plus', 14), 'Add a module'))),
           days.el,
-          assets.ready && dayPanel(pick, viewer, progress, openPlace, () => { rows.forEach((r) => r.update()); days.update(); revisitSlot.redraw(); })),
+          dayPanel(pick, viewer, progress, openPlace, () => { rows.forEach((r) => r.update()); days.update(); revisitSlot.redraw(); })),
         h('div', { class: 'menu-narrow' },
           revisitSlot.box,
           pinnedSlot.box,
@@ -86,17 +88,7 @@ function continueWith(last, progress) {
   return next && { mod: last.mod, sub: next };
 }
 
-export function missing(install) {
-  const note = h('p', { class: 'soft' }, 'Your notes, textbook and past papers are kept in a private GitHub repo. This Mac needs to be signed in to GitHub to download them.');
-  const button = h('button', { type: 'button', class: 'btn primary' }, 'Download course files');
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    button.textContent = 'Downloading…';
-    const result = await install();
-    if (result.ok) return;
-    button.disabled = false;
-    button.textContent = 'Try again';
-    note.textContent = `The download didn't work. ${result.error}`;
-  });
-  return h('section', { class: 'missing' }, h('h2', {}, 'Course files are not on this Mac yet'), note, button);
-}
+// Before there is anything to show.
+const welcome = (go) => h('section', { class: 'welcome' }, h('h2', {}, 'Add your first module'),
+  h('p', { class: 'soft' }, 'Download your module’s files from your university’s site and drop them in. Noodle turns them into topics you can study side by side with their questions, and everything stays on this Mac.'),
+  h('button', { type: 'button', class: 'btn primary', onclick: () => go({ view: 'add' }) }, 'Add a module'));

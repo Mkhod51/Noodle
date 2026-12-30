@@ -19,7 +19,7 @@ const html = (tag, className, text, make = toHtml) => {
 export async function quizDoc(mod, sub, { onAnswered, tutor }) {
   const quiz = await quizText(mod, sub);
   if (!quiz.length) {
-    return h('div', { class: 'doc empty' }, h('h2', {}, 'No quiz yet'), h('p', { class: 'soft' }, 'Settings has a button that checks for new files.'));
+    return h('div', { class: 'doc empty' }, h('h2', {}, 'No quiz yet'), h('p', { class: 'soft' }, 'Setting up the module with AI writes one for each subtopic.'));
   }
   const id = `${mod.id}/${sub.id}`;
   if (!chosen.has(id)) chosen.set(id, new Map());
