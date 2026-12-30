@@ -4,11 +4,12 @@ Read [CLAUDE.md](../CLAUDE.md) first for the rules. This page explains how the p
 
 ## What it is, and what shaped it
 
-A Mac study app for one student. A module is split into topics and subtopics. A subtopic opens its notes, textbook pages, questions and quiz side by side, with a study assistant. Lecture recordings play inside the app.
+A Mac study app any student can fill with their own modules. A module is split into topics and subtopics. A subtopic opens its notes, textbook pages, questions and quiz side by side, with a study assistant. Lecture recordings play inside the app.
 
 | Constraint | What follows from it |
 | --- | --- |
-| This repo is public, course material is private | Course files live in a second repo, `Noodle-assets`. Module files here only point at them. No course text in code, tests, docs or commits. |
+| The app is public, course material is not | The app holds no modules. Each is a folder on the student's Mac. No course text in code, tests, docs or commits. |
+| Any module must work with no code change | Everything about a module is in its folder. Setting one up is the same work whichever AI does it. |
 | No build step, no framework | Plain ES modules in the page, CommonJS in the main process. `h()` in `app/js/dom.js` makes elements. What is in `app/` is what runs. |
 | Free by default | The assistant runs a small model on the Mac. Online companies need the student's own key. |
 | Progress is precious | One JSON file with a backup. Ids in module files never change. |
@@ -21,7 +22,7 @@ Dependencies: `pdfjs-dist` (pages), `marked` and `katex` (text and maths). Elect
 
 | Name | Loads | Preload | Network | May do |
 | --- | --- | --- | --- | --- |
-| Main process | `app/main.cjs` | | Yes | Files, saving, course files, AI companies, the engine, downloads, menus, the lecture views |
+| Main process | `app/main.cjs` | | Yes | Files, saving, modules, AI companies, the ChatGPT sign-in, the Claude socket, the engine, downloads, menus, the lecture views |
 | Main page | `noodle://app/app/index.html` | `app/preload.cjs` | None (its CSP allows only itself) | Everything on screen, through `window.noodle` |
 | Lecture video view | An Echo360 lesson | None | Yes, its own session | Play. It cannot talk to Noodle. |
 | Lecture card | `noodle://app/app/card.html` (`app/js/card.js`) | `app/preload.cjs` | None (its CSP allows only itself) | Ask the model on the Mac about the open lecture, move and resize itself. It saves nothing. |
@@ -34,7 +35,9 @@ Both of Noodle's pages and the video view run sandboxed with context isolation a
 flowchart LR
   subgraph main[Main process]
     store[store.cjs: progress.json]
-    assets[assets.cjs: course files]
+    assets[assets.cjs + library.cjs: modules]
+    chatgpt[chatgpt.cjs]
+    claude[claude.cjs: private socket]
     online[online.cjs + connectors]
     model[model.cjs: download]
     asking[asking.cjs]
@@ -46,6 +49,9 @@ flowchart LR
   lectures --> video[Video view: Echo360]
   lectures --> card
   page -- noodle:// --> assets
+  page -- setup --> chatgpt
+  chatgpt --> plan[OpenAI, on the student's plan]
+  app2[Claude app] --> addon[addon/server.cjs] --> claude --> page
   asking --> online
   asking --> engine
   online --> companies[Gemini, OpenAI, Claude]
@@ -61,7 +67,7 @@ Main process (`app/main.cjs`):
 
 1. Register the `noodle` scheme as privileged. If `NOODLE_DATA` is set, use it as the user data folder.
 2. Take the single instance lock, or quit.
-3. When ready: open the store (`progress.json`) and the course files.
+3. When ready: open the store (`progress.json`) and find the modules folder. Start the Claude socket if the student turned it on.
 4. `createAssistant()`: the online side, the model files and the engine. `canRun` says whether there is an engine binary.
 5. Set up the protocol and IPC handlers (`asking.cjs` for questions), then the lecture player.
 6. Build the menu and open the window.
@@ -70,12 +76,12 @@ Main page (`app/js/main.js`), top to bottom with top-level `await`:
 
 1. Load `progress.json` through `window.noodle.load()`.
 2. Make the pure stores: settings, activity, progress, places, recent, pins.
-3. `loadModules()`: `modules/index.json`, then each module file. `prepare()` adds `mod.subtopics` and `sub.topic`.
-4. Ask for the course files' status and the assistant's status.
+3. `loadModules()`: every `module.json` in the modules folder. `prepare()` adds `mod.subtopics` and `sub.topic`. The list is filled in place, and `reload()` fills it again after a change.
+4. Ask for the assistant's status, and make the setup service.
 5. Build the `tutor` object, which is everything the screens know about the assistant. `model.js` follows the free model's parts and downloads for it.
 6. Listen for menu commands and Escape, then draw the main menu.
 
-Importing `views/module.js` also loads every module's `lectures.json`, so a module page is drawn whole.
+`readAllLectures()` also loads every module's `lectures.json`, so a module page is drawn whole.
 
 ## Screens
 
@@ -92,6 +98,8 @@ There is no router. `main.js` keeps `history`, a list of places such as `{ view:
 | `study` | `views/study.js` (two of `views/pane.js`) | `mod`, `sub` or `file`, and `question` to open at one, used once |
 | `settings` | `views/settings.js` | `focus` |
 | `lecture` | `views/lecture.js` | `mod`, `lecture` |
+| `add` | `views/setup.js` | |
+| `setup` | `views/setup.js` | `mod` |
 
 A view returns `{ el, destroy?, commands? }`. The lecture view's `next` and `previous` move between lectures. `el` is the screen. `destroy()` stops timers, watchers and native views. `commands` maps menu command names (`next`, `previous`, `split`, `close-tab`, `zoom`) to functions. The module view returns a bare element, which `draw()` wraps.
 
@@ -111,8 +119,14 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | --- | --- | --- | --- | --- |
 | `load()` | `store:all` | to main | | all of `progress.json` |
 | `save(key, value)` | `store:set` | to main | ignored from the card | nothing |
-| `assetsStatus()` | `assets:status` | to main | | `{ ready, dir }` |
-| `assetsInstall()` | `assets:install` | to main | | `{ ok, error? }` |
+| `modules.list()` | `module:list` | page | | `{ modules, broken, dir, git }` |
+| `modules.add({ code, name })` | `module:add` | page | | `{ ok, code, id }` or `{ ok: false, why: 'code' \| 'taken' }` |
+| `modules.read(code)`, `text(code, file)`, `write(code, { mod, setup, texts })` | `module:*` | page | | `{ mod, setup }`, text, `{ ok }` |
+| `modules.bring(code, paths)` | `module:bring` | page | files, folders or zips | `{ ok, added: [{ file, from }], same, skipped }` |
+| `modules.remove(code)`, `update()`, `show(file)`, `choose()` | `module:*` | page | | to the Bin; git pull; show in Finder; a file picker |
+| `chatgpt.status()`, `in()`, `cancel()`, `out()`, `models()`, `ask(body)`, `stop()` | `chatgpt:*` | page | | `{ on, email }`, `{ ok, why? }`, `{ ok, models }`, `{ ok, text }` |
+| `claude.status()`, `turn(on)`, `install()`, `open(text)` | `claude:*` | page | | `{ on, app }`, `{ ok }` |
+| `onClaude(fn)` | `claude:ask`, `claude:answer` | to the page and back | `fn(tool, args)` | what Claude is told |
 | `aiStatus()` | `ai:status` | to main | | `{ keys: { gemini, openai, claude }, mac }`, `mac` is null with no engine |
 | `aiKey(who, key)` | `ai:key` | to main | empty key removes | `{ ok, why? }` |
 | `aiAsk(id, who, body)` | `ai:ask` | to main | `body` = `{ system, messages: [{ role, parts: [{ text } \| { image }] }] }` | `{ ok, why? }` when the reply ends. `who` is `mac` or a company, and only the main page may name a company. |
@@ -182,33 +196,52 @@ The student's file is theirs. Never overwrite, rename or delete it by hand.
 
 Keys and the model are separate files beside it: `gemini-key`, `openai-key`, `claude-key`, `model/`.
 
-## Course files and module files
+## Modules on disk
 
-`app/main/assets.cjs` uses the first of these that has files in it: `NOODLE_ASSETS`, `<user data>/assets`, `<app folder>/assets`. `assets.install()` clones or pulls the private repo into `<user data>/assets`.
+`app/main/assets.cjs` uses the first of these that has files in it: `NOODLE_ASSETS`, `<user data>/assets`, `<app folder>/assets`. `app/main/library.cjs` reads and writes what is inside. It never overwrites or deletes a PDF, treats names that differ only by letter case as the same, and removes a module by moving its folder to the Bin.
 
 The scripts use `scripts/lib/assets.js`, which takes the first that exists and looks in the Mac's usual folder rather than `NOODLE_DATA`.
 
 ```
-modules/index.json         order on the main menu, e.g. ["cs275", ...]
-modules/<id>.json          id, code, name, exam { date, placeholder }, topics, files
-  topic                    id, name, note?, subtopics
-    subtopic               id, name, goal, optional?, notes[], textbook[], questions[]
-      range                file, pages [from, to], box?
-      question             id, source, question[] of { file, page, rect }, answer[]?, hint?
-  files[]                  { name, files: [{ name, file, contents?, index?, offset? }] }
-
-Noodle-assets, one folder per module code
-  <CODE>/...pdf
-  <CODE>/questions/<question id>.md     # Question, # Official answer, # Answer
-  <CODE>/quiz/<subtopic id>.md          ? ask, + right, - wrong, = why
-  <CODE>/lectures.json                  lecture recordings
+assets/<CODE>/
+  module.json              id, code, name, position?, exam { date, placeholder }, topics, files
+    topic                  id, name, note?, basic?, subtopics
+      subtopic             id, name, goal, optional?, notes[], textbook[], questions[]
+        range              file, pages [from, to], box?
+        question           id, source, question[] of { file, page, rect }, answer[]?, hint?, number?, unanswered?
+    files[]                { name, files: [{ name, file, contents?, index?, offset? }] }
+  setup.json               files { path: { kind, pages, read?, due?, of? } }, checks [{ where, text }]
+  files/*.pdf              what the student added (modules made by hand may keep theirs anywhere)
+  questions/<question id>.md     # Question, # Official answer, # Answer
+  quiz/<subtopic id>.md          ? ask, + right, - wrong, = why
+  lectures.json                  lecture recordings
 ```
+
+`position` is the order on the main menu. A topic with `basic` stands in for a lecture file no AI has read yet. `module.json.bak` is the version before the last change.
 
 `file` paths start with the module code. A subtopic with notes or textbook pages has a quiz (`hasQuiz`). Text files are read once per run and kept (`course.js`), as are PDFs (`pdf.js`).
 
 `lectures.json` is `{ lectures: [{ id, number, week, date, time?, title, extra?, topics?, notes: [path], url }] }`. `url` is an `https://echo360.org.uk/lesson/...` address. `title` and `topics` may hold `$LaTeX$`. `npm run lectures` builds it from a markdown table (`scripts/lib/lectures.js`). `app/js/lectures.js` reads it, and the module page lists it by week.
 
 Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.md](writing-answers.md).
+
+## Setting up a module
+
+1. `library.bring()` copies the files in. `addFiles()` in `js/setup/steps.js` guesses each one's kind from its name (`kinds.js`) and makes a basic topic of each lecture file.
+2. `nextStep()` works out the next part from what is saved: notes, then textbook, questions, solutions and missing answers. Nothing about a part is kept in memory, so setup can stop and carry on at any time, and with a different AI. New files only add parts.
+3. `promptFor()` puts together that part's sections of `app/setup/guide.md`, the subtopics so far and the text of the pages, with every line of a sheet numbered (Q1, Q2) so an AI can point at lines instead of measuring.
+4. `useReply()` checks the reply. It must carry the part's four letter code and reach END. Every page and every line that looks like a question must be used or skipped, ids must exist, maths must draw in KaTeX, and quizzes must have one right choice. Any problem means nothing is saved, and `fixPrompt()` words what to send back.
+5. `crop.js` turns lines into rectangles, taking in any figure below them.
+
+| Way | Who drives | Part size |
+| --- | --- | --- |
+| Copy and paste | The student | 24,000 characters |
+| ChatGPT | `runner.js`: ask, save, send mistakes back up to three times | 60,000, with page pictures |
+| Claude | Claude, through four tools: `list_modules`, `next_part`, `save_part`, `look_at_page` (`js/setup/claude.js`) | 60,000, pictures on request |
+
+**Claude.** `makeAddon()` writes `Noodle.mcpb`, an extension with no packages, and opening it makes the Claude app offer to install it. `addon/server.cjs` speaks MCP over stdio and passes each call over `claude.sock`, which only this user can open. It opens Noodle if it is closed.
+
+**ChatGPT.** Written from OpenAI's guide for open source apps. The browser signs in with PKCE and comes back to a port on 127.0.0.1. The id token's signature, audience and nonce are checked. Tokens are encrypted in `chatgpt-login`, never reach the page, and are renewed one at a time.
 
 ## The assistant, end to end
 
@@ -329,17 +362,18 @@ The main process enforces the first: `asking.cjs` lets only the main page name a
 
 `npm test` runs `node --test test/*.test.js`. No Electron window, network or course files are needed. Modules take `fetch`, `spawn`, `run`, `safeStorage` and Electron's classes as arguments, so tests pass stand-ins.
 
-Covered: the pure logic in `app/js`, the store, course file install, path safety, listening, the model download, the engine, the three connectors, who may ask whom (`asking.cjs`), what goes with a lecture question, the lecture link, transcript and card logic, part of the lecture player, the lecture table parser and the module checker.
+Covered: the pure logic in `app/js`, the store, modules on disk, setting up a module (`js/setup`), both connections, path safety, listening, the model download, the engine, the three connectors, who may ask whom (`asking.cjs`), what goes with a lecture question, the lecture link, transcript and card logic, part of the lecture player, the lecture table parser and the module checker.
 
 Not covered: the screens (`app/js/views`), `card.js`, `model.js`, `pdf.js`, `dom.js`, `widgets.js`, `main.js`, `app/main.cjs` and `preload.cjs`, the menu, the build and install scripts. See [known-issues.md](known-issues.md).
 
-`npm run check` checks module files. With the course files present it also checks pages, question text, quizzes and lectures.
+`npm run check` checks every module in the modules folder: pages, question text, quizzes and lectures.
 
 | Variable | Effect | Built app |
 | --- | --- | --- |
 | `NOODLE_DATA` | User data folder. **Set it when running from source**, or you use the real progress file. | honoured |
-| `NOODLE_ASSETS` | Course files folder | honoured |
+| `NOODLE_ASSETS` | Modules folder | honoured |
 | `NOODLE_GEMINI`, `NOODLE_OPENAI`, `NOODLE_CLAUDE` | Stand-in server for that company | ignored |
+| `NOODLE_CHATGPT` | Stand-in for OpenAI's sign-in and API (`test/lib/fake-openai.js`) | ignored |
 | `NOODLE_ENGINE` | Path to `llama-server` or a stand-in | ignored |
 | `NOODLE_SCAN` | Path to the scan helper or a stand-in | ignored |
 | `NOODLE_LISTEN` | Path to the speech helper or a stand-in | ignored |
@@ -351,5 +385,5 @@ Not covered: the screens (`app/js/views`), `card.js`, `model.js`, `pdf.js`, `dom
 
 - **Build** (on a Mac): `npm run dist`, which is `scripts/build-mac.js`. It fetches the pinned llama.cpp release (`scripts/get-engine.js`, checksum checked), packages the app without docs, scripts, tests or course files, copies the engine into `Resources`, signs ad hoc and zips to `dist/Noodle-mac.zip`. Apple silicon only has an engine.
 - **Release**: raise `version` in `package.json`, build, and attach `Noodle-mac.zip` to a GitHub release. There is no CI. Ask the student before publishing.
-- **Install and update**: `scripts/install.sh` downloads the latest release's zip into Applications, then clones or pulls the course files. Running it again updates. The app does not update itself.
-- **Course files only**: Settings, "Check for new files". Restart the app to see changes to files already read.
+- **Install and update**: `scripts/install.sh` downloads the latest release's zip into Applications, and pulls the modules folder only if it is a git copy. Running it again updates. The app does not update itself.
+- **From 1.x to 2**: modules used to be part of the app. `node scripts/move-modules.js <old modules folder>` puts each one's `module.json` in its folder, with the same ids. Do this before updating.

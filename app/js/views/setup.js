@@ -21,7 +21,9 @@ function fold(title, body, open = false) {
     head.setAttribute('aria-expanded', String(now));
     inner.show(now);
   } }, icon('right', 14), title);
-  return h('div', { class: 'setup-fold' }, head, inner);
+  const el = h('div', { class: 'setup-fold' }, head, inner);
+  el.close = () => { if (head.getAttribute('aria-expanded') === 'true') head.click(); };
+  return el;
 }
 
 // How to download a module, one fold for each kind of site.
@@ -86,6 +88,7 @@ export function setupView({ mod, go, back, setup, saved, reload }) {
     drop.inert = true;
     try {
       const { added, same, skipped, bad } = await setup.bring(code, paths);
+      if (added.length) guide.close();
       const other = skipped.filter((s) => /\.(pptx?|docx?|key|odp|odt|rtf)$/i.test(s));
       say([added.length ? `Added ${plural(added.length, 'file')}.` : 'No new files were added.', same && `${plural(same, 'file')} ${same === 1 ? 'was' : 'were'} already here.`,
         bad.length && `Couldn’t open ${bad.join(', ')}.`,
@@ -93,6 +96,7 @@ export function setupView({ mod, go, back, setup, saved, reload }) {
     } catch (e) { say(e.message); }
     drop.inert = false;
   };
+  const guide = downloadGuide(setup, !mod.files.length);
   const drop = h('div', { class: 'drop' }, h('strong', {}, 'Drop your files here'), h('span', { class: 'soft' }, 'A folder, zips or PDFs. Noodle copies them, so yours stay where they are.'),
     button('Choose files', async () => bring(await noodle.modules.choose())));
   const over = (on) => (e) => { e.preventDefault(); drop.classList.toggle('over', on); };
@@ -115,7 +119,7 @@ export function setupView({ mod, go, back, setup, saved, reload }) {
       const name = titleOf(file);
       const started = (f.read || 0) > 0;
       const due = ['sheet', 'paper'].includes(f.kind) && h('label', { class: 'due', title: 'Noodle won’t have answers written for it' },
-        tick(`${name} still counts towards my mark`, !!f.due, () => { setup.setFile(code, file, { due: !f.due }); return !f.due; }), h('span', { class: 'soft' }, 'Still counts'));
+        tick(`${name} still counts towards my mark`, !!f.due, () => { setup.setFile(code, file, { due: !f.due }); return !f.due; }), h('span', { class: 'soft' }, 'To hand in'));
       return h('li', {}, h('span', { class: 'setup-name' }, h('span', {}, name), h('span', { class: 'soft num' }, plural(f.pages, 'page'), now.progress.files[file] && ', set up')),
         due,
         f.kind === 'solutions' && select(`${name} are the solutions to`, [{ id: '', name: 'Choose its sheet' }, ...sheets.map((s) => ({ id: s, name: `For ${titleOf(s)}` }))], pairOf(now.setup, file) || '', (of) => setup.setFile(code, file, { of }), started),
@@ -124,7 +128,7 @@ export function setupView({ mod, go, back, setup, saved, reload }) {
     fileList.hidden = !files.length;
     filesNote.hidden = !files.length;
   };
-  const filesNote = soft('Check what each file is. Tick “Still counts” for work you haven’t handed in, and no answers are written for it.');
+  const filesNote = soft('Check what each file is. Tick “To hand in” for work that still counts towards your mark, and no answers are written for it.');
 
   // ---------- Setting it up ----------
   const percent = h('strong', { class: 'num' });
@@ -219,7 +223,7 @@ export function setupView({ mod, go, back, setup, saved, reload }) {
           run.busy ? button('Stop', () => setup.stopChatgpt()) : h('button', { type: 'button', class: 'btn primary', disabled: !models, onclick: () => { why = ''; setup.chatgpt(code, pick.value); } }, now?.progress.percent ? 'Carry on' : 'Start')), note);
     };
     return { draw: () => { if (account) show(); else { show(); load(); } }, el: h('div', {},
-      soft('Works through your module by itself, here in Noodle. It uses the plan you already pay for, and needs ChatGPT Plus or Pro. You can limit how much Noodle may use in ChatGPT’s settings, under Usage.'), box) };
+      soft('Works through your module by itself, here in Noodle. It uses the plan you already pay for, and needs ChatGPT Plus or Pro. You can see and limit what Noodle uses in ChatGPT’s settings.'), box) };
   }
 
   function pastePane() {
@@ -292,9 +296,8 @@ export function setupView({ mod, go, back, setup, saved, reload }) {
 
   const el = h('div', { class: 'screen settings setup' },
     h('header', { class: 'topbar drag' }, iconButton('left', 'Back', back), h('strong', {}, code), h('span', { class: 'soft' }, mod.name), h('span', { class: 'fill' }), button('Open the module', () => go({ view: 'module', mod: mod.id }))),
-    h('main', { class: 'settings-main' },
-      h('section', {}, h('h2', {}, 'Files'), downloadGuide(setup, !mod.files.length), drop, said, filesNote, fileList),
-      work, ready, checkSection,
+    h('main', { class: 'settings-main' }, ready, checkSection,
+      h('section', {}, h('h2', {}, 'Files'), guide, drop, said, filesNote, fileList), work,
       h('section', {}, h('h2', {}, 'Remove'), soft('Its folder goes to the Bin, and your ticks are kept in case you put it back.'), h('div', { class: 'key' }, h('span', {}, remove, ' ', keep)))));
   // The first draw needs the files read, so these wait out of sight.
   for (const s of [work, ready, checkSection]) s.hidden = true;

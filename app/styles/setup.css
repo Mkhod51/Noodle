@@ -9,7 +9,7 @@
 .setup select:disabled { opacity: 0.5; }
 
 .setup-fold { margin-bottom: 14px; }
-.setup-fold .fold { min-height: 36px; display: flex; align-items: center; gap: 10px; font-weight: 550; }
+.settings-main .setup-fold .fold { min-height: 36px; padding: 0; background: none; display: flex; align-items: center; gap: 10px; font-weight: 550; }
 .setup-fold .fold .icon { color: var(--soft); transition: transform 0.24s ease-out; }
 .setup-fold .fold[aria-expanded='true'] .icon { transform: rotate(90deg); }
 .fold-body { padding: 4px 0 6px 24px; }

@@ -1,6 +1,8 @@
 # Noodle
 
-A Mac app for working through my modules. Every subtopic opens its notes, textbook pages, questions and a short quiz side by side, with nothing opening in Preview. Lecture recordings play inside it too.
+A Mac app for studying your own university modules. You give it the files you download from your university's site, and it turns them into topics. Each one opens its notes, textbook pages, practice questions and a short quiz side by side. Lecture recordings play inside it too.
+
+Noodle comes with no course material. Your files stay on your Mac.
 
 ## Install
 
@@ -10,13 +12,23 @@ Paste this into Terminal:
 curl -fsSL https://raw.githubusercontent.com/Mkhod51/Noodle/main/scripts/install.sh | bash
 ```
 
-It puts Noodle in Applications, downloads the course files and opens the app. Run the same line again to update. It needs an Apple silicon Mac.
+It puts Noodle in Applications and opens it. Run the same line again to update. Your modules and progress are never touched. It needs an Apple silicon Mac.
 
-The course files are in a separate private repo, [Noodle-assets](https://github.com/Mkhod51/Noodle-assets), so the Mac has to be signed in to a GitHub account that can see it. If it isn't:
+## Add a module
 
-```bash
-brew install gh && gh auth login && gh auth setup-git
-```
+1. **Download your files** from Moodle, Canvas, Blackboard or your module's page. Noodle has a guide for each under **Add a module**, and it is [here too](app/setup/downloading.md).
+2. Press **Add a module**, give it a name, and drop in the folder, zips or PDFs. Noodle copies them, works out which are notes, sheets, solutions and past papers, and makes a topic of each lecture. You can study from there without any AI.
+3. To have the topics split up, every question filed under its subtopic, and answers and quizzes written, choose how under **Set up with AI**:
+
+| | How it works | You need |
+| --- | --- | --- |
+| **Claude** | Add Noodle to the Claude app once, then ask Claude to set up the module. It works through it by itself. | The Claude app for Mac |
+| **ChatGPT** | Sign in from Noodle and press Start. | ChatGPT Plus or Pro |
+| **Copy and paste** | Copy a prompt into any AI, and paste its reply back. A few rounds for each module. | Any AI chat |
+
+All three get [the same instructions](app/setup/guide.md), and Noodle checks every reply before it uses it: missed pages and questions, broken maths and quizzes with two right answers all go back to be put right. It can't check that an answer is true, so look at anything that seems wrong.
+
+This sends the files you added to that company. Check your university allows it. Work you mark **To hand in** never gets answers.
 
 ## What it does
 
@@ -33,12 +45,12 @@ brew install gh && gh auth login && gh auth setup-git
 - **Quiz**: three multiple choice questions on each subtopic, to check you understood it. Pick a choice to see if it's right and why.
 - **Ask**: a study assistant, free on your Mac or using your own Gemini, OpenAI or Claude key. Under a question it already knows the question and its answer, so it can check your working or give you a hint without giving the answer away. Under a quiz question it gives hints until you pick, then explains the answer. Press the microphone to say your working instead of typing it. The button moves with your voice while it listens, and what you say is turned into text on your Mac (this needs macOS 26 or newer). The speech bubble above notes and books asks about the page you're on, or the part you've highlighted. That chat sits under the pages or beside them: the button next to the bubble moves it.
 - **Scan your working**: press the scan button under a question and your iPhone's scanner opens. Noodle reads the page, shows you what it read so you can fix it, then checks it. You can also paste or drop in a photo. Your Mac and iPhone need the same Apple Account, with Bluetooth and Wi-Fi on.
-- **Settings**: who answers in the assistant, exam dates, colour theme, dark or white pages, and the course files.
+- **Settings**: who answers in the assistant, exam dates, colour theme, dark or white pages, and your modules.
 
 The assistant has two ways of answering. You choose in Settings:
 
 - **On this Mac** (the default): a free model that Noodle downloads once, 2.7 GB. It works offline, and nothing you write leaves your Mac. Another 0.7 GB lets it see pages as pictures. It's good at telling whether your working is right, and weaker at explaining why.
-- **Your own API key** for Gemini, OpenAI or Claude. It's checked with the company, then kept encrypted on your Mac. What you ask goes to that company with the question or page it's about, and nothing is sent until you press a button. Lectures are the exception: they never go to a company. ChatGPT Plus and Claude Pro don't cover this, so an OpenAI or Claude key needs its own credit.
+- **Your own API key** for Gemini, OpenAI or Claude. It's checked with the company, then kept encrypted on your Mac. What you ask goes to that company with the question or page it's about, and nothing is sent until you press a button. Lectures are the exception: they never go to a company. ChatGPT Plus and Claude Pro can set up modules, but they don't cover the assistant, so an OpenAI or Claude key needs its own credit.
 
 The first time you open a lecture, sign in with your university account, inside Noodle. It stays signed in after that, until the university asks again.
 
@@ -48,21 +60,11 @@ To add a module's recordings, give Noodle a table of them (a markdown file with 
 npm run lectures -- CS258 path/to/table.md
 ```
 
-The list is saved with the course files. See [Recipes](docs/recipes.md#add-lectures-to-a-module).
+The list is saved in the module's folder. See [Recipes](docs/recipes.md#add-lectures-to-a-module).
 
-Exam dates start as **15 May 2027, which is a placeholder**. Set the real ones in Settings or on a module's page.
+Exam dates start as a **placeholder**. Set the real ones in Settings or on a module's page.
 
-Progress is saved in `~/Library/Application Support/Noodle/progress.json`. Updating the app doesn't touch it.
-
-## Add a module
-
-Open Claude Code in this folder and give it the module's folder of PDFs:
-
-```
-/add-module CS258 ~/Degree/Year2/CS258
-```
-
-It splits the module into subtopics, cuts out the questions, writes the answers and quizzes and checks everything. To do it by hand, or to see what it does, read [Adding a module](docs/adding-a-module.md). [CLAUDE.md](CLAUDE.md) is the background any agent needs, and [Architecture](docs/architecture.md) explains how the app is built.
+Everything of yours is in `~/Library/Application Support/Noodle`: modules in `assets`, one folder each, and progress in `progress.json`. Updating the app doesn't touch either.
 
 ## Work on it
 
@@ -74,12 +76,14 @@ npx install-electron
 npm start
 ```
 
+[CLAUDE.md](CLAUDE.md) is the background any agent needs, [Architecture](docs/architecture.md) explains how the app is built, and [Adding a module by hand](docs/adding-a-module.md) covers writing one in an editor.
+
 | Command | What it does |
 | --- | --- |
 | `npm start` | Runs the app |
 | `npm test` | Runs the tests |
 | `npm run check` | Checks every module: its files, pages, question text, answers and quizzes |
-| `npm run new-module -- CS258 "Database Systems"` | Starts a module |
+| `npm run new-module -- CS258 "Database Systems"` | Starts a module by hand, without the app |
 | `npm run page -- "CS258/ps1.pdf" 2` | Shows a PDF page with a ruler, for cutting out questions |
 | `npm run lectures -- CS258 table.md` | Adds a module's lecture recordings |
 | `npm run dist` | Builds `dist/Noodle-mac.zip` |
@@ -88,10 +92,15 @@ npm start
 app/main/     files, saving, menus (Electron)
 app/js/       the screens
 app/styles/   colours and layout
-modules/      one file per module
+app/setup/    what an AI is told, and the download guide
+app/addon/    the extension for the Claude app
 scripts/      install, build, check, add a module
 docs/         how it's built, and how to add modules, answers and quizzes
 ```
+
+## Licence
+
+Noodle is free software under the [GNU General Public License, version 3](LICENSE). It isn't made by or connected to Anthropic, OpenAI or any university.
 
 ## Credits
 

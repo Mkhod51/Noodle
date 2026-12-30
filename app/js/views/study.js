@@ -83,21 +83,19 @@ export function studyView({ mod, sub, file, question, progress, settings, places
   }
 
   const el = h('div', { class: 'study' }, header);
-  else {
-    // Reading on the left and questions on the right, unless there is nothing to read.
-    // A question opens on the right, or on the only side showing.
-    const at = sub?.questions.find((q) => q.id === question);
-    const right = settings.get('two');
-    panes.push(createPane({ ...common, file, at: right ? null : at, kept: kept[0], active: sub?.textbook.length && !sub.notes.length ? 'textbook' : 'notes' }));
-    if (sub) panes.push(createPane({ ...common, at: right ? at : null, kept: kept[1], active: sub.questions.length || !hasQuiz(sub) ? 'questions' : 'quiz' }));
-    panes.forEach((p, i) => { p.el.dataset.side = i; });
-    focused = panes[0];
-    places.visit(mod, where);
-    recent.add(place);
-    el.append(area);
-    layout();
-    panes[0].draw();
-  }
+  // Reading on the left and questions on the right, unless there is nothing to read.
+  // A question opens on the right, or on the only side showing.
+  const at = sub?.questions.find((q) => q.id === question);
+  const right = settings.get('two');
+  panes.push(createPane({ ...common, file, at: right ? null : at, kept: kept[0], active: sub?.textbook.length && !sub.notes.length ? 'textbook' : 'notes' }));
+  if (sub) panes.push(createPane({ ...common, at: right ? at : null, kept: kept[1], active: sub.questions.length || !hasQuiz(sub) ? 'questions' : 'quiz' }));
+  panes.forEach((p, i) => { p.el.dataset.side = i; });
+  focused = panes[0];
+  places.visit(mod, where);
+  recent.add(place);
+  el.append(area);
+  layout();
+  panes[0].draw();
 
   return {
     el,

@@ -24,10 +24,10 @@ Evidence: `problems()` in `scripts/check-modules.js` calls `unique()` for topics
 Why it matters: the id keys ticks (`progress.json`) and the question's text file. The current modules have no repeats.
 Fix: a second set of question ids per module in `problems()`, with a test.
 
-**3. New course files are not seen until a restart.**
-Evidence: `courseText()` in `app/js/course.js` keeps every successful read, and `open()` in `app/js/pdf.js` keeps every PDF. `install()` in `main.js` clears neither.
-Why it matters: after "Check for new files" says "Up to date", corrected answers, quizzes, lectures and PDFs still show the old version. Missing files are retried, changed ones are not.
-Fix: empty both caches after a successful pull, or reload the page.
+**3. A PDF that changes is not seen until a restart.**
+Evidence: `open()` in `app/js/pdf.js` keeps every PDF. `forget()` in `app/js/course.js` clears a module's text after a change or a git pull, but not its PDFs.
+Why it matters: only someone who keeps their modules in git can replace a PDF, and they see the old one until they restart. Files added in the app get a new name, so they are not affected.
+Fix: empty that cache after a successful pull.
 
 ## Worth fixing
 
@@ -47,7 +47,7 @@ Why it matters: no message, and nothing to press.
 Fix: catch and show the error.
 
 **7. The card page gets the whole of `window.noodle`.**
-Evidence: `createLecturePlayer()` gives it `preload.cjs`. `ai:key`, `model:get`, `model:remove` and `assets:install` answer either page.
+Evidence: `createLecturePlayer()` gives it `preload.cjs`. `ai:key`, `model:get`, and `model:remove` answer either page.
 Why it matters: low, as it only loads our page, and it can neither save nor ask a company.
 Fix: a smaller preload for the card.
 

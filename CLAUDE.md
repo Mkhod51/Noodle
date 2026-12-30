@@ -1,19 +1,22 @@
 # Noodle: context for agents
 
-A Mac study app for one student. Each subtopic opens its notes, textbook pages and questions side by side, with a study assistant to ask about them, and lecture recordings play inside the app. Plain JavaScript in Electron, no framework, no build step.
+A Mac study app that any student can fill with their own modules. Each subtopic opens its notes, textbook pages and questions side by side, with a study assistant to ask about them, and lecture recordings play inside the app. Plain JavaScript in Electron, no framework, no build step.
 
 Before changing code, read [docs/architecture.md](docs/architecture.md). How-tos are in [docs/recipes.md](docs/recipes.md), and known weak spots in [docs/known-issues.md](docs/known-issues.md).
 
-## Two repos
+## The app and the modules
 
-| Repo | Holds | Visibility |
-| --- | --- | --- |
-| `Noodle` (this one) | The app, and `modules/*.json`, which only point at files and pages | **Public** |
-| `Noodle-assets` | PDFs, the text and answers of every question, the quizzes and each module's `lectures.json` | **Private** |
+The app is one fixed thing. A module is a folder the student adds, and adding or changing one never touches app code.
 
-**Never put course material in this repo**: no PDFs, screenshots, question text, quizzes, answers, lecture titles, lecture links or transcripts, including in tests, docs and commit messages. `assets/` is ignored by git.
+| What | Where |
+| --- | --- |
+| The app | This repo. **Public**, GPL-3.0. |
+| Modules | `~/Library/Application Support/Noodle/assets/<CODE>/`, on each student's Mac. `module.json`, `setup.json`, `files/`, `questions/`, `quiz/`, `lectures.json`. |
+| `Noodle-assets` | A **private** repo where Noodle's owner keeps their own modules folder. Nobody else needs one. |
 
-On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. The app and the scripts both read it from there. `NOODLE_ASSETS=/some/folder` points them somewhere else.
+**Never put course material in this repo**: no PDFs, screenshots, module files, question text, quizzes, answers, lecture titles, lecture links or transcripts, including in tests, docs and commit messages. Tests use made-up modules. `assets/` is ignored by git.
+
+`NOODLE_ASSETS=/some/folder` points the app and the scripts at another modules folder.
 
 ## What the student wants
 
@@ -21,7 +24,8 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 - Everything opens inside the app, never in Preview.
 - A lecture opens big, in the player, with a card for the assistant over it that can be moved and resized.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
-- One AI feature: the study assistant, under a question or a quiz question, under or beside a page, or in the card over a lecture, and only when asked. The student picks who answers in Settings: a free model on the Mac (the default) or their own Gemini, OpenAI or Claude key. Lectures always use the one on the Mac. It never opens by itself and never changes who answers by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
+- Two uses of AI, both only when asked. The first is the study assistant, under a question or a quiz question, under or beside a page, or in the card over a lecture, and only when asked. The student picks who answers in Settings: a free model on the Mac (the default) or their own Gemini, OpenAI or Claude key. Lectures always use the one on the Mac. It never opens by itself and never changes who answers by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
+- The second is setting up a module, with the student's own Claude, ChatGPT, or a prompt they copy and paste. It says plainly that files go to that company, and Noodle works without it.
 - The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
 - A question can be labelled Shaky or Needs revisiting, one at a time. Labels are separate from ticks, and only the student puts them on or takes them off.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
@@ -30,7 +34,8 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 
 ## Common jobs
 
-- **Add a module**: follow [docs/adding-a-module.md](docs/adding-a-module.md), or run the `add-module` skill. No app code changes.
+- **Add a module**: use **Add a module** in the app. To write one in an editor, follow [docs/adding-a-module.md](docs/adding-a-module.md) or run the `add-module` skill.
+- **Change what an AI is told when it sets up a module**: `app/setup/guide.md`, the one place for all three ways. `app/js/setup/` checks the replies, so change both together, and run `npm test`.
 - **Write or fix answers and quizzes**: follow [docs/writing-answers.md](docs/writing-answers.md).
 - **Change the app**: see the map below, then run `npm test` and `npm run check`. When running from source, set `NOODLE_DATA` to a spare folder, or you use the real progress file.
 - **Add lectures to a module**: `npm run lectures`, see [docs/recipes.md](docs/recipes.md#add-lectures-to-a-module).
@@ -41,7 +46,12 @@ On the Mac, Noodle-assets is at `~/Library/Application Support/Noodle/assets`. T
 ```
 app/main.cjs             window, IPC, the noodle:// protocol
 app/preload.cjs          window.noodle, everything a page can ask for
-app/main/                store (saving), assets (course files), menu, paths
+app/main/                store (saving), assets (where modules are kept), menu, paths
+app/main/library.cjs     the modules on disk: adding, copying files in, saving, removing
+app/main/chatgpt.cjs     Sign in with ChatGPT, and asking on the student's plan
+app/main/claude.cjs, app/addon/   the private socket and the extension the Claude app uses to reach it
+app/setup/               guide.md is what an AI is told; downloading.md is the student's download guide
+app/js/setup/            steps.js cuts the work into parts and checks replies, engine.js runs them, crop.js cuts out questions, service.js joins it to the app
 app/main/online.cjs      talks to Gemini, OpenAI or Claude and keeps the student's keys; connectors/ has what differs
 app/main/model.cjs       downloads the free model and looks after its files
 app/main/engine.cjs      runs the free model on the Mac, with llama.cpp's server
@@ -58,7 +68,7 @@ app/js/model.js          the free model's state, for both pages
 app/js/main.js           moves between screens
 app/js/views/            one file per screen, lecture.js too; panels.js is the main menu's panels, documents.js draws notes, questions and whole files
 app/js/pdf.js, book.js   draws PDF pages and crops; links page numbers on contents and index pages
-app/js/course.js         reads the text files kept with the course files
+app/js/course.js         reads the text files kept with a module
 app/js/questions.js      a question's text and answers, and the copy buttons; markdown.js displays them
 app/js/quiz.js           reads a subtopic's quiz; views/quiz.js shows it
 app/js/lectures.js       reads a module's lectures.json and groups it by week
@@ -69,19 +79,22 @@ app/js/activity.js       what was ticked on each day, for the grid on the main m
 app/js/refs.js, places.js   saved pointers (recent, pins); tabs, scroll, open answers and Continue
 app/js/suggest.js        what to revisit, the question of the day, exam pace
 app/js/dom.js, widgets.js, tabs.js, modules.js, dates.js, settings.js   shared pieces
-modules/                 index.json is the order on the main menu, then one file per module
-scripts/                 new-module, page, check-modules, lectures, get-engine, build-listen, build-scan, build-mac, install
+scripts/                 new-module, move-modules, page, check-modules, lectures, get-engine, build-listen, build-scan, build-mac, install
 ```
 
 ## Rules
 
-- Never change an existing `id` in `modules/`. Progress is saved against them.
+- Never change an existing `id` in a `module.json`. Progress is saved against them. When setup replaces a stand-in topic, `carry` moves its ticks.
+- Setup never writes answers for work marked To hand in.
+- Noodle never touches a Claude account. Claude connects to Noodle, not the other way round.
+- The ChatGPT sign-in is used only to set up modules. OpenAI's sample kit has a non-commercial licence, so don't copy its code or images here.
 - Never overwrite, rename or delete the student's own files. `progress.json` is theirs.
 - Lecture material (transcript, pictures of the video) never goes to an online AI company, is never written to disk, and never goes into this repo. The university is reported to forbid putting recordings into AI platforms. Only the model on the Mac sees it, and `main/asking.cjs` enforces that.
 - What is said to the microphone stays on the Mac and is never written to disk.
 - Scanned pages are never written to disk. They go only to whoever answers. What was read is always shown before it is checked, because handwriting gets misread.
 - The lecture video view gets no preload and stays on the allowed sites in `lecture-links.cjs`.
 - API keys belong to the student. Each lives encrypted in `gemini-key`, `openai-key` or `claude-key` beside `progress.json`, never in code, logs, commits or the page, and only ever goes to its own company.
-- To try the assistant without a key, point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a stand-in server. For the free model, run `node scripts/get-engine.js` on a Mac and set `NOODLE_ENGINE` to `build/engine/llama-server`. For the microphone, run `node scripts/build-listen.js` and set `NOODLE_LISTEN` to `build/listen`. The built app ignores all of these.
+- To try the assistant without a key, point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a stand-in server. For Sign in with ChatGPT, run `node test/lib/fake-openai.js` and set `NOODLE_CHATGPT` to its address. For the free model, run `node scripts/get-engine.js` on a Mac and set `NOODLE_ENGINE` to `build/engine/llama-server`. For the microphone, run `node scripts/build-listen.js` and set `NOODLE_LISTEN` to `build/listen`. The built app ignores all of these.
 - The small model needs its own instructions: `CHECKING` in tutor.js. Try any change to them on real working, right and wrong, before shipping it.
+- Don't merge code from anyone else without an agreement that lets the owner relicense it.
 - Pure logic goes in its own file with a test. Commit in small steps.

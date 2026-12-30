@@ -1,8 +1,9 @@
 {
   "name": "noodle",
   "productName": "Noodle",
-  "version": "1.14.0",
-  "description": "A study app for my modules",
+  "version": "2.0.0",
+  "description": "A study app for your own university modules",
+  "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
   "main": "app/main.cjs",

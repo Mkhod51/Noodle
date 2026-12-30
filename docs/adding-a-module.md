@@ -1,12 +1,12 @@
 # Adding a module
 
-A module is a folder of PDFs in the private Noodle-assets repo, plus one JSON file here. The app needs no code changes.
+Most modules are added in the app, with **Add a module**. This page is for writing one in an editor instead. A module is one folder in the modules folder, with a `module.json` in it. The app needs no changes.
 
 **The quick way:** open Claude Code in this folder and type `/add-module CS258 ~/Degree/Year2/CS258`. It follows the steps below.
 
 ## 1. Copy in the PDFs
 
-Copy the module's PDFs into Noodle-assets, in a folder named after the module. Leave out submissions, marks and anything personal.
+Copy the module's PDFs into the modules folder, in a folder named after the module. Leave out submissions, marks and anything personal.
 
 ```bash
 cd "$HOME/Library/Application Support/Noodle/assets"
@@ -28,7 +28,7 @@ CS258/quiz/               made in step 6
 npm run new-module -- CS258 "Database Systems"
 ```
 
-This makes `modules/cs258.json`, adds the module to the main menu and lists its PDFs, one group per folder. Tidy the names, because the student sees them. Put the groups in this order: Textbook, Past papers, Problem sets, Lecture notes, then anything else.
+This makes `CS258/module.json` in the modules folder and lists its PDFs, one group per folder. Tidy the names, because the student sees them. Put the groups in this order: Textbook, Past papers, Problem sets, Lecture notes, then anything else.
 
 ## 3. Write the topics
 
@@ -54,11 +54,11 @@ If there is an official solution, add its crop as `answer`.
 
 ## 5. Write the text and answers
 
-Each question needs `CS258/questions/<question id>.md` in Noodle-assets, for the copy buttons and the Answer drop-down. See [Writing answers](writing-answers.md).
+Each question needs `CS258/questions/<question id>.md` in the modules folder, for the copy buttons and the Answer drop-down. See [Writing answers](writing-answers.md).
 
 ## 6. Write the quizzes
 
-Each subtopic with notes or textbook pages needs `CS258/quiz/<subtopic id>.md` in Noodle-assets, with three multiple choice questions. The format is in [Writing answers](writing-answers.md#quizzes).
+Each subtopic with notes or textbook pages needs `CS258/quiz/<subtopic id>.md` in the modules folder, with three multiple choice questions. The format is in [Writing answers](writing-answers.md#quizzes).
 
 ## 7. Check it
 
@@ -72,7 +72,7 @@ npm start
 
 ## 8. Save it
 
-Commit and push both repos, a topic at a time. Noodle-assets must still be private, and nothing from the course may go in this one.
+If you keep your modules folder in a git repo, commit it there and make sure that repo is private. Nothing from a course may go in this one.
 
 ## Lectures
 

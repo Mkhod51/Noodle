@@ -90,5 +90,5 @@ function continueWith(last, progress) {
 
 // Before there is anything to show.
 const welcome = (go) => h('section', { class: 'welcome' }, h('h2', {}, 'Add your first module'),
-  h('p', { class: 'soft' }, 'Download your module’s files from your university’s site and drop them in. Noodle turns them into topics you can study side by side with their questions, and everything stays on this Mac.'),
+  h('p', { class: 'soft' }, 'Download your module’s files from your university’s site and drop them in. Noodle turns them into topics you can study side by side with their questions, and everything stays on this Mac unless you choose to set it up with AI.'),
   h('button', { type: 'button', class: 'btn primary', onclick: () => go({ view: 'add' }) }, 'Add a module'));

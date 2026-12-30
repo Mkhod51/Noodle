@@ -1,6 +1,6 @@
 # Writing question text, answers and quizzes
 
-One file per question, in the **private** Noodle-assets repo: `<MODULE>/questions/<question id>.md`.
+One file per question, in the modules folder, never in this repo: `<MODULE>/questions/<question id>.md`.
 
 ```
 # Question
@@ -45,7 +45,7 @@ One agent solves and a different one checks. For a whole module, split the quest
 
 ## Quizzes
 
-Every subtopic with pages to read has three multiple choice questions in `<MODULE>/quiz/<subtopic id>.md`, also in Noodle-assets. They check that the idea was understood, so ask about meaning, conditions, common mistakes and small calculations, not about wording.
+Every subtopic with pages to read has three multiple choice questions in `<MODULE>/quiz/<subtopic id>.md`, also in the modules folder. They check that the idea was understood, so ask about meaning, conditions, common mistakes and small calculations, not about wording.
 
 ```
 ? What is $2 + 3$?

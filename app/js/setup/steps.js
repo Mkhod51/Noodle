@@ -2,7 +2,7 @@
 // what the module gains. Every way of using an AI goes through here, so they all get the same instructions
 // and the same checks. Nothing here touches the screen or the disk.
 import { parseQuiz } from '../quiz.js';
-import { guessKind, groupFiles, sheetFor, titleOf } from './kinds.js';
+import { guessKind, groupFiles, looksDue, sheetFor, titleOf } from './kinds.js';
 import { cropArea, cropLines } from './crop.js';
 import { areaOf, isNone, ranges, readReply } from './reply.js';
 
@@ -20,7 +20,9 @@ export const emptySetup = () => ({ files: {}, checks: [] });
 export function addFiles(mod, setup, files) {
   for (const { file, from = file, pages } of files) {
     if (setup.files[file]) continue;
-    setup.files[file] = { kind: guessKind(from, pages), pages };
+    const kind = guessKind(from, pages);
+    // Work that sounds assessed starts as still to hand in. The student can untick it.
+    setup.files[file] = { kind, pages, ...(kind === 'sheet' && looksDue(from) && { due: true }) };
   }
   return arrange(mod, setup);
 }
