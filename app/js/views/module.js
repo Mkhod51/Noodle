@@ -1,4 +1,7 @@
 import { h, icon, iconButton } from '../dom.js';
+import { mark, morph } from '../motion.js';
+import { noodle, percentText } from '../noodle.js';
+import { progressPop } from './pop.js';
 import { bar, tick, confidenceDots, pinButton, questionCount, reveal, skipButton } from '../widgets.js';
 import { countdown, daysUntil, longDate } from '../dates.js';
 import { pace } from '../suggest.js';
@@ -14,23 +17,29 @@ export const readAllLectures = (mods) => mods.forEach(readLectures);
 const LECTURES = ':lectures';
 
 // One module: topics on the right, exam and files on the left.
-export function moduleView({ mod, progress, pins, go, state }) {
+export function moduleView({ mod, progress, pins, go, state, settings, from }) {
   const openTopic = state.topic ?? (progress.next(mod) || mod.subtopics[0])?.topic.id;
   const exam = progress.exam(mod);
   const q = progress.questions(mod);
   const c = progress.averageConfidence(mod);
-  const percent = h('strong', { class: 'num' });
+  const start = progress.module(mod).percent;
+  const strand = noodle({ key: mod.id, percent: start });
+  const percent = percentText(strand.from, start, 'hero-percent');
+  const heading = h('h1', {}, mod.name || mod.code);
+  // Coming back from a subtopic, its name goes to its own row instead.
+  if (from?.view !== 'study') mark(heading, 'title');
+  mark(strand, 'noodle');
+  mark(percent, 'percent');
   const ticked = h('span', { class: 'soft num' });
-  const progressBar = bar(progress.module(mod).percent);
   const skipped = h('p', { class: 'soft side-skipped' });
   const skippedLine = reveal(progress.skippedIn(mod) > 0, skipped);
   const speed = h('span', { class: 'soft side-pace' });
   const drawSummary = () => {
     const p = progress.module(mod);
     const n = progress.skippedIn(mod);
-    percent.textContent = `${p.percent}%`;
+    percent.set(p.percent);
+    strand.set(p.percent);
     ticked.textContent = `${p.done} of ${p.total} subtopics`;
-    progressBar.set(p.percent);
     if (n) skipped.textContent = `${n} skipped for now`;
     skippedLine.show(n > 0);
     speed.textContent = pace(p.total - p.done, daysUntil(exam.date)) || '';
@@ -46,12 +55,12 @@ export function moduleView({ mod, progress, pins, go, state }) {
   const lectureButton = h('button', { type: 'button', onclick: () => showFolder(state.folder === LECTURES ? undefined : LECTURES) },
     h('span', {}, 'Lectures'), lectureCount);
   const lectureRow = reveal(lectures.length > 0, lectureButton);
+  const top = h('section', { class: 'mod-hero' },
+    h('div', { class: 'mod-hero-text' }, h('span', { class: 'mod-code' }, mod.name ? mod.code : ''), heading),
+    percent, strand,
+    h('div', { class: 'mod-facts soft num' }, ticked, q.total > 0 && h('span', {}, questionCount(q)), c && h('span', {}, `Confidence ${c.average.toFixed(1)} of 4`)));
   const side = h('aside', { class: 'side' },
-    h('div', { class: 'side-progress' }, percent, ticked),
-    progressBar,
     skippedLine,
-    q.total > 0 && h('div', { class: 'side-questions' }, h('span', { class: 'soft num' }, questionCount(q)), bar(q.percent, true)),
-    h('p', { class: 'soft side-conf' }, c ? `Average confidence ${c.average.toFixed(1)} of 4` : 'No confidence ratings yet'),
     h('button', { type: 'button', class: 'side-exam', title: 'Change the exam date', onclick: () => go({ view: 'settings', focus: mod.id }) },
       h('span', { class: 'soft' }, 'Exam'), h('strong', { class: 'num' }, countdown(exam.date)), h('span', { class: 'soft' }, longDate(exam.date)),
       exam.placeholder && h('span', { class: 'placeholder' }, 'Placeholder date'), speed),
@@ -99,10 +108,12 @@ export function moduleView({ mod, progress, pins, go, state }) {
     let opened = null;
 
     const topicSection = (topic) => {
-      const count = h('span', { class: 'soft num' });
+      const count = h('span', { class: 'soft num topic-count' });
+      const done = bar(progress.topic(mod, topic).percent);
       const drawCount = () => {
         const p = progress.topic(mod, topic);
         const n = progress.skippedIn(mod, topic.subtopics);
+        done.set(p.percent);
         count.textContent = [n && `${n} skipped`, p.total && `${p.done}/${p.total}`].filter(Boolean).join(', ');
       };
       const row = (sub) => {
@@ -116,11 +127,13 @@ export function moduleView({ mod, progress, pins, go, state }) {
           drawNext();
         };
         const skip = skipButton(progress, mod, sub, () => changed());
-        const button = h('button', { type: 'button', class: 'btn', 'aria-label': `Study ${sub.name}`, onclick: () => go({ view: 'study', mod: mod.id, sub: sub.id }) }, 'Study');
+        const button = h('button', { type: 'button', class: 'btn', 'aria-label': `Study ${sub.name}`, onclick: () => { morph({ title: name }); go({ view: 'study', mod: mod.id, sub: sub.id }); } }, 'Study');
+        const name = h('span', { class: 'sub-name' }, h('span', {}, sub.name), sub.optional && h('span', { class: 'soft' }, ' (optional)'));
+        if (from?.view === 'study' && from.sub === sub.id && topic.id === openTopic) mark(name, 'title');
         study.set(sub, button);
         const el = h('div', { class: 'sub', 'data-done': String(progress.isDone(mod, sub)), 'data-skipped': String(progress.isSkipped(mod, sub)) },
-          tick(`Done: ${sub.name}`, progress.isDone(mod, sub), () => { const now = progress.toggleDone(mod, sub); changed(); return now; }),
-          h('span', { class: 'sub-name' }, sub.name, sub.optional && h('span', { class: 'soft' }, ' (optional)')),
+          tick(`Done: ${sub.name}`, progress.isDone(mod, sub), () => { const now = progress.toggleDone(mod, sub); changed(); if (now && progress.module(mod).percent === 100) progressPop({ mod, progress, go }); return now; }),
+          name,
           skip,
           confidenceDots(progress.confidence(mod, sub)),
           h('span', { class: `sub-count num ${q.total && q.done === q.total ? 'all' : 'soft'}` }, questionCount(q)),
@@ -129,7 +142,7 @@ export function moduleView({ mod, progress, pins, go, state }) {
       };
       drawCount();
       const list = reveal(topic.id === openTopic, h('div', { class: 'subs' }, topic.note && h('p', { class: 'soft topic-note' }, topic.note), topic.subtopics.map(row)));
-      const head = h('button', { type: 'button', class: 'topic-head' }, icon('right', 14), h('span', { class: 'topic-name' }, topic.name), count);
+      const head = h('button', { type: 'button', class: 'topic-head' }, icon('right', 14), h('span', { class: 'topic-name' }, topic.name), done, count);
       const section = { show(on) { head.setAttribute('aria-expanded', String(on)); list.show(on); } };
       section.show(topic.id === openTopic);
       if (topic.id === openTopic) opened = section;
@@ -152,9 +165,8 @@ export function moduleView({ mod, progress, pins, go, state }) {
   }
 
   const el = h('div', { class: 'screen module' },
-    h('header', { class: 'topbar drag' }, iconButton('left', 'Main menu', () => go({ view: 'menu' })),
-      h('strong', {}, mod.code), h('span', { class: 'soft' }, mod.name), h('span', { class: 'fill' }), iconButton('settings', 'Settings', () => go({ view: 'settings' }))),
-    h('div', { class: 'mod-cols' }, side, main));
+    h('header', { class: 'topbar drag' }, iconButton('left', 'Main menu', () => { morph({ title: heading, noodle: strand, percent }); go({ view: 'menu' }); }), h('span', { class: 'fill' }), iconButton('settings', 'Settings', () => go({ view: 'settings' }))),
+    top, h('div', { class: 'mod-cols' }, main, side));
   if (state.folder) showFolder(state.folder);
   // Usually nothing is new. Course files that have only just arrived open the row smoothly.
   readLectures(mod).then((list) => {

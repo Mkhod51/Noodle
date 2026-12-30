@@ -5,10 +5,25 @@
 .study-title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .study-bar .conf { margin-right: 8px; }
 .study-bar .conf-name { min-width: 46px; text-align: right; }
-.done { min-width: 114px; }
+.study-bar > .icon-btn:not(:first-child) { background: none; color: var(--soft); }
+.study-bar > .icon-btn:not(:first-child):hover { background: var(--raised); color: var(--ink); }
+.study-bar .pin[aria-pressed='true'] { color: var(--accent) !important; }
+.pair { flex: none; display: flex; }
+.pair .icon-btn:first-child { border-radius: 8px 0 0 8px; }
+.pair .icon-btn:last-child { border-radius: 0 8px 8px 0; box-shadow: -1px 0 0 var(--bg); }
+.pair .icon-btn:active { transform: none; }
+/* The tick draws itself in as the button settles into being done. */
+.done { min-width: 116px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; }
+.done .icon { width: 0; margin-right: 0; stroke-width: 2.2; stroke-dasharray: 16; stroke-dashoffset: 16; transition: width 0.25s var(--ease), margin 0.25s var(--ease), stroke-dashoffset 0.3s 0.12s; }
+.done[data-on='true'] { background: var(--raised); color: var(--accent); }
+.done[data-on='true'] .icon { width: 14px; margin-right: 7px; stroke-dashoffset: 0; }
 /* Moving to the next subtopic only changes the pages, so only they fade. */
 .study.within { animation: none; }
 .study.within .split { animation: ink 0.16s ease-out; }
+.study.within[data-step='1'] .split { animation: from-right 0.32s var(--ease); }
+.study.within[data-step='-1'] .split { animation: from-left 0.32s var(--ease); }
+@keyframes from-right { from { opacity: 0; transform: translateX(26px); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-26px); } }
 
 .split { flex: 1; min-height: 0; display: flex; }
 .split.dragging { cursor: col-resize; }
@@ -34,7 +49,7 @@
 .tab-row > .icon-btn { width: 28px; height: 28px; background: none; color: var(--soft); }
 .tab-row > .icon-btn:hover { background: var(--raised); color: var(--ink); }
 
-.sheet-area { flex: 1; min-height: 0; border-radius: 10px; background: var(--panel); overflow: hidden; isolation: isolate; }
+.sheet-area { flex: 1; min-height: 0; border-radius: 12px; background: var(--panel); overflow: hidden; isolation: isolate; }
 .scroller { container-type: inline-size; height: 100%; overflow: auto; padding: 22px 22px 60px; outline: none; user-select: text; }
 .doc { width: calc(100% * var(--zoom, 1)); max-width: calc(860px * var(--zoom, 1)); margin: 0 auto; }
 .sheet { position: relative; width: 100%; margin-bottom: 22px; overflow: clip; }
@@ -44,8 +59,8 @@
 .crop { margin-bottom: 4px; }
 
 /* Dark pages: turn the paper into the panel colour and keep the hues of coloured ink. */
-[data-pages='dark']:not([data-theme='paper']) .sheet canvas { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
-[data-pages='dark'][data-theme='paper'] .sheet canvas { mix-blend-mode: multiply; }
+[data-pages='dark'][data-tone='dark'] .sheet canvas { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+[data-pages='dark'][data-tone='light'] .sheet canvas { mix-blend-mode: multiply; }
 [data-pages='white'] .sheet:not(.failed) { background: #fff; border-radius: 4px; }
 [data-pages='white'] .crop { outline: 10px solid #fff; border-radius: 0; }
 [data-pages='white'] .question > .crop, [data-pages='white'] .answer > .crop { margin-inline: 10px; max-width: calc(100% - 20px); }
@@ -61,6 +76,9 @@
 .textLayer .markedContent { display: contents; }
 .textLayer ::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); }
 
+/* The colour is for dark pages, which mix with what is behind them and have nothing to mix with while this fades. */
+.sheet-area .doc { background: var(--panel); animation: doc 0.3s var(--ease); }
+@keyframes doc { from { opacity: 0; transform: translateY(8px); } }
 .doc-more { margin: 4px 0 26px; }
 .left { margin-bottom: 20px; }
 .question { margin-bottom: 38px; }
@@ -74,16 +92,18 @@
 .labels { flex: none; display: flex; gap: 2px; margin-right: 4px; }
 .label { padding: 0 11px; background: none; color: var(--soft); font-weight: 450; }
 .label:hover { background: var(--raised); color: var(--ink); }
-.label[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 22%, var(--raised)); color: var(--accent); font-weight: 550; }
+.label[aria-pressed='true'] { background: var(--raised); color: var(--accent); font-weight: 550; }
 /* With little room the labels go under the name. */
 @container (max-width: 640px) {
   .question > header { flex-wrap: wrap; }
   .question > header .labels { order: 1; flex-basis: 100%; margin-left: 25px; }
 }
 
-.copy { flex: none; min-width: 86px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.copy { flex: none; background: none; color: var(--soft); font-weight: 450; min-width: 86px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .copy-both { min-width: 114px; }
+.copy:hover { background: var(--raised); color: var(--ink); filter: none; }
 .copy[data-state='copied'] { color: var(--accent); }
+.copy[data-state='copied'] .icon { animation: pop 0.3s; }
 .fold-row { display: flex; gap: 8px; margin-top: 18px; }
 .fold-row .copy { min-width: 128px; min-height: 38px; }
 .fold { flex: 1; min-width: 0; height: 38px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 9px; background: var(--raised); font-weight: 500; }
@@ -91,7 +111,8 @@
 @container (max-width: 400px) { .fold-row .fold .soft { display: none; } }
 .fold .icon { transition: transform 0.22s ease-out; }
 .fold[aria-expanded='true'] .icon { transform: rotate(90deg); }
-.answer { padding: 22px 12px 12px; }
+.answer { padding: 22px 12px 12px; background: var(--panel); opacity: 0; transform: translateY(-6px); transition: opacity 0.28s, transform 0.32s var(--ease); }
+.reveal[data-open='true'] > div > .answer { opacity: 1; transform: none; transition-delay: 0.06s; }
 .answer .from { margin: 24px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }
 .written { max-width: calc(100cqw - 24px); font-size: calc(1em * var(--zoom, 1)); line-height: 1.6; }
 .written > * + * { margin-top: 12px; }
@@ -115,13 +136,25 @@
 .choice-mark { flex: none; width: 16px; color: var(--soft); font-weight: 550; }
 .choice-mark .icon { transform: translateY(2px); }
 .choice-text { min-width: 0; overflow-wrap: anywhere; }
-.choice[data-state='right'] { background: color-mix(in srgb, var(--accent) 26%, var(--raised)); }
-.choice[data-state='right'] .choice-mark { color: var(--accent); }
+.choice[data-state='right'] { background: var(--accent); color: var(--on-accent); font-weight: 550; }
+.choice[data-state='right'] .choice-mark { color: inherit; }
+.choice[data-state='right'] .choice-mark .icon { stroke-width: 2.2; stroke-dasharray: 16; animation: draw-in 0.35s 0.08s ease-out backwards; }
+@keyframes draw-in { from { stroke-dashoffset: 16; } }
+.choice.picked[data-state='right'] { animation: right 0.42s var(--ease); }
+.choice.picked[data-state='wrong'] { animation: wrong 0.36s ease-out; }
+@keyframes right { 35% { transform: scale(1.018); } }
+@keyframes wrong { 20% { transform: translateX(-5px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
 .choice[data-state='wrong'] { color: var(--soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--soft) 50%, transparent); }
 .choice[data-state='other'] { opacity: 0.5; }
 .quiz-why { padding: 16px 14px 2px; }
 .quiz-why > strong { display: block; margin-bottom: 4px; font-weight: 600; color: var(--accent); }
 .quiz-more { padding-top: 8px; }
+.quiz-top { display: flex; align-items: center; justify-content: space-between; }
+.quiz-pips { display: flex; gap: 5px; }
+.quiz-pips i { width: 22px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 14%, transparent); transition: background 0.3s; }
+.quiz-pips i[data-state='right'] { background: var(--accent); }
+.quiz-pips i[data-state='wrong'] { background: var(--soft); }
+.quiz-end strong { font-size: 20px; font-weight: 650; }
 .quiz-end { padding: 4px 4px 4px 0; display: flex; align-items: center; justify-content: space-between; }
 
 .book-bar { position: sticky; top: -22px; z-index: 3; display: flex; align-items: center; gap: 8px; margin: -22px -22px 14px; padding: 10px 22px; background: var(--panel); }

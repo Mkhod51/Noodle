@@ -212,7 +212,8 @@ function openWindow() {
     minWidth: 820,
     minHeight: 560,
     show: false,
-    backgroundColor: '#131514',
+    // The theme's own colour, so opening doesn't flash another one.
+    backgroundColor: /^#[0-9a-f]{6}$/.test(store.get('shade')) ? store.get('shade') : '#141310',
     titleBarStyle: 'hiddenInset',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
   });

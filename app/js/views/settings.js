@@ -1,17 +1,59 @@
 import { h, iconButton } from '../dom.js';
 import { reveal } from '../widgets.js';
-import { ASSISTANTS, THEMES, gb } from '../settings.js';
+import { slider, spread } from '../motion.js';
+import { noodle } from '../noodle.js';
+import { play } from '../sound.js';
+import { ACCENTS, ASSISTANTS, SHELVES, THEMES, gb } from '../settings.js';
 import { countdown, longDate, validDate } from '../dates.js';
 import { partRow } from './ask.js';
 
-const choice = (name, options, current, pick, className) => {
-  const buttons = options.map((o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.id === current), 'data-theme': className === 'themes' ? o.id : null, onclick: () => {
-    for (const b of buttons) b.setAttribute('aria-checked', 'false');
-    buttons[options.indexOf(o)].setAttribute('aria-checked', 'true');
+// A row of buttons where one is on. A bar slides behind the one chosen.
+const choice = (name, options, current, pick) => {
+  const buttons = options.map((o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.id === current), onclick: () => {
+    buttons.forEach((b, i) => b.setAttribute('aria-checked', String(options[i] === o)));
+    place();
     pick(o.id);
-  } }, className === 'themes' && h('span', { class: 'swatch', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span', {}, o.name)));
-  return h('div', { class: className, role: 'radiogroup', 'aria-label': name }, buttons);
+  } }, h('span', {}, o.name)));
+  const row = h('div', { class: 'segments', role: 'radiogroup', 'aria-label': name }, buttons);
+  const place = slider(row);
+  return row;
 };
+
+const toggle = (name, on, change) => h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(on), 'aria-label': name, onclick: (e) => {
+  const now = e.currentTarget.getAttribute('aria-checked') !== 'true';
+  e.currentTarget.setAttribute('aria-checked', String(now));
+  change(now);
+} }, h('i'));
+
+// A setting: what it is on the left, and its control on the right.
+const line = (name, about, control) => h('div', { class: 'line' }, h('div', { class: 'line-text' }, h('span', {}, name), about && h('span', { class: 'soft' }, about)), control);
+
+// Each theme is a small picture of the app in its own colours.
+function themeGrid(settings) {
+  const cards = THEMES.map((t) => h('button', { type: 'button', class: 'theme', role: 'radio', 'data-theme': t.id, onclick: (e) => { const card = e.currentTarget; spread(card, () => { settings.set('theme', t.id); draw(); }); } },
+    h('span', { class: 'theme-art', 'aria-hidden': 'true' }, h('i'), noodle({ key: `theme/${t.id}`, percent: 62, width: 150, height: 46, strand: 3.4, gap: 1.6, turn: 11, shape: { loops: [1, 0.7], at: 0.55 } })),
+    h('span', { class: 'theme-name' }, t.name)));
+  const group = (name, light) => h('div', { class: 'theme-group' }, h('h3', { class: 'soft' }, name), h('div', { class: 'themes', role: 'radiogroup', 'aria-label': `${name} themes` }, cards.filter((_, i) => !!THEMES[i].light === light)));
+  const draw = () => cards.forEach((c, i) => {
+    const { id } = THEMES[i];
+    const on = id === settings.get('theme') || (settings.get('follow') && id === settings.get('other'));
+    c.setAttribute('aria-checked', String(on));
+  });
+  draw();
+  return { el: h('div', {}, group('Dark', false), group('Light', true)), draw };
+}
+
+function accentRow(settings) {
+  const dots = ACCENTS.map((a) => h('button', { type: 'button', role: 'radio', class: 'dot', title: a.name, 'aria-label': a.name, style: a.dark && { '--dot-dark': a.dark, '--dot-light': a.light }, onclick: () => { settings.set('accent', a.id); draw(); } }));
+  const draw = () => dots.forEach((d, i) => d.setAttribute('aria-checked', String(ACCENTS[i].id === settings.get('accent'))));
+  draw();
+  return h('div', { class: 'dots', role: 'radiogroup', 'aria-label': 'Accent colour' }, dots);
+}
+
+const KEYS = [
+  ['Settings', '⌘ ,'], ['Main menu', '⇧ ⌘ M'], ['Back', '⌘ ['], ['Next subtopic', '⌥ ⌘ →'], ['Previous subtopic', '⌥ ⌘ ←'],
+  ['One side or two', '⌘ \\'], ['Close tab', '⌘ W'], ['Bigger pages', '⌘ +'], ['Smaller pages', '⌘ −'], ['Fit pages', '⌘ 0'],
+];
 
 const COMPANIES = {
   gemini: { maker: 'Google', from: 'Google AI Studio', keys: 'https://aistudio.google.com/apikey' },
@@ -107,8 +149,8 @@ function assistantSection(tutor, focus) {
   };
   const el = h('section', { class: 'assistant' }, h('h2', {}, 'Study assistant'),
     h('p', { class: 'soft' }, 'Checks your working, gives hints and explains pages. Choose who answers.'),
-    choice('Who answers', ASSISTANTS, tutor.who(), (id) => tutor.setWho(id), 'segments'), folds);
-  if (focus) requestAnimationFrame(() => { el.scrollIntoView({ block: 'nearest' }); panes[tutor.who()].focus?.(); });
+    choice('Who answers', ASSISTANTS, tutor.who(), (id) => tutor.setWho(id)), folds);
+  if (focus) requestAnimationFrame(() => panes[tutor.who()].focus?.());
   return { el, destroy: tutor.watch(draw) };
 }
 
@@ -142,13 +184,52 @@ export function settingsView({ modules, progress, settings, tutor, back, go, fol
   const where = h('p', { class: 'soft' }, 'Your modules folder is a git copy, so Noodle can fetch what’s new in it.');
 
   const assistant = assistantSection(tutor, state.focus === 'key');
-  const el = h('div', { class: 'screen settings' },
+  const grid = themeGrid(settings);
+  const set = (key) => (value) => settings.set(key, value);
+  const pick = (name, key, options) => choice(name, options, settings.get(key), set(key));
+  const section = (name, ...body) => h('section', {}, h('h2', {}, name), body);
+  const hide = (name) => (on) => settings.set('hidden', on ? settings.get('hidden').filter((x) => x !== name) : [...settings.get('hidden'), name]);
+
+  // One part at a time, so none of it is a long page to scroll through.
+  const PARTS = {
+    look: ['Look', () => [
+      section('Colour theme', line('Follow the Mac', 'Use one light theme and one dark one, and change with your Mac.', toggle('Follow the Mac', settings.get('follow'), (on) => { settings.set('follow', on); grid.draw(); })), grid.el),
+      section('Details', line('Accent', 'For buttons and progress.', accentRow(settings)),
+        line('Lettering', null, pick('Lettering', 'letters', [{ id: 'plain', name: 'Plain' }, { id: 'rounded', name: 'Rounded' }, { id: 'serif', name: 'Serif' }])),
+        line('Background', null, pick('Background', 'backdrop', [{ id: 'plain', name: 'Plain' }, { id: 'noodles', name: 'Noodles' }])))]],
+    motion: ['Motion and sound', () => [
+      section('Motion', line('Animations', 'If your Mac is set to reduce motion, there are none.', pick('Animations', 'motion', [{ id: 'lively', name: 'Lively' }, { id: 'calm', name: 'Calm' }, { id: 'none', name: 'None' }]))),
+      section('Sound', line('Small sounds', 'When you tick something or answer a quiz.', toggle('Small sounds', settings.get('sounds'), (on) => { settings.set('sounds', on); play('done'); })))]],
+    menu: ['Main menu', () => [
+      section('What to show', SHELVES.map((name) => line(name, null, toggle(name, !settings.get('hidden').includes(name), hide(name)))), line('Activity', 'What you ticked each day.', toggle('Activity', settings.get('activity'), set('activity'))))]],
+    study: ['Studying', () => [
+      section('Pages', line('Paper', 'What your PDFs look like.', pick('Paper', 'pages', [{ id: 'dark', name: 'Match the theme' }, { id: 'white', name: 'White' }])),
+        line('Open subtopics with', null, pick('Open subtopics with', 'two', [{ id: true, name: 'Two sides' }, { id: false, name: 'One side' }]))),
+      section('Along the way', line('After Mark done', null, pick('After Mark done', 'after', [{ id: 'stay', name: 'Stay here' }, { id: 'next', name: 'Go to the next one' }])),
+        line('Chat about a page', null, pick('Chat about a page', 'chat', [{ id: 'bottom', name: 'Under it' }, { id: 'side', name: 'Beside it' }])))]],
+    exams: ['Exam dates', () => section('Exam dates', exams.length ? exams : h('p', { class: 'soft' }, 'Each module you add gets one here.'))],
+    assistant: ['Study assistant', () => assistant.el],
+    modules: ['Modules', () => section('Modules', h('p', { class: 'soft' }, 'Kept in Noodle’s own folder on this Mac. They work offline.'), folder.git && where, h('div', { class: 'key' }, h('span', {}, h('button', { type: 'button', class: 'btn', onclick: () => go({ view: 'add' }) }, 'Add a module'), ' ', folder.git && update)))],
+    keys: ['Shortcuts', () => section('Shortcuts', h('dl', { class: 'keys' }, KEYS.map(([name, keys]) => h('div', {}, h('dt', {}, name), h('dd', {}, keys.split(' ').map((k) => h('kbd', {}, k)))))))],
+  };
+  const main = h('main', { class: 'settings-main' });
+  const names = Object.keys(PARTS);
+  const buttons = names.map((id) => h('button', { type: 'button', role: 'tab', onclick: () => show(id) }, PARTS[id][0]));
+  const nav = h('nav', { class: 'settings-nav', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Settings' }, buttons);
+  const place = slider(nav);
+  const made = new Map();
+  function show(id) {
+    state.part = id;
+    buttons.forEach((b, i) => b.setAttribute('aria-selected', String(names[i] === id)));
+    place();
+    if (!made.has(id)) made.set(id, h('div', { class: 'settings-part' }, PARTS[id][1]()));
+    main.replaceChildren(made.get(id));
+    el.scrollTop = 0;
+  }
+  const el = h('div', { class: 'screen settings settings-page' },
     h('header', { class: 'topbar drag' }, iconButton('left', 'Back', back), h('strong', {}, 'Settings')),
-    h('main', { class: 'settings-main' },
-      h('section', {}, h('h2', {}, 'Colour theme'), choice('Colour theme', THEMES, settings.get('theme'), (id) => settings.set('theme', id), 'themes')),
-      h('section', {}, h('h2', {}, 'Pages'), choice('Pages', [{ id: 'dark', name: 'Match the theme' }, { id: 'white', name: 'White paper' }], settings.get('pages'), (id) => settings.set('pages', id), 'segments')),
-      h('section', {}, h('h2', {}, 'Exam dates'), exams.length ? exams : h('p', { class: 'soft' }, 'Each module you add gets one here.')),
-      assistant.el,
-      h('section', {}, h('h2', {}, 'Modules'), h('p', { class: 'soft' }, 'Kept in Noodle’s own folder on this Mac. They work offline.'), folder.git && where, h('div', { class: 'key' }, h('span', {}, h('button', { type: 'button', class: 'btn', onclick: () => go({ view: 'add' }) }, 'Add a module'), ' ', folder.git && update)))));
+    h('div', { class: 'settings-cols' }, nav, main));
+  // A module's exam date and the assistant can be asked for by name. Otherwise it opens where you left it.
+  show(state.part || (state.focus === 'key' ? 'assistant' : state.focus ? 'exams' : 'look'));
   return { el, destroy: assistant.destroy };
 }

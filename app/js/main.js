@@ -11,7 +11,9 @@ import { connect, createChats } from './chat.js';
 import { readRequest, request, problem, NAMES } from './tutor.js';
 import { createListener } from './listen.js';
 import { createScanner } from './scan.js';
-import { toast } from './dom.js';
+import { transition } from './motion.js';
+import { useSounds } from './sound.js';
+import { closePop } from './views/pop.js';
 import { menuView } from './views/menu.js';
 import { moduleView, readAllLectures } from './views/module.js';
 import { addView, setupView } from './views/setup.js';
@@ -25,7 +27,8 @@ const saved = {
   get: (key) => data[key],
   set(key, value) { data[key] = value; window.noodle.save(key, value); },
 };
-const settings = createSettings(data.settings, window.noodle.save);
+const settings = createSettings(data.settings, (key, value) => { window.noodle.save(key, value); saved.set('shade', settings.shade()); });
+useSounds(() => settings.get('sounds'));
 const activity = createActivity(data.activity, window.noodle.save);
 const progress = createProgress(data, window.noodle.save, activity.record);
 const places = createPlaces(data.places, window.noodle.save);
@@ -111,7 +114,7 @@ function go(place, { replace = false } = {}) {
   if (place.view === 'menu') history.length = 0;
   if (place.view === 'module') place = modulePlace(place.mod);
   history.push(place);
-  draw(replace);
+  if (replace) draw(true); else move(place.view === 'menu' ? 'out' : 'in');
 }
 
 // A module comes back with the same topic open, scrolled to the same line.
@@ -126,7 +129,7 @@ function back() {
   if (history.length === 1) return;
   const left = history.pop();
   if (left.view === 'study' && left.sub) openTopicOf(left);
-  draw();
+  move('out');
 }
 
 // Back from a subtopic opens the topic it is in, which may not be the one you started from.
@@ -145,10 +148,17 @@ function openPlace({ mod, sub, file, q }) {
 
 let shown = null;
 
+// The lecture player is a view over the page, which would not move with it.
+function move(kind) {
+  if ([shown?.view, history[history.length - 1].view].includes('lecture')) draw(); else transition(kind, () => { draw(); screen.el.classList.add('moved'); });
+}
+
 // `within` is for moving between subtopics, where the bar at the top stays and only the pages change.
 function draw(within = false) {
   if (shown && screen) shown.scroll = screen.el.scrollTop;
   screen?.destroy?.();
+  if (!within) closePop();
+  const from = shown;
   let place = history[history.length - 1];
   let mod = modules.find((m) => m.id === place.mod);
   // A module can be taken away, and a subtopic replaced, while they are somewhere to go back to.
@@ -159,7 +169,7 @@ function draw(within = false) {
     mod = modules.find((m) => m.id === place.mod);
   }
   shown = place;
-  const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, openPlace, go, back, folder, update, setup, reload, state: place };
+  const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, openPlace, go, back, folder, update, setup, reload, state: place, from };
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
   else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file, question: place.question });
   else if (place.view === 'lecture') screen = lectureView({ ...common, mod, id: place.lecture });
@@ -183,7 +193,7 @@ function command(name) {
     settings.set('zoom', Math.round(ZOOM[name](settings.get('zoom')) * 100) / 100);
     screen.commands?.zoom();
   } else if (name === 'settings') { if (history[history.length - 1].view !== 'settings') go({ view: 'settings' }); }
-  else if (name === 'menu') { if (history.length > 1) { history.length = 1; draw(); } }
+  else if (name === 'menu') { if (history.length > 1) { history.length = 1; move('out'); } }
   // From the card over a lecture. Settings covers the lecture, so it closes, and Back opens it again.
   else if (name === 'assistant') tutor.openSettings();
   else if (name === 'back') back();

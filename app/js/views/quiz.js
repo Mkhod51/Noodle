@@ -1,4 +1,5 @@
 import { h, icon } from '../dom.js';
+import { play } from '../sound.js';
 import { reveal } from '../widgets.js';
 import { toHtml, toInlineHtml } from '../markdown.js';
 import { quizText } from '../quiz.js';
@@ -32,6 +33,8 @@ export async function quizDoc(mod, sub, { onAnswered, tutor }) {
     const buttons = q.choices.map((c, i) => h('button', { type: 'button', class: 'choice', onclick: () => {
       if (mine.has(n)) return;
       mine.set(n, i);
+      buttons[i].classList.add('picked');
+      play(i === right ? 'right' : 'wrong');
       onAnswered();
     } }, h('span', { class: 'choice-mark' }), html('span', 'choice-text', c.text, toInlineHtml)));
     const ask = askFold({
@@ -51,6 +54,7 @@ export async function quizDoc(mod, sub, { onAnswered, tutor }) {
         b.setAttribute('aria-disabled', String(done));
         b.firstChild.replaceChildren(state === 'right' ? icon('check', 14) : state === 'wrong' ? icon('close', 14) : 'ABCDEF'[i]);
       });
+      if (!done) buttons.forEach((b) => b.classList.remove('picked'));
       if (done) verdict.textContent = pick === right ? 'Right' : `Not quite, it's ${'ABCDEF'[right]}`;
       why.show(done);
       ask.sync();
@@ -59,11 +63,13 @@ export async function quizDoc(mod, sub, { onAnswered, tutor }) {
     return { el, draw, ask, won: () => mine.get(n) === right };
   });
 
-  const score = h('span', { class: 'soft' });
+  const score = h('strong', {});
+  const pips = quiz.map(() => h('i'));
   const end = reveal(false, h('div', { class: 'quiz-end' }, score, h('button', { type: 'button', class: 'btn', onclick: () => { mine.clear(); cards.forEach((c) => c.ask.reset()); onAnswered(); doc.parentElement?.scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Start again')));
-  const doc = h('div', { class: 'doc quiz' }, h('p', { class: 'soft left' }, `${quiz.length} quick questions`), cards.map((c) => c.el), end);
+  const doc = h('div', { class: 'doc quiz' }, h('p', { class: 'soft left quiz-top' }, `${quiz.length} quick questions`, h('span', { class: 'quiz-pips', 'aria-hidden': 'true' }, pips)), cards.map((c) => c.el), end);
   doc.sync = () => {
     cards.forEach((c) => c.draw());
+    pips.forEach((p, i) => { p.dataset.state = !mine.has(i) ? 'open' : cards[i].won() ? 'right' : 'wrong'; });
     score.textContent = `${cards.filter((c) => c.won()).length} of ${quiz.length} right`;
     end.show(mine.size === quiz.length);
   };

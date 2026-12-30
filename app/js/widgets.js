@@ -1,6 +1,7 @@
 import { h, icon, iconButton } from './dom.js';
 import { LABELS, LEVELS } from './progress.js';
 import { placeName } from './refs.js';
+import { play } from './sound.js';
 
 export const questionCount = ({ done, total }) => (total ? `${done} of ${total} question${total === 1 ? '' : 's'}` : 'No questions');
 
@@ -63,6 +64,7 @@ export function tick(label, on, toggle) {
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     const now = toggle();
+    play(now ? 'tick' : 'untick');
     el.show(now);
     el.classList.toggle('pop', now);
   });

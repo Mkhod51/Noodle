@@ -1,7 +1,18 @@
 /* A theme is one set of colours. To add one, copy a block and list it in js/settings.js. */
+:root { color-scheme: dark; }
+[data-tone='light'] { color-scheme: light; }
 :root,
+[data-theme='noodle'] {
+  --bg: #141310;
+  --panel: #1e1c18;
+  --raised: #312e27;
+  --line: #322f28;
+  --ink: #f1ede3;
+  --soft: #a8a294;
+  --accent: #ffca20;
+  --on-accent: #141310;
+}
 [data-theme='sage'] {
-  color-scheme: dark;
   --bg: #131514;
   --panel: #1b1e1d;
   --raised: #2b302d;
@@ -52,7 +63,6 @@
   --on-accent: #121212;
 }
 [data-theme='paper'] {
-  color-scheme: light;
   --bg: #e9eae7;
   --panel: #f8f8f6;
   --raised: #dcdeda;
@@ -60,5 +70,85 @@
   --ink: #232724;
   --soft: #5d655f;
   --accent: #3c6b54;
+  --on-accent: #ffffff;
+}
+[data-theme='midnight'] {
+  --bg: #0f1222;
+  --panel: #181c31;
+  --raised: #282e4c;
+  --line: #282d49;
+  --ink: #e4e7f7;
+  --soft: #979dbd;
+  --accent: #a5b0ff;
+  --on-accent: #0f1222;
+}
+[data-theme='lagoon'] {
+  --bg: #0d1919;
+  --panel: #142424;
+  --raised: #223838;
+  --line: #203535;
+  --ink: #dcecea;
+  --soft: #8aa5a2;
+  --accent: #5fd0c0;
+  --on-accent: #0d1919;
+}
+[data-theme='plum'] {
+  --bg: #19121d;
+  --panel: #241b2a;
+  --raised: #3a2d42;
+  --line: #372b3f;
+  --ink: #eee4f2;
+  --soft: #ab9ab3;
+  --accent: #d79bea;
+  --on-accent: #19121d;
+}
+[data-theme='ember'] {
+  --bg: #1a1210;
+  --panel: #261b18;
+  --raised: #3f2c27;
+  --line: #3b2a25;
+  --ink: #f3e6e1;
+  --soft: #b59d95;
+  --accent: #ff9268;
+  --on-accent: #1a1210;
+}
+[data-theme='yolk'] {
+  --bg: #ffca20;
+  --panel: #ffdb63;
+  --raised: #f2b900;
+  --line: #e0ab00;
+  --ink: #15130c;
+  --soft: #5c4a08;
+  --accent: #15130c;
+  --on-accent: #ffca20;
+}
+[data-theme='sky'] {
+  --bg: #dfe8f2;
+  --panel: #f4f8fc;
+  --raised: #cddae8;
+  --line: #c5d3e2;
+  --ink: #1b2733;
+  --soft: #52616f;
+  --accent: #1f5f9e;
+  --on-accent: #ffffff;
+}
+[data-theme='mint'] {
+  --bg: #dcebe2;
+  --panel: #f2faf5;
+  --raised: #c8ddd0;
+  --line: #c0d6c9;
+  --ink: #17291f;
+  --soft: #4b6355;
+  --accent: #1d6b46;
+  --on-accent: #ffffff;
+}
+[data-theme='blossom'] {
+  --bg: #f4e3e6;
+  --panel: #fdf6f7;
+  --raised: #e9d0d5;
+  --line: #e3c8ce;
+  --ink: #331d23;
+  --soft: #765862;
+  --accent: #a83a5c;
   --on-accent: #ffffff;
 }

@@ -20,16 +20,16 @@ The app is one fixed thing. A module is a folder the student adds, and adding or
 
 ## What the student wants
 
-- Dark, muted, quiet screens, with small satisfying animations. Nothing childish or crowded.
+- Calm screens with one strong idea, the three-strand noodle from the logo, which shows progress everywhere. Satisfying animations that mean something. Nothing childish or crowded.
 - Everything opens inside the app, never in Preview.
 - A lecture opens big, in the player, with a card for the assistant over it that can be moved and resized.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
 - Two uses of AI, both only when asked. The first is the study assistant, under a question or a quiz question, under or beside a page, or in the card over a lecture, and only when asked. The student picks who answers in Settings: a free model on the Mac (the default) or their own Gemini, OpenAI or Claude key. Lectures always use the one on the Mac. It never opens by itself and never changes who answers by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
 - The second is setting up a module, with the student's own Claude, ChatGPT, or a prompt they copy and paste. It says plainly that files go to that company, and Noodle works without it.
-- The main menu stays calm: modules first, then plain lists. The activity grid shows only what was really ticked, never guesses.
+- The main menu stays calm: where you stopped, the modules, then one shelf that shows one list at a time. New things for it go on the shelf, with a switch in Settings, never under it as another panel. The activity grid shows only what was really ticked, never guesses.
 - A question can be labelled Shaky or Needs revisiting, one at a time. Labels are separate from ticks, and only the student puts them on or takes them off.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
-- Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js and `leave` in dom.js.
+- Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js, `leave` in dom.js, and `transition` in motion.js between screens.
 - Official answers come first and are marked Official. Nothing in the app says who or what wrote an answer, a question or a quiz.
 
 ## Common jobs
@@ -39,6 +39,7 @@ The app is one fixed thing. A module is a folder the student adds, and adding or
 - **Write or fix answers and quizzes**: follow [docs/writing-answers.md](docs/writing-answers.md).
 - **Change the app**: see the map below, then run `npm test` and `npm run check`. When running from source, set `NOODLE_DATA` to a spare folder, or you use the real progress file.
 - **Add lectures to a module**: `npm run lectures`, see [docs/recipes.md](docs/recipes.md#add-lectures-to-a-module).
+- **Show Noodle to people**: `npm run demo` opens it with made-up modules and progress (`scripts/demo/`), and never touches the student's own. Use it for every screenshot and video. `npm run demo -- --again` puts the progress back.
 - **Release**: `npm run dist` on a Mac makes `dist/Noodle-mac.zip`. Ask the student before publishing a release.
 
 ## Map
@@ -78,6 +79,9 @@ app/js/progress.js       ticks, skips, questions done, question labels, confiden
 app/js/activity.js       what was ticked on each day, for the grid on the main menu
 app/js/refs.js, places.js   saved pointers (recent, pins); tabs, scroll, open answers and Continue
 app/js/suggest.js        what to revisit, the question of the day, exam pace
+app/js/noodle.js         the noodle that shows progress, and the logo
+app/js/motion.js, sound.js      moving between screens, counting numbers, the sliding bar, and small sounds
+app/js/views/pop.js      what shows when a subtopic is done
 app/js/dom.js, widgets.js, tabs.js, modules.js, dates.js, settings.js   shared pieces
 scripts/                 new-module, move-modules, page, check-modules, lectures, get-engine, build-listen, build-scan, build-mac, install
 ```

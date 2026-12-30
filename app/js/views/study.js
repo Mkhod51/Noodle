@@ -1,7 +1,10 @@
-import { h, iconButton } from '../dom.js';
+import { h, icon, iconButton } from '../dom.js';
+import { mark } from '../motion.js';
+import { closePop, progressPop } from './pop.js';
 import { confidencePicker, pinButton, skipButton } from '../widgets.js';
 import { neighbour } from '../modules.js';
 import { fileName } from '../tabs.js';
+import { play } from '../sound.js';
 import { hasQuiz } from '../quiz.js';
 import { createPane } from './pane.js';
 
@@ -9,12 +12,12 @@ const LIMIT = (v) => Math.min(75, Math.max(25, v));
 
 // Study: two sides, each with its own tabs. `sub` is a subtopic, or `file` is a single file on its own.
 // `question` is the id of one to open at.
-export function studyView({ mod, sub, file, question, progress, settings, places, recent, pins, tutor, go, back }) {
+export function studyView({ mod, sub, file, question, progress, settings, places, recent, pins, tutor, go, back, state }) {
   const place = { mod, sub, file };
   const title = sub ? sub.name : fileName(mod, file);
   const move = (step) => {
     const to = sub && neighbour(mod, sub, step);
-    if (to) go({ view: 'study', mod: mod.id, sub: to.id }, { replace: true });
+    if (to) go({ view: 'study', mod: mod.id, sub: to.id, step }, { replace: true });
   };
   let focused = null;
   const panes = [];
@@ -24,9 +27,25 @@ export function studyView({ mod, sub, file, question, progress, settings, places
   // A side that isn't on screen keeps what it had.
   const keep = () => places.keep(mod, where, panes.map((p) => p.state()));
 
-  const done = sub && h('button', { type: 'button', class: 'btn primary done' });
-  const drawDone = () => { if (done) done.textContent = progress.isDone(mod, sub) ? 'Done, undo' : 'Mark done'; };
-  done?.addEventListener('click', () => { progress.toggleDone(mod, sub); drawDone(); skip.show(); });
+  const done = sub && h('button', { type: 'button', class: 'btn primary done' }, icon('check', 14), h('span'));
+  const drawDone = () => {
+    if (!done) return;
+    const on = progress.isDone(mod, sub);
+    done.lastChild.textContent = on ? 'Done' : 'Mark done';
+    done.dataset.on = String(on);
+    done.title = on ? 'Press again to undo' : '';
+  };
+  done?.addEventListener('click', () => {
+    const now = progress.toggleDone(mod, sub);
+    drawDone();
+    skip.show();
+    if (!now) { closePop(); play('untick'); return; }
+    const after = neighbour(mod, sub, 1);
+    progressPop({ mod, progress, next: settings.get('after') === 'next' ? null : after, open: () => move(1) });
+    // Long enough to see the button change before the page does.
+    if (settings.get('after') === 'next' && after) leaving = setTimeout(() => move(1), 650);
+  });
+  let leaving = null;
   drawDone();
   const skip = sub && skipButton(progress, mod, sub, () => {});
 
@@ -34,14 +53,14 @@ export function studyView({ mod, sub, file, question, progress, settings, places
   const splitButton = iconButton('split', 'One side or two', () => toggleSplit());
   const header = h('header', { class: 'topbar study-bar drag' },
     iconButton('left', 'Back', back),
-    h('div', { class: 'study-title' }, h('strong', {}, title), h('span', { class: 'soft' }, sub ? sub.topic.name : mod.code)),
+    h('div', { class: 'study-title' }, mark(h('strong', {}, title), 'title'), h('span', { class: 'soft' }, sub ? sub.topic.name : mod.code)),
     h('span', { class: 'fill' }),
     sub && confidencePicker(progress.confidence(mod, sub), (n) => progress.setConfidence(mod, sub, n)),
     pinButton(pins, place),
     splitButton,
-    sub && iconButton('left', 'Previous subtopic', () => move(-1), { disabled: !neighbour(mod, sub, -1) }),
-    sub && iconButton('right', 'Next subtopic', () => move(1), { disabled: !neighbour(mod, sub, 1) }),
     skip,
+    sub && h('span', { class: 'pair' }, iconButton('left', 'Previous subtopic', () => move(-1), { disabled: !neighbour(mod, sub, -1) }),
+      iconButton('right', 'Next subtopic', () => move(1), { disabled: !neighbour(mod, sub, 1) })),
     done);
 
   const handle = h('div', { class: 'handle', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize the two sides', tabindex: '0' }, h('span'));
@@ -82,7 +101,8 @@ export function studyView({ mod, sub, file, question, progress, settings, places
     chats.forEach((stay) => stay?.());
   }
 
-  const el = h('div', { class: 'study' }, header);
+  // Which way you are going through the module, so the pages come in from that side.
+  const el = h('div', { class: 'study', 'data-step': state.step || null }, header);
   // Reading on the left and questions on the right, unless there is nothing to read.
   // A question opens on the right, or on the only side showing.
   const at = sub?.questions.find((q) => q.id === question);
@@ -100,6 +120,7 @@ export function studyView({ mod, sub, file, question, progress, settings, places
   return {
     el,
     destroy() {
+      clearTimeout(leaving);
       if (panes.length) keep();
       panes.forEach((p) => p.destroy());
     },

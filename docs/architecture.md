@@ -105,6 +105,12 @@ A view returns `{ el, destroy?, commands? }`. The lecture view's `next` and `pre
 
 Menu items (`app/main/menu.cjs`) send a command name on the `command` channel to the main page. `main.js` handles `zoom-in`, `zoom-out`, `zoom-fit`, `settings`, `menu`, `back` and `assistant` (sent for the card's Settings button) itself and passes the rest to the screen.
 
+### Moving between screens
+
+`move()` in `main.js` wraps `draw()` in `transition()` from `motion.js`, which uses the browser's view transitions. An element named with `mark()` or `morph()` (title, noodle, percent) on both screens travels from one place to the other. Each name may be on one element per screen. Lectures skip this, because the player is a view over the page. With motion off, `draw()` runs at once.
+
+A noodle remembers how far it had got when it was last on screen, so it only grows by what is new.
+
 ### The study screen
 
 `views/study.js` makes one or two panes. `tabs.js` decides the tabs: Notes, Textbook, Questions, Quiz, and any file opened with +. `views/documents.js` and `views/quiz.js` build the document for a tab. A document is an element that may carry `sync()` (redraw ticks) and `destroy()`. `pdf.js` draws only the pages near the screen. Page chats live in a dock under or beside the pages.
@@ -181,7 +187,9 @@ One JSON object in the user data folder (`~/Library/Application Support/Noodle/`
 | `pins` | list of refs in the order added, at most 50 | `refs.js` |
 | `daily` | `{ day, mod, q }`, today's question | `views/menu.js` |
 | `note` | string | `views/panels.js` |
-| `settings` | `{ theme, pages, split, two, zoom, chat, chatWidth, assistant? }` | `settings.js` |
+| `settings` | `{ theme, other, follow, accent, letters, backdrop, motion, sounds, activity, hidden, after, pages, split, two, zoom, chat, chatWidth, assistant? }` | `settings.js` |
+| `shade` | the theme's background colour, for the window before the page is drawn | `main.js` |
+| `shelf` | which list the main menu shows | `views/menu.js` |
 | `window` | `{ width, height }` | `app/main.cjs` |
 | `lectureCard` | `{ x, y, width, height, right, bottom }`: gaps to the nearest sides, then size | `main/lectures.cjs`, `main/lecture-card.cjs` |
 
