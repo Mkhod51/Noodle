@@ -10,13 +10,13 @@ const panel = (name, extra, ...body) => h('section', { class: `panel panel-${nam
 const hint = (text) => h('p', { class: 'soft panel-hint' }, text);
 
 const row = (place, detail, openPlace, extra) => h('li', { class: 'link' },
-  h('button', { type: 'button', onclick: () => openPlace(place) }, h('span', { class: 'link-name' }, placeName(place)), h('span', { class: 'soft link-detail' }, detail)), extra);
+  h('button', { type: 'button', onclick: () => openPlace(place) }, h('span', { class: 'link-name' }, place.q ? place.q.source : placeName(place)), h('span', { class: 'soft link-detail' }, detail)), extra);
 
 const SHORT = 5;
 
 // `state.all` outlives the panel, so redrawing it doesn't fold a list you opened.
 export function revisitPanel(items, openPlace, state) {
-  if (!items.length) return panel('Revisit', null, hint('Subtopics you rate 1 or 2 show up here, and ticked ones with questions left.'));
+  if (!items.length) return panel('Revisit', null, hint('Questions you label and subtopics you rate 1 or 2 show up here, and ticked subtopics with questions left.'));
   const list = (some) => h('ul', { class: 'links' }, some.map((x) => row(x, `${x.mod.code}, ${x.why.toLowerCase()}`, openPlace)));
   if (items.length <= SHORT) return panel('Revisit', null, list(items));
   const rest = reveal(state.all, list(items.slice(SHORT)));

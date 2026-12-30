@@ -76,6 +76,22 @@ test('questions are counted for a subtopic and a module, optional ones included'
   assert.equal(p.questions(m, [m.subtopics[1]]).total, 0);
 });
 
+test('a question has one label at a time, kept apart from its tick, and choosing it again clears it', () => {
+  const m = mod();
+  const q = { id: 'q1' };
+  m.subtopics[0].questions = [q];
+  const { p, saves } = setup();
+  assert.equal(p.label(m, q), null);
+  assert.equal(p.setLabel(m, q, 'shaky'), 'shaky');
+  assert.deepEqual(saves.at(-1), ['labels', { 'm/q1': 'shaky' }]);
+  p.toggleAnswered(m, q);
+  assert.equal(p.label(m, q), 'shaky');
+  assert.equal(p.setLabel(m, q, 'revisit'), 'revisit');
+  assert.equal(p.label(mod('other'), q), null);
+  assert.equal(p.setLabel(m, q, 'revisit'), null);
+  assert.deepEqual(saves.at(-1), ['labels', {}]);
+});
+
 test('skipped subtopics are passed over, still count as left, and stop being skipped once ticked', () => {
   const { p, saves } = setup({ done: { 'm/a': true } });
   const m = mod();

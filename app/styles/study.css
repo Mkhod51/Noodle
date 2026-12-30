@@ -72,6 +72,16 @@
 .question[data-done='true'] > header strong { color: var(--soft); }
 .hint { margin-top: 10px; }
 
+.labels { flex: none; display: flex; gap: 2px; margin-right: 4px; }
+.label { padding: 0 11px; background: none; color: var(--soft); font-weight: 450; }
+.label:hover { background: var(--raised); color: var(--ink); }
+.label[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 22%, var(--raised)); color: var(--accent); font-weight: 550; }
+/* With little room the labels go under the name. */
+@container (max-width: 640px) {
+  .question > header { flex-wrap: wrap; }
+  .question > header .labels { order: 1; flex-basis: 100%; margin-left: 25px; }
+}
+
 .copy { flex: none; min-width: 86px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .copy-both { min-width: 114px; }
 .copy[data-state='copied'] { color: var(--accent); }

@@ -2,11 +2,15 @@
 // so it can be tested on its own. `data` is the saved file, `save` writes one key of it.
 export const LEVELS = ['Lost', 'Shaky', 'Okay', 'Solid'];
 
+// What a question can be labelled, whether or not it is done. The ids are saved.
+export const LABELS = [{ id: 'shaky', name: 'Shaky' }, { id: 'revisit', name: 'Needs revisiting' }];
+
 // `log` hears about every tick and untick, for the activity grid.
 export function createProgress(data, save, log = () => {}) {
   const done = data.done || {};
   const answered = data.answered || {};
   const skipped = data.skipped || {};
+  const labels = data.labels || {};
   const confidence = data.confidence || {};
   const exams = data.exams || {};
   const id = (mod, item) => `${mod.id}/${item.id}`;
@@ -42,6 +46,15 @@ export function createProgress(data, save, log = () => {}) {
     // A question can sit under one subtopic only, but its number can repeat in another module.
     isAnswered: (mod, q) => !!answered[id(mod, q)],
     toggleAnswered: (mod, q) => flip(answered, 'answered', id(mod, q)),
+
+    // One label at a time, or null. Choosing the current one again takes it off. Ticking leaves it alone.
+    label: (mod, q) => labels[id(mod, q)] || null,
+    setLabel(mod, q, label) {
+      const key = id(mod, q);
+      if (!label || labels[key] === label) delete labels[key]; else labels[key] = label;
+      save('labels', labels);
+      return labels[key] || null;
+    },
 
     // Optional subtopics count here, because their questions are still there to do.
     questions(mod, subs = mod.subtopics) {

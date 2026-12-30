@@ -9,7 +9,8 @@ import { createPane } from './pane.js';
 const LIMIT = (v) => Math.min(75, Math.max(25, v));
 
 // Study: two sides, each with its own tabs. `sub` is a subtopic, or `file` is a single file on its own.
-export function studyView({ mod, sub, file, progress, settings, places, recent, pins, tutor, go, back, assets, install }) {
+// `question` is the id of one to open at.
+export function studyView({ mod, sub, file, question, progress, settings, places, recent, pins, tutor, go, back, assets, install }) {
   const place = { mod, sub, file };
   const title = sub ? sub.name : fileName(mod, file);
   const move = (step) => {
@@ -86,8 +87,11 @@ export function studyView({ mod, sub, file, progress, settings, places, recent, 
   if (!assets.ready) el.append(h('div', { class: 'study-missing' }, missing(install)));
   else {
     // Reading on the left and questions on the right, unless there is nothing to read.
-    panes.push(createPane({ ...common, file, kept: kept[0], active: sub?.textbook.length && !sub.notes.length ? 'textbook' : 'notes' }));
-    if (sub) panes.push(createPane({ ...common, kept: kept[1], active: sub.questions.length || !hasQuiz(sub) ? 'questions' : 'quiz' }));
+    // A question opens on the right, or on the only side showing.
+    const at = sub?.questions.find((q) => q.id === question);
+    const right = settings.get('two');
+    panes.push(createPane({ ...common, file, at: right ? null : at, kept: kept[0], active: sub?.textbook.length && !sub.notes.length ? 'textbook' : 'notes' }));
+    if (sub) panes.push(createPane({ ...common, at: right ? at : null, kept: kept[1], active: sub.questions.length || !hasQuiz(sub) ? 'questions' : 'quiz' }));
     panes.forEach((p, i) => { p.el.dataset.side = i; });
     focused = panes[0];
     places.visit(mod, where);

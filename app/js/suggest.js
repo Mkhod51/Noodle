@@ -1,18 +1,21 @@
 // Picks things to go back to. Pure, so it can be tested without a screen.
-import { LEVELS } from './progress.js';
+import { LABELS, LEVELS } from './progress.js';
 
-// Subtopics you rated 1 or 2, weakest first, then ticked ones that still have questions to do.
+// Questions you labelled, shaky ones first, then subtopics you rated 1 or 2, weakest first, then ticked ones that still have questions to do.
 // Skipped ones stay out until you unskip them.
 export function revisit(modules, progress) {
-  const all = modules.flatMap((mod) => mod.subtopics.filter((sub) => !progress.isSkipped(mod, sub)).map((sub) => {
+  const open = modules.flatMap((mod) => mod.subtopics.filter((sub) => !progress.isSkipped(mod, sub)).map((sub) => ({ mod, sub })));
+  const labelled = LABELS.flatMap(({ id, name }) => open.flatMap(({ mod, sub }) => sub.questions
+    .filter((q) => progress.label(mod, q) === id).map((q) => ({ mod, sub, q, why: name }))));
+  const all = open.map(({ mod, sub }) => {
     const { done, total } = progress.questions(mod, [sub]);
     return { mod, sub, level: progress.confidence(mod, sub), left: total - done, done: progress.isDone(mod, sub) };
-  }));
+  });
   const weak = all.filter((x) => x.level === 1 || x.level === 2).sort((a, b) => a.level - b.level);
   const unfinished = all.filter((x) => !weak.includes(x) && x.done && x.left > 0);
-  return [...weak, ...unfinished].map(({ mod, sub, level, left }) => ({
+  return [...labelled, ...[...weak, ...unfinished].map(({ mod, sub, level, left }) => ({
     mod, sub, why: level === 1 || level === 2 ? LEVELS[level - 1] : `${left} question${left === 1 ? '' : 's'} left`,
-  }));
+  }))];
 }
 
 const TALLEST = 320;

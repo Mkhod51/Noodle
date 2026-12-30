@@ -1,5 +1,5 @@
 import { h, icon, iconButton } from './dom.js';
-import { LEVELS } from './progress.js';
+import { LABELS, LEVELS } from './progress.js';
 import { placeName } from './refs.js';
 
 export const questionCount = ({ done, total }) => (total ? `${done} of ${total} question${total === 1 ? '' : 's'}` : 'No questions');
@@ -66,6 +66,19 @@ export function tick(label, on, toggle) {
     el.show(now);
     el.classList.toggle('pop', now);
   });
+  return el;
+}
+
+// Labels a question shaky or needing another look. Choosing the current one again takes it off.
+export function labelPicker(source, current, choose) {
+  const buttons = LABELS.map(({ id, name }) => h('button', { type: 'button', class: 'btn label', onclick: () => el.show(choose(id)) }, name));
+  const el = h('span', { class: 'labels', role: 'group', 'aria-label': `Label ${source}` }, buttons);
+  el.show = (now) => buttons.forEach((b, i) => {
+    const on = LABELS[i].id === now;
+    b.setAttribute('aria-pressed', String(on));
+    b.title = on ? 'Take this label off' : 'Keep this question under Revisit on the main menu';
+  });
+  el.show(current);
   return el;
 }
 

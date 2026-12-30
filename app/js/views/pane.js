@@ -25,11 +25,12 @@ function closePicker() {
 
 // One side of the study view: a row of tabs and the document under it.
 // `kept` is what state() gave last time, and onChange says there is something new to keep.
-export function createPane({ mod, sub, progress, settings, active, file, kept = {}, tutor, onFocus, onAnswered, onChange, onOpen, onChat }) {
+// `at` is a question to open at, instead of where you were.
+export function createPane({ mod, sub, progress, settings, active, file, at, kept = {}, tutor, onFocus, onAnswered, onChange, onOpen, onChat }) {
   const tabs = createTabs(sub ? subtopicTabs(sub) : [], active);
   if (file) tabs.openFile(file, fileName(mod, file));
   for (const f of kept.files || []) if (hasFile(mod, f)) tabs.openFile(f, fileName(mod, f));
-  tabs.select(kept.active || active);
+  tabs.select(at ? 'questions' : kept.active || active);
   const strip = h('div', { class: 'tabs', role: 'tablist' });
   const scroller = h('div', { class: 'scroller', tabindex: '0' });
   const dockInner = h('div', { class: 'dock' });
@@ -47,6 +48,7 @@ export function createPane({ mod, sub, progress, settings, active, file, kept = 
   const body = h('div', { class: 'pane-body' }, h('div', { class: 'sheet-area' }, scroller), dock);
   el.append(body);
   const places = new Map(Object.entries(kept.scroll || {}));
+  if (at) places.set('questions', [sub.questions.indexOf(at), 0]);
   const openAnswers = new Set(kept.answers || []);
   // The tab whose pages are on screen. Until they are, the scroll position means nothing.
   let shown = null;

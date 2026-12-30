@@ -1,5 +1,5 @@
 import { h, icon } from '../dom.js';
-import { reveal, tick } from '../widgets.js';
+import { labelPicker, reveal, tick } from '../widgets.js';
 import { bookOf, linksFor } from '../book.js';
 import { copyText, questionText } from '../questions.js';
 import { toHtml } from '../markdown.js';
@@ -44,10 +44,15 @@ export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, ope
   return doc;
 }
 
-// One question: its tick, Copy button, picture and answer. `ready` waits for an answer that starts open.
+// One question: its tick, labels, Copy buttons, picture and answer. `ready` waits for an answer that starts open.
 export function questionCard(viewer, mod, q, progress, { onAnswered, onToggle = () => {}, open = false, tutor = null }) {
   const box = tick(`Done: ${q.source}`, progress.isAnswered(mod, q), () => {
     const now = progress.toggleAnswered(mod, q);
+    onAnswered();
+    return now;
+  });
+  const labels = labelPicker(q.source, progress.label(mod, q), (label) => {
+    const now = progress.setLabel(mod, q, label);
     onAnswered();
     return now;
   });
@@ -57,9 +62,9 @@ export function questionCard(viewer, mod, q, progress, { onAnswered, onToggle = 
   } });
   const fold = answerFold(viewer, mod, q, onToggle, ask);
   const el = h('section', { class: 'question' },
-    h('header', {}, box, h('strong', {}, q.source), copyButton(mod, q, 'question', 'Copy'), copyButton(mod, q, 'both', 'Copy both')),
+    h('header', {}, box, h('strong', {}, q.source), labels, copyButton(mod, q, 'question', 'Copy'), copyButton(mod, q, 'both', 'Copy both')),
     viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), fold.parts);
-  const sync = () => { const now = progress.isAnswered(mod, q); box.show(now); el.dataset.done = String(now); };
+  const sync = () => { const now = progress.isAnswered(mod, q); box.show(now); labels.show(progress.label(mod, q)); el.dataset.done = String(now); };
   sync();
   return { el, sync, ready: open ? fold.open() : null, destroy: () => ask?.destroy() };
 }

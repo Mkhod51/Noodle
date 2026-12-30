@@ -113,9 +113,9 @@ function openTopicOf({ mod, sub }) {
 }
 
 // Study goes on top of its module, so Back leads somewhere familiar.
-function openPlace({ mod, sub, file }) {
+function openPlace({ mod, sub, file, q }) {
   history.push(modulePlace(mod.id));
-  go({ view: 'study', mod: mod.id, sub: sub?.id, file });
+  go({ view: 'study', mod: mod.id, sub: sub?.id, file, question: q?.id });
 }
 
 let shown = null;
@@ -129,10 +129,12 @@ function draw(within = false) {
   const mod = modules.find((m) => m.id === place.mod);
   const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, openPlace, go, back, assets, install, state: place };
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
-  else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file });
+  else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file, question: place.question });
   else if (place.view === 'lecture') screen = lectureView({ ...common, mod, id: place.lecture });
   else if (place.view === 'settings') screen = settingsView(common);
   else screen = menuView(common);
+  // Only the first time. After that the subtopic opens where you left it.
+  delete place.question;
   screen.el.classList.toggle('within', within);
   root.replaceChildren(screen.el);
   if (place.scroll) screen.el.scrollTop = place.scroll;
