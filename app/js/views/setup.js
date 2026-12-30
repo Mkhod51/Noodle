@@ -48,7 +48,7 @@ const GET = [
 export function addView({ go, back, reload, state }) {
   const main = h('main', { class: 'settings-main' });
   const choose = () => main.replaceChildren(h('section', {}, h('h2', {}, 'How will you get its files?'), soft('Noodle works from your module’s notes, problem sheets and past papers.'),
-    h('div', { class: 'choices' }, GET.map((w) => h('button', { type: 'button', onclick: () => go({ view: 'add', way: w.id }) }, h('span', {}, h('strong', {}, w.name), h('span', { class: 'soft' }, w.about)), icon('right', 14))))));
+    h('div', { class: 'get-choices' }, GET.map((w) => h('button', { type: 'button', onclick: () => go({ view: 'add', way: w.id }) }, h('span', {}, h('strong', {}, w.name), h('span', { class: 'soft' }, w.about)), icon('right', 14))))));
   const naming = () => {
     const code = h('input', { type: 'text', maxlength: '24', placeholder: 'CS101', 'aria-label': 'Module code', autocomplete: 'off', spellcheck: 'false' });
     const name = h('input', { type: 'text', maxlength: '80', placeholder: 'Introduction to Programming', 'aria-label': 'Module name', autocomplete: 'off' });

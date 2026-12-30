@@ -59,10 +59,10 @@
 .welcome p { margin: 8px 0 20px; }
 
 /* Choosing how to get the files. */
-.choices { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
-.choices button { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 12px; background: var(--panel); text-align: left; transition: background 0.15s; }
-.choices button:hover { background: var(--raised); }
-.choices button > span { display: flex; flex-direction: column; gap: 3px; }
+.get-choices { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.get-choices button { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 12px; background: var(--panel); text-align: left; transition: background 0.15s; }
+.get-choices button:hover { background: var(--raised); }
+.get-choices button > span { display: flex; flex-direction: column; gap: 3px; }
 .getting { margin-bottom: 16px; }
 .get-pane { padding-top: 14px; }
 .settings-main .get-pane p { margin: 0 0 12px; }
