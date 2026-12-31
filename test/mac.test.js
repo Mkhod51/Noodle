@@ -55,6 +55,8 @@ test('answers are found by the question’s number, even when the section number
   const found = (pages, list) => [...findSolutions(made(pages), list)].map(([n, l]) => `${n}: ${asRanges(l, 'S')}`);
   assert.deepEqual(found([['Solutions', '1. It is 4.', 'So yes.', '2. It is 5.']], ['1', '2', '3']), ['1: S2-S3', '2: S4']);
   assert.deepEqual(found([['Exercise 1.1. One', 'Exercise 1.2. Two', '2 Solutions', 'Solution 2.1. Four', 'Solution 2.2. Five', 'or six']], ['1.1', '1.2']), ['1.1: S4', '1.2: S5-S6']);
+  // Its own list of questions shows that 2.1 answers question 1.1, though there is a question 2.1 as well.
+  assert.deepEqual(found([['Exercise 1.1. One', 'Exercise 1.2. Two', '2 Solutions', 'Solution 2.1. Four', 'Solution 2.2. Five']], ['1.1', '1.2', '2.1', '2.2']), ['1.1: S4', '1.2: S5']);
   // The question is written out again first.
   assert.deepEqual(found([['1. One?', 'Solution: Four', '2. Two?', 'Solution: Five']], ['1', '2']), ['1: S2', '2: S4']);
 });

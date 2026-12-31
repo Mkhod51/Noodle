@@ -128,11 +128,13 @@ function slideStarts(every, allHeads, everyClose) {
   const odds = pages.map((p, k) => {
     if (!k) return 0;
     const h = heads[k];
-    let v = -1.6 + (h.strong ? 3 : 0) + (h.fresh ? 0.6 : -1.5) - 1.6 * share(names[k], near(k - 4, k)) + 1.2 * (share(names[k], near(k + 1, k + 5)) - 0.5);
+    let v = -1.6 + (h.strong ? 4 : 0) + (h.fresh ? 0.6 : -1.5) - 1.6 * share(names[k], near(k - 4, k)) + 1.2 * (share(names[k], near(k + 1, k + 5)) - 0.5);
     if (/\b(examples?|proof|cont\.?|continued|summary|exercises?|questions?|optional|recall|solution|analysis)\b/i.test(h.text)) v -= 1;
+    // A title slide belongs with what comes after it.
+    if (heads[k - 1].strong) v -= 4;
     if (close) {
       const around = (a, b) => Math.max(...close.slice(Math.max(1, a), b));
-      v += 6 * (around(k - 4, k + 1) + around(k, k + 5) - 2 * close[k]);
+      v += 3 * (around(k - 4, k + 1) + around(k, k + 5) - 2 * close[k]);
     }
     return v;
   });
@@ -264,9 +266,16 @@ export function findQuestions(all, starts = mainQuestions(all)) {
 
 // Where the answer to each question is: Map of number to places in the file. `numbers` are the questions' own.
 export function findSolutions(all, numbers) {
+  const [front, rest] = halves(all);
+  // When the file lists its questions first, its answers go with those, and a slip in their numbering can be seen.
+  const own = rest ? findQuestions(front).map((q) => q.number) : [];
+  if (!own.some((n) => numbers.some((m) => tidy(m) === tidy(n)))) return answersIn(rest || all, numbers);
+  const found = answersIn(rest, own);
+  return new Map(numbers.flatMap((n) => [...found].filter(([m]) => tidy(m) === tidy(n)).map(([, lines]) => [n, lines])));
+}
+
+function answersIn(pages, numbers) {
   let known = new Map(numbers.map((n) => [tidy(n), n]));
-  const [, rest] = halves(all);
-  const pages = rest || all;
   const lines = withoutFurniture(pages).flatMap((p) => p.lines);
   const named = [];
   for (const l of lines) {
