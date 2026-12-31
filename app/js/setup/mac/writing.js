@@ -1,0 +1,158 @@
+// What the free model is asked when it sets up a module, and what is done with its replies before anything is kept.
+// It is a small model, so it only ever gets one small thing to do at a time.
+import { readReply } from '../reply.js';
+
+const S = { type: 'string' };
+const text = (most) => ({ type: 'string', maxLength: most });
+const shape = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
+const list = (items, n) => ({ type: 'array', minItems: n, maxItems: n, items });
+const say = (user) => [{ role: 'user', parts: [{ text: user }] }];
+
+const MATHS = 'Maths is LaTeX between single dollar signs. Formulas in the text were jumbled when they were taken out of a PDF: work out what each must be.';
+const line = (s) => String(s).replace(/\s*\n\s*/g, ' ').trim();
+
+// ---------- Lectures ----------
+
+export const askName = ({ headings, pages, taken }) => ({
+  system: 'You name the parts of a lecture for a study app. A name is 2 to 7 words, specific, and says what idea is taught. If a heading already names the idea, use its words. Leave out numbers such as 2.1.',
+  messages: say(`HEADINGS\n${[...new Set(headings)].slice(0, 12).map((h) => h.slice(0, 90)).join('\n') || 'None.'}\n\nPAGES\n${pages.slice(0, 3600)}\n\n${taken.length ? `Names already used, so choose another: ${taken.slice(-12).join('; ')}\n\n` : ''}Name this part. Then write its goal: one sentence, under 25 words, that starts with a verb and says what a student should be able to do after it.`),
+  schema: shape({ name: text(80), goal: text(220) }),
+  most: 160,
+});
+
+export const askTopic = ({ file, start, names }) => ({
+  system: 'You name lectures for a study app. A name is 1 to 6 words and says what the lecture is about. Leave out the module’s name, week and lecture numbers, dates and people.',
+  messages: say(`FILE: ${file}\n\nHOW IT STARTS\n${start.slice(0, 500)}\n\nITS PARTS\n${names.join('\n')}\n\nName the lecture.`),
+  schema: shape({ topic: text(70) }),
+  most: 60,
+});
+
+// ---------- Quizzes ----------
+
+export const askQuiz = ({ name, goal, pages, had = [], seed }) => ({
+  system: `You write quizzes for students from lecture pages. ${MATHS}\n\nPAGES\n${pages.slice(0, 4800)}`,
+  messages: say(`Write exactly three multiple choice questions on "${name}"${goal ? ` (${goal})` : ''}. Each tests an idea, a condition or a small calculation, makes sense without the pages, and has one right choice and three wrong ones that are real mistakes. Write every choice out in full, never as a letter such as A or B. "why" explains the answer to the student in one or two sentences.${had.length ? `\n\nAsk something different from these:\n${had.map((q) => `- ${q.ask.slice(0, 160)}`).join('\n')}` : ''}`),
+  schema: list(shape({ ask: S, right: S, wrong: list(S, 3), why: text(450) }), 3),
+  most: 1500,
+  seed,
+});
+
+const LETTERS = 'ABCD';
+// Where the right choice stands when the question is checked. It moves about, so always saying the same letter doesn't pass.
+const place = (q) => [...q.ask].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7) % 4;
+const laidOut = (q) => { const all = [...q.wrong]; all.splice(place(q), 0, q.right); return all; };
+
+// Somebody who hasn't seen the answer tries the question, and judges every choice.
+export const askCheck = (q) => ({
+  system: 'You check multiple choice questions for a university quiz. Solve the question yourself first. Then judge every choice in turn: is it a correct answer to the question as written? Use at most 120 words in all. Zero, one or several choices may be correct. The last line must be "CORRECT:" followed by the letters of all correct choices, or "CORRECT: none".',
+  messages: say(`${q.ask}\n\n${laidOut(q).map((c, i) => `${LETTERS[i]}. ${c}`).join('\n')}`),
+  most: 700,
+});
+
+export function passes(q, reply) {
+  const said = [...reply.matchAll(/CORRECT:?\**:?\s*([^\n]*)/g)].at(-1)?.[1];
+  return said !== undefined && [...new Set(said.match(/\b[A-D]\b/g) || [])].join('') === LETTERS[place(q)];
+}
+
+const PAGE = /\b(in the (?:\w+ ){0,3}(?:example|scenario)|the example|example provided|according to|the text|as described|described above|the lecture|the pages|the notes|the slides?)\b/i;
+const THINKING = /\bwait,|\b(let me|let's|correction|re-?calculate|none of the options|but the question asks)\b/i;
+const plain = (s) => s.toLowerCase().replace(/\s+|\$|\\left|\\right|\.$/g, '');
+// "\frac{1}{2}" and "0.5" are the same choice.
+function worth(s) {
+  const t = s.replace(/\$/g, '').trim().replace(/\\d?frac\{(-?[\d.]+)\}\{([\d.]+)\}/g, '$1/$2');
+  const m = /^(-?\d+(?:\.\d+)?)(?:\s*\/\s*(\d+(?:\.\d+)?))?$/.exec(t);
+  return m ? Number(m[1]) / Number(m[2] || 1) : null;
+}
+
+// What can be seen to be wrong with a quiz question without knowing the subject. `maths` is mathsProblems.
+export function quizFault(q, maths) {
+  const all = [q.right, ...q.wrong];
+  const same = (list_) => new Set(list_).size < list_.length;
+  if (!q.ask || !q.why || all.some((c) => !c)) return 'empty';
+  if (same(all.map(plain)) || same(all.map(worth).filter((v) => v !== null))) return 'same';
+  if (PAGE.test(q.ask)) return 'page';
+  if (THINKING.test(q.why)) return 'thinking';
+  if ([q.ask, q.why, ...all].some((t) => maths(t).length)) return 'maths';
+  return null;
+}
+
+export const tidyQuiz = (q) => ({ ask: line(q.ask), right: line(q.right), wrong: q.wrong.map(line), why: line(q.why) });
+export const quizText = (list_) => list_.map((q) => `? ${q.ask}\n+ ${q.right}\n${q.wrong.map((w) => `- ${w}`).join('\n')}\n= ${q.why}`).join('\n\n');
+
+// ---------- Questions ----------
+
+// Made-up questions for each subtopic. A real question is easier to match to these than to a name.
+export const askExamples = ({ topic, name, goal }) => ({
+  messages: say(`A university course has the topic "${topic}" with the subtopic "${name}"${goal ? ` (${goal})` : ''}\n\nWrite 3 short, varied exam questions (each one complete, under 45 words, a different situation each time) that test exactly this subtopic, and list key terms such questions contain.`),
+  schema: shape({ questions: list(text(420), 3), terms: text(120) }),
+  most: 420,
+});
+
+export const askStarts = (lines) => ({
+  system: 'You find where each question starts in a problem sheet. Parts such as (a) and (b) belong to their question and are not questions of their own.',
+  messages: say(`${lines.map((l) => `${l.i}| ${l.text.slice(0, 110)}`).join('\n')}\n\nList the main questions in order: the number each one has on the sheet, or its place if it has none, and the line it starts on. If there are no questions here, give an empty list.`),
+  schema: { type: 'array', maxItems: 30, items: shape({ number: text(12), line: { type: 'integer', minimum: lines[0].i, maximum: lines.at(-1).i } }) },
+  most: 500,
+});
+
+export const askTyped = ({ what, raw, seed }) => ({
+  system: `You type out ${what} for a study app, word for word. ${MATHS} Keep every part and its label, such as (a). Don't solve, shorten or add anything. Reply with only the ${what === 'questions' ? 'question' : 'solution'}.`,
+  messages: say(raw),
+  most: 1800,
+  seed,
+});
+
+export const askPick = (subs, question) => ({
+  system: `You file exam questions under the one subtopic whose method solves them. Judge by the technique needed, not by the story or by which distribution is mentioned.\n\nSUBTOPICS\n${listed(subs)}`,
+  messages: say(`QUESTION\n${question.slice(0, 2400)}\n\nGive the best and second best subtopic numbers.`),
+  schema: shape({ best: { type: 'integer', minimum: 0, maximum: subs.length - 1 }, second: { type: 'integer', minimum: 0, maximum: subs.length - 1 } }),
+  most: 30,
+});
+function listed(subs) {
+  const rows = (goals) => subs.map((s, k) => `${s.topic !== subs[k - 1]?.topic ? `[${s.topic}]\n` : ''}${k}. ${s.name}${goals && s.goal ? `: ${s.goal}` : ''}`).join('\n');
+  // A very long module only fits without the goals.
+  return rows(true).length < 16000 ? rows(true) : rows(false).slice(0, 18000);
+}
+
+export const askAgain = (subs, question) => ({
+  messages: say(`QUESTION\n${question.slice(0, 1200)}\n\nWhich subtopic teaches the method that solves this question? Judge by the step a student must do, not by the story.\n\n${subs.map((s, i) => `${'ABCDEFGH'[i]}. ${s.name} (topic: ${s.topic}). ${s.goal}\n${s.examples.filter((x) => x.length > 25).slice(0, 2).map((x) => `   e.g. ${x.slice(0, 260)}\n`).join('')}`).join('')}\nReply with one letter.`),
+  most: 1,
+  letters: true,
+});
+
+// ---------- Answers ----------
+
+export const askAnswer = ({ question, intro, name, seed }) => ({
+  system: 'You write worked answers for a university student. Show each step briefly. Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line.',
+  messages: say(`${intro ? `THE TOP OF THE SHEET, IN CASE THE QUESTION NEEDS IT\n${intro.slice(0, 1200)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}`),
+  most: 1700,
+  seed,
+});
+
+export const askSame = (question, one, two) => ({
+  messages: say(`QUESTION\n${question.slice(0, 1500)}\n\nFINAL ANSWER 1\n${one.slice(0, 600)}\n\nFINAL ANSWER 2\n${two.slice(0, 600)}\n\nDo these two say the same thing? A different way of writing the same value counts as the same. A different value, or a different choice for any part, does not. Reply with one letter: Y for yes or N for no.`),
+  most: 1,
+  letters: true,
+});
+
+const FINAL = /^[ *_#]*ANSWER[ *_]*:[ *_]*/gm;
+export const finalOf = (answer) => { const at = [...answer.matchAll(FINAL)].at(-1); return at ? answer.slice(at.index + at[0].length).trim() : ''; };
+// As the student sees it: the last line without the word that marked it.
+export const shown = (answer) => answer.replace(FINAL, () => '**Answer:** ');
+
+// ---------- Making text safe to keep ----------
+
+// JSON turns \times and \frac into a tab and a form feed when the model forgets to double the backslash.
+export const mended = (x) => (typeof x === 'string'
+  ? x.replace(/\t(?=[a-z])/g, '\\t').replace(/\f(?=[a-z])/g, '\\f').replace(/\x08(?=[a-z])/g, '\\b').replace(/\r(?=[a-z])/g, '\\r').replace(/\n(?=(?:abla|eq|ot|u|leq|geq|mid|eg)\b)/g, '\\n')
+  : Array.isArray(x) ? x.map(mended)
+    : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, mended(v)])) : x);
+
+// The two other ways models write maths, as dollars, and nothing that the reply's own keywords could be confused with.
+export function safe(words) {
+  let out = words.replace(/^```\w*\n([\s\S]*?)\n```\s*$/, '$1').replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => `$$${m.trim()}$$`).replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => `$${m.trim()}$`).trim();
+  out = out.split('\n').map((l) => (/^\s*(\*\*)?END(\*\*)?\s*:?\s*$/.test(l) || readReply(`REPLY: x\n${l}\nEND`).length > 2 ? l.replace(/[A-Z]{3,}/, (w) => w[0] + w.slice(1).toLowerCase()) : l)).join('\n');
+  return out;
+}
+// Text that can't go wrong, for when the maths can't be made to work.
+export const flat = (words) => words.replace(/\\?\$/g, '').replace(/([\\`*_[\]<>~|])/g, '\\$1');

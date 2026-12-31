@@ -1,0 +1,188 @@
+// Setting up a module with the models on this Mac. Every course file in here is made up.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mathsProblems, parseQuestion } from '../app/js/markdown.js';
+import { parseQuiz } from '../app/js/quiz.js';
+import { addFiles, emptySetup } from '../app/js/setup/steps.js';
+import { createEngine } from '../app/js/setup/engine.js';
+import { asRanges, chapters, findQuestions, findSolutions, headings, sections } from '../app/js/setup/mac/reading.js';
+import { alike, decide, lookAgain, shared, together, weigh } from '../app/js/setup/mac/matching.js';
+import { askCheck, finalOf, flat, mended, passes, quizFault, safe, shown } from '../app/js/setup/mac/writing.js';
+import { choose } from '../app/js/setup/mac/maker.js';
+import { createMacRunner } from '../app/js/setup/mac/runner.js';
+
+// A line is its text, with "# " for a big heading and "* " for a bold one.
+const made = (pages, [width, height] = [600, 800]) => pages.map((lines, k) => ({ n: k + 1, width, height, lines: lines.map((t, i) => {
+  const size = t.startsWith('# ') ? 20 : 10;
+  return { text: t.replace(/^[#*] /, ''), rect: [t.startsWith('   ') ? 90 : 50, 50 + i * 30, 400, 50 + i * 30 + size * 1.3], size, ...(t.startsWith('* ') && { bold: true }) };
+}) }));
+const spans = (list) => list.map((s) => `${s.from}-${s.to}${s.skip ? ' skip' : ''}${s.practice ? ' practice' : ''}`);
+
+test('notes are split at their headings, without the contents and the exercises', () => {
+  const text = 'Some words about it that go on for a while and end with a full stop.';
+  const pages = made([
+    ['# Everything about tea', '# Contents', '1 Leaves', '2 Water'],
+    ['# 1 Leaves', '* 1.1 Picking', text, text], [`Leaves. ${text}`, '* 1.2 Drying', text], [`Dry ones. ${text}`],
+    ['# 2 Water', '* 2.1 Boiling', text], [`Water. ${text}`, '* 2.2 Cooling', text], ['# Exercises', '1. Boil some.', '2. Cool it.'],
+  ]);
+  assert.deepEqual(spans(sections(pages)), ['1-1 skip', '2-3', '3-4', '5-6', '6-6', '7-7 practice']);
+  assert.ok(headings(pages).some((h) => h.text === '1.2 Drying' && h.level === 2));
+  const long = made(Array.from({ length: 15 }, (_, i) => (i % 5 ? [`${'abcde'[i % 5].repeat(i)} ${text}`] : [`# ${i / 5 + 1} Part ${'ABC'[i / 5]}`, text])));
+  assert.deepEqual(chapters(long).map((c) => c.page), [1, 6, 11]);
+  assert.deepEqual(chapters(pages), []);
+  // A long run with no headings is cut into even pieces.
+  assert.deepEqual(spans(sections(made(Array.from({ length: 20 }, (_, i) => [`${'x'.repeat(i)} ${text}`])))), ['1-7', '8-14', '15-20']);
+});
+
+test('slides are split where the title slides are, and a slide that builds up is one slide', () => {
+  const body = ['   First point about it that is long', '   Second point about it that is long', '   Third point about it that is long', '   Fourth point about it'];
+  const talk = (name) => [[`# ${name}`], ...[1, 2, 3, 4].map((n) => [`# ${name} in detail`, ...body.slice(0, n)]), [`# ${name} by hand`, ...body], [`# ${name} by hand`, ...body.slice(1), 'More']];
+  const pages = made([['# Week 1'], ...talk('Kettles'), ...talk('Teapots')], [800, 450]);
+  assert.deepEqual(spans(sections(pages)), ['1-1 skip', '2-8', '9-15']);
+});
+
+const numbers = (pages) => findQuestions(pages).map((q) => `${q.number}: ${asRanges(q.lines, 'Q')}${q.solution.length ? ` / ${asRanges(q.solution, 'S')}` : ''}`);
+test('questions are found by their numbers, whatever the style, and lists inside them are left alone', () => {
+  assert.deepEqual(numbers(made([['Sheet 1', '1. First', '   1. a step', '   2. another', '2. Second', '(a) part'], ['3. Third', 'the end', 'Section B', '4. Fourth']])), ['1: Q2-Q4', '2: Q5-Q6', '3: Q7-Q8', '4: Q10']);
+  assert.deepEqual(numbers(made([['Exercise 2.1. One', 'more', 'Exercise 2.2. Two']])), ['2.1: Q1-Q2', '2.2: Q3']);
+  assert.deepEqual(numbers(made([['Question 1', 'Say why.', 'Question 1 continued', '(b) And how.', 'Question 2', 'Draw it.']])), ['1: Q1-Q4', '2: Q5-Q6']);
+  // An answer straight after its question, and one after each part.
+  assert.deepEqual(numbers(made([['1. One', 'Solution. Yes.', 'Because.', '2. Two', '(a) this', 'Answer: 4', '(b) that', 'Answer: 5']])), ['1: Q1 / S2-S3', '2: Q4-Q5, Q7 / S6, S8']);
+  assert.deepEqual(numbers(made([['Nothing to do here', 'at all']])), []);
+});
+
+test('answers are found by the question’s number, even when the section number is different', () => {
+  const found = (pages, list) => [...findSolutions(made(pages), list)].map(([n, l]) => `${n}: ${asRanges(l, 'S')}`);
+  assert.deepEqual(found([['Solutions', '1. It is 4.', 'So yes.', '2. It is 5.']], ['1', '2', '3']), ['1: S2-S3', '2: S4']);
+  assert.deepEqual(found([['Exercise 1.1. One', 'Exercise 1.2. Two', '2 Solutions', 'Solution 2.1. Four', 'Solution 2.2. Five', 'or six']], ['1.1', '1.2']), ['1.1: S4', '1.2: S5-S6']);
+  // The question is written out again first.
+  assert.deepEqual(found([['1. One?', 'Solution: Four', '2. Two?', 'Solution: Five']], ['1', '2']), ['1: S2', '2: S4']);
+});
+
+test('the clues are weighed up, the rest of the sheet helps, and only a clear winner is sure', () => {
+  assert.ok(Math.abs(alike([1, 0], [2, 0]) - 1) < 1e-9 && alike([1, 0], [0, 1]) === 0);
+  const words = shared('Boil the kettle', ['Kettles: Boiling. Boil water', 'Cups: Washing. Clean them']);
+  assert.ok(words[0] > 0 && words[1] === 0);
+  const row = weigh({ about: [0.5, 0.48, 0.1], examples: [0.5, 0.48, 0.1], words: [0, 0, 0], picks: [1, 0] });
+  assert.equal(decide(row).top, 1);
+  // Four subtopics in two topics. The middle question could be either topic, and its neighbours settle it.
+  const [, middle] = together([[4, 1, 0, 0], [1, 0, 1.1, 0], [4, 1, 0, 0]], [0, 0, 1, 1]);
+  assert.equal(decide(middle).top, 0);
+  assert.equal(decide(together([[1, 0, 1.1, 0]], [0, 0, 1, 1], { alone: true })[0]).top, 2);
+  const close = [0, -0.2, -5];
+  assert.deepEqual([decide(close).sure, decide(close).choices], [false, [0, 1, 2]]);
+  assert.deepEqual([decide(lookAgain(close, [2, 1, 0], { B: -0.01, C: -6 })).top, decide(lookAgain(close, [2, 1, 0], { B: -0.01, C: -6 })).sure], [1, true]);
+});
+
+const good = { ask: 'What is $2 + 2$?', right: '$4$', wrong: ['$3$', '$5$', '$22$'], why: 'Count on two from two.' };
+test('a quiz question has to make sense, and be got right by a try that can’t see the answer', () => {
+  const fault = (more) => quizFault({ ...good, ...more }, mathsProblems);
+  assert.equal(fault({}), null);
+  assert.equal(fault({ wrong: ['$\\frac{8}{2}$', '$5$', '$6$'] }), 'same');
+  assert.equal(fault({ ask: 'What is the answer in the example?' }), 'page');
+  assert.equal(fault({ why: 'It is 5. Wait, no.' }), 'thinking');
+  assert.equal(fault({ right: '$\\frac{4$' }), 'maths');
+  const letter = /([A-D])\. \$4\$/.exec(askCheck(good).messages[0].parts[0].text)[1];
+  const other = letter === 'A' ? 'B' : 'A';
+  assert.ok(passes(good, `It is 4.\nCORRECT: ${letter}`) && passes(good, `**CORRECT:** ${letter}.`));
+  assert.ok(!passes(good, `CORRECT: ${letter}, ${other}`) && !passes(good, `CORRECT: ${other}`) && !passes(good, 'CORRECT: none') && !passes(good, 'I think so'));
+});
+
+test('what the model writes is made safe to keep', () => {
+  assert.deepEqual(mended(JSON.parse('{"a":["$\\times \\frac{1}{2}$"]}')), { a: ['$\\times \\frac{1}{2}$'] });
+  assert.equal(safe('```\n\\(x\\) and \\[y\\]\n```'), '$x$ and $$y$$');
+  assert.equal(safe('ANSWER: 4\nEND\nQUIZ'), 'Answer: 4\nEnd\nQuiz');
+  assert.equal(mathsProblems(flat('a_1 $\\frac{ < 5')).length, 0);
+  assert.equal(finalOf('Add them.\n**ANSWER:** 4'), '4');
+  assert.equal(shown('Add them.\nANSWER: 4'), 'Add them.\n**Answer:** 4');
+});
+
+// A whole module, with stand-ins for both models.
+const words = 'Some words about it that go on for a while and end with a full stop.';
+const FILES = {
+  'M1/files/Lecture 1.pdf': made([['# 1 Kettles', words, words, words], ['# 2 Teapots', words, words, words]]),
+  'M1/files/Sheet 1.pdf': made([['Sheet 1', '1. How hot is the kettle?', '2. How big is the teapot?', '3. What is best?']]),
+  'M1/files/Sheet 1 solutions.pdf': made([['Solutions', '1. Very hot.']]),
+  'M1/files/Coursework 1.pdf': made([['1. Explain the kettle.', '2. Explain the teapot.']]),
+};
+function start(answer = () => undefined) {
+  const mod = { id: 'm1', code: 'M1', name: 'Made up', exam: { date: '2027-05-15' }, topics: [], files: [] };
+  const setup = emptySetup();
+  addFiles(mod, setup, Object.entries(FILES).map(([file, p]) => ({ file, pages: p.length })));
+  const saved = { mod, setup, texts: {} };
+  const asked = [];
+  const awake = [];
+  const mac = {
+    async ask(body) {
+      const user = body.messages[0].parts[0].text;
+      const system = body.system || '';
+      asked.push(system || user);
+      const own = answer(system, user, body);
+      if (own) return own;
+      const is = (x) => /teapot/i.test(x);
+      if (body.letters) return user.includes('FINAL ANSWER') ? { ok: true, text: 'Y', letters: { Y: -0.1, N: -3 } } : { ok: true, text: 'A', letters: { A: -1, B: -1 } };
+      if (system.startsWith('You name the parts')) return { ok: true, text: JSON.stringify({ name: is(user) ? 'Using a teapot' : 'Using a kettle', goal: 'Do it.' }) };
+      if (system.startsWith('You name lectures')) return { ok: true, text: '{"topic":"Tea"}' };
+      if (system.startsWith('You write quizzes')) return { ok: true, text: JSON.stringify([1, 2, 3].map((n) => ({ ...good, ask: `What is ${body.seed || ''}${n}?` }))) };
+      if (system.startsWith('You check')) return { ok: true, text: `CORRECT: ${/([A-D])\. \$4\$/.exec(user)[1]}` };
+      if (system.startsWith('You type out')) return { ok: true, text: `Typed: ${user}` };
+      if (system.startsWith('You file')) return { ok: true, text: `{"best":${is(user) ? 1 : 0},"second":${is(user) ? 0 : 1}}` };
+      if (system.startsWith('You write worked')) return { ok: true, text: 'Look at it.\nANSWER: $4$' };
+      return { ok: true, text: JSON.stringify({ questions: [1, 2, 3].map((n) => `Question ${n} about a ${is(user) ? 'teapot' : 'kettle'} and how to use it`), terms: 'x' }) };
+    },
+    embed: async (texts) => ({ ok: true, vectors: texts.map((t) => [/kettle/i.test(t) ? 1 : 0, /teapot/i.test(t) ? 1 : 0, 0.5]) }),
+    stop() {},
+    awake: async (on) => { awake.push(on); },
+  };
+  const page = async (file, n) => FILES[file][n - 1];
+  const disk = { read: async () => structuredClone({ mod: saved.mod, setup: saved.setup }), text: async (_c, f) => saved.texts[f] || '', write: async (_c, w) => { Object.assign(saved, { mod: w.mod, setup: w.setup }); Object.assign(saved.texts, w.texts); } };
+  const engine = createEngine({ disk, pdf: { page, ink: async (_f, _n, r) => r, starts: async () => [] }, maths: mathsProblems, guide: async () => '' });
+  const runner = createMacRunner({ engine, mac, page, maths: mathsProblems, textOf: async (_c, q) => parseQuestion(saved.texts[`questions/${q.id}.md`]).question });
+  return { saved, runner, asked, awake, mac };
+}
+
+test('a whole module is set up, with the unsure questions left for the student', async () => {
+  const { saved, runner, asked, awake } = start();
+  await runner.start('M1');
+  assert.deepEqual([runner.state.why, runner.state.problems, runner.state.done], [null, null, true]);
+  assert.deepEqual(awake, [true, false]);
+  const [topic] = saved.mod.topics;
+  assert.deepEqual(topic.subtopics.map((s) => [s.name, s.questions.map((q) => q.source)]), [
+    ['Using a kettle', ['Coursework 1, question 1', 'Sheet 1, question 1', 'Sheet 1, question 3']], ['Using a teapot', ['Coursework 1, question 2', 'Sheet 1, question 2']]]);
+  assert.equal(parseQuiz(saved.texts['quiz/t01-01.md']).length, 3);
+  // Question 3 is about neither, so it is the student's to place. The official answer is used where there is one.
+  assert.deepEqual(saved.setup.unsure, [{ id: 'sheet-1-3', choices: ['t01-01', 't01-02'] }]);
+  const text = (id) => parseQuestion(saved.texts[`questions/${id}.md`]);
+  assert.ok(text('sheet-1-1').official.includes('Very hot') && !text('sheet-1-1').answer);
+  assert.equal(text('sheet-1-2').answer, 'Look at it.\n**Answer:** $4$');
+  // Nothing is answered for work that is still to hand in, and nobody is asked to.
+  assert.ok(!text('coursework-1-1').answer && !text('coursework-1-1').official);
+  assert.equal(asked.filter((a) => a.startsWith('You write worked')).length, 4);
+
+  choose(saved.mod, saved.setup, 'sheet-1-3', 't01-02', 'What is best?');
+  assert.deepEqual(topic.subtopics.map((s) => s.questions.length), [2, 3]);
+  assert.deepEqual([saved.setup.unsure, saved.setup.examples['t01-02'].at(-1)], [[], 'What is best?']);
+});
+
+test('bad quiz questions are dropped, and answers that don’t agree are pointed out', async () => {
+  const { saved, runner } = start((system, user) => {
+    if (system.startsWith('You check') && !/What is 1\?/.test(user)) return { ok: true, text: 'CORRECT: none' };
+    if (user.includes('FINAL ANSWER')) return { ok: true, text: 'N', letters: { N: -0.1 } };
+    return undefined;
+  });
+  await runner.start('M1');
+  assert.equal(runner.state.done, true);
+  assert.equal(parseQuiz(saved.texts['quiz/t01-01.md']).length, 1);
+  assert.equal(saved.setup.checks.filter((c) => /didn’t agree/.test(c.text)).length, 2);
+});
+
+test('it stops when the model can’t run, and carries on without doing a part twice', async () => {
+  let broken = true;
+  const { saved, runner, asked } = start((system) => (broken && system.startsWith('You check') ? { ok: false, why: 'memory' } : undefined));
+  await runner.start('M1');
+  assert.deepEqual([runner.state.why, runner.state.busy, saved.mod.topics.some((t) => !t.basic)], ['memory', false, false]);
+  broken = false;
+  await runner.start('M1');
+  assert.equal(runner.state.done, true);
+  assert.equal(asked.filter((a) => a.startsWith('You name the parts')).length, 2);
+});

@@ -4,7 +4,8 @@ import { parseQuestion } from '../markdown.js';
 import { emptySetup, nextStep, picturesFor, progressOf, promptFor, useReply } from './steps.js';
 
 // Roughly how many characters of course files go in one part. Free chats cut long messages off, so pasting gets less.
-export const SIZES = { paste: 24000, connected: 60000 };
+// The free model reads a whole file at a time, because it is given only a little of it at once.
+export const SIZES = { paste: 24000, connected: 60000, file: Infinity };
 
 const join = (text, { official, answer }) => {
   const old = parseQuestion(text);
@@ -36,13 +37,20 @@ export function createEngine({ disk, pdf, maths, guide, changed = () => {} }) {
       const prompt = await promptFor(step, mod, await guide(), async (q) => parseQuestion(await disk.text(code, `questions/${q.id}.md`)).question);
       return { code: step.code, title: step.title, type: step.type, prompt, pictures: picturesFor(step), files: [...new Set(step.parts.map((p) => p.file))], progress };
     }),
+    // The next part itself, for something that writes its reply with code.
+    look: inTurn(async (code, size) => {
+      const { mod, setup } = await open(code);
+      return { step: await nextStep(mod, setup, tools(size)), mod, setup, progress: progressOf(mod, setup) };
+    }),
     // The part is worked out again from what is saved, so a reply can come long after its prompt, even after a restart.
-    save: inTurn(async (code, reply, size = SIZES.connected) => {
+    // `also(mod, setup)` can add to what is saved with it, and `fewer` lets a quiz have less than three questions.
+    save: inTurn(async (code, reply, size = SIZES.connected, { also, fewer = false } = {}) => {
       const { mod, setup } = await open(code);
       const step = await nextStep(mod, setup, tools(size));
       if (!step) return { ok: false, problems: ['Everything in this module is already done.'] };
-      const got = await useReply(step, reply, mod, setup, { ...pdf, maths });
+      const got = await useReply(step, reply, mod, setup, { ...pdf, maths, fewer });
       if (got.problems) return { ok: false, problems: got.problems, code: step.code };
+      also?.(got.mod, got.setup);
       const texts = {};
       for (const [file, text] of Object.entries(got.texts)) texts[file] = typeof text === 'string' ? text : join(await disk.text(code, file), text);
       await disk.write(code, { mod: got.mod, setup: got.setup, texts });

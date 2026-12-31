@@ -136,7 +136,7 @@ async function notesStep(mod, unread, { page, size }) {
     if (parts.length && (used > room || !whole)) break;
     parts.push({ label: `F${parts.length + 1}`, file: f.file, from, to: got.at(-1).n, of: f.pages, pages: got });
     room -= used;
-    if (!whole || room < size / 4 || parts.length === 6) break;
+    if (!whole || size === Infinity || room < size / 4 || parts.length === 6) break;
   }
   return { id: `notes ${parts.map((p) => `${p.file} ${p.from}-${p.to}`).join(', ')}`, type: 'notes', title: `Topics in ${parts.map((p) => titleOf(p.file)).join(', ')}`, parts };
 }
@@ -241,7 +241,7 @@ export const picturesFor = (step, most = 12) => step.parts.flatMap((p) => (p.pag
 
 // Gives { problems } to send back to the AI, or { mod, setup, texts, carry }: the module with the reply in it,
 // the files to write, and which old subtopics became which new ones.
-export async function useReply(step, reply, mod, setup, { page, ink, maths }) {
+export async function useReply(step, reply, mod, setup, { page, ink, maths, fewer = false }) {
   const items = readReply(reply);
   const problems = [];
   const say = (text) => problems.push(text);
@@ -251,7 +251,7 @@ export async function useReply(step, reply, mod, setup, { page, ink, maths }) {
   if (items.at(-1).key !== 'END') say('The reply stops before its END line, so some of it is missing. Send the whole reply again, all the way to END.');
   const checks = items.filter((x) => x.key === 'CHECK' && x.value).map((x) => ({ where: step.title, text: x.value }));
   const next = { mod: structuredClone(mod), setup: structuredClone(setup), texts: {}, carry: [] };
-  const context = { step, items: items.filter((x) => !['REPLY', 'CHECK', 'END'].includes(x.key)), next, say, page, ink, maths };
+  const context = { step, items: items.filter((x) => !['REPLY', 'CHECK', 'END'].includes(x.key)), next, say, page, ink, maths, fewer };
   await { notes: useNotes, textbook: useBook, questions: useQuestions, solutions: useSolutions, answers: useAnswers }[step.type](context);
   if (problems.length) return { problems };
   next.setup.checks = [...(next.setup.checks || []), ...checks];
@@ -303,7 +303,7 @@ async function useNotes(c) {
       if (!s.notes.length) say(`${where} has no PAGES.`);
       const long = s.notes.reduce((n, r) => n + r.pages[1] - r.pages[0] + 1, 0);
       if (long > 20) say(`${where} has ${long} pages. Split it into subtopics of 20 pages or fewer.`);
-      if (s.quiz === null) say(`${where} has no QUIZ.`); else quizProblems(c, s.quiz, where);
+      if (s.quiz === null && !c.fewer) say(`${where} has no QUIZ.`); else if (s.quiz !== null) quizProblems(c, s.quiz, where);
     }
   }
   for (const p of step.parts) {
@@ -326,7 +326,7 @@ async function useNotes(c) {
       const top = Math.max(0, ...topic.subtopics.map((x) => Number(/-(\d+)$/.exec(x.id)?.[1] || 0)));
       const id = `${topic.id}-${two(top + 1)}`;
       topic.subtopics.push({ id, name: s.name, goal: s.goal, notes: s.notes.map(({ file, pages }) => ({ file, pages })), textbook: [], questions: [] });
-      next.texts[`quiz/${id}.md`] = `${s.quiz}\n`;
+      if (s.quiz) next.texts[`quiz/${id}.md`] = `${s.quiz}\n`;
       for (const { file } of s.notes) made.get(file).push(id);
     }
   }
@@ -341,7 +341,7 @@ async function useNotes(c) {
 
 function quizProblems(c, text, where) {
   const quiz = parseQuiz(text);
-  if (quiz.length !== 3) c.say(`${where}: the quiz has ${plural(quiz.length, 'question')}, not three. Each starts with "? ".`);
+  if (quiz.length !== 3 && !(c.fewer && quiz.length < 3)) c.say(`${where}: the quiz has ${plural(quiz.length, 'question')}, not three. Each starts with "? ".`);
   quiz.forEach((q, i) => {
     const at = `${where}, quiz question ${i + 1}`;
     if (!q.ask) c.say(`${at} has no question after the "?".`);

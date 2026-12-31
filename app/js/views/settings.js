@@ -114,8 +114,8 @@ function macPane(tutor) {
   const pagesRow = reveal(false, h('div', { class: 'part' }, h('h3', {}, 'Reading page pictures'), pages));
   function draw() {
     const mac = tutor.mac();
-    const kept = mac.model.got + mac.pages.got;
-    const working = !!(mac.model.busy || mac.pages.busy);
+    const kept = mac.model.got + mac.pages.got + (mac.match?.got || 0);
+    const working = !!(mac.model.busy || mac.pages.busy || mac.match?.busy);
     model.draw();
     if (working || !kept) sure = false;
     ask.hidden = sure || working || !kept;

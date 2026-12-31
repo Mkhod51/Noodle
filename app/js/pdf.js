@@ -173,6 +173,15 @@ async function readLines(file, number) {
   return { width: view.width, height: view.height, lines: toLines(items, (x, y) => view.convertToViewportPoint(x, y)) };
 }
 
+// The same page with its bold lines marked, for finding headings. It takes longer, because the fonts have to be read.
+export async function pageLook(file, number) {
+  const page = await (await open(file)).getPage(number);
+  const view = page.getViewport({ scale: 1 });
+  const [{ items }] = await Promise.all([page.getTextContent(), page.getOperatorList()]);
+  const bold = (name) => { if (!page.commonObjs.has(name)) return false; const font = page.commonObjs.get(name); return !!(font.bold || font.black) || /bold|black|heavy|cmbx/i.test(font.name || ''); };
+  return { width: view.width, height: view.height, lines: toLines(items.map((i) => (i.fontName && bold(i.fontName) ? { ...i, bold: true } : i)), (x, y) => view.convertToViewportPoint(x, y)) };
+}
+
 // How each page of a book starts, or its bookmarks when it has enough of them.
 export async function pageStarts(file) {
   const doc = await open(file);

@@ -42,7 +42,7 @@ export function partRow(tutor, part, { idle, get = () => 'Download', ready = 'Re
     const text = trouble(state, now, mac.free) ?? {
       new: idle(now, mac.free),
       paused: `Paused at ${soFar(now)}.`,
-      waiting: part === 'pages' && mac.model.busy ? 'Next, after the model.' : 'Starting…',
+      waiting: part !== 'model' && mac.model.busy ? 'Next, after the model.' : 'Starting…',
       checking: 'Checking the download…',
       downloading: `${soFar(now)}${long && `. ${long}`}`,
       ready,
@@ -52,7 +52,7 @@ export function partRow(tutor, part, { idle, get = () => 'Download', ready = 'Re
     progress.set((now.got / now.size) * 100);
     track.show(busy || (state === 'paused'));
     act.textContent = busy ? 'Pause' : state === 'new' ? get(now) : state === 'paused' ? 'Carry on' : state === 'space' && !now.why ? get(now) : 'Try again';
-    act.hidden = state === 'ready' || (state === 'waiting' && part === 'pages');
+    act.hidden = state === 'ready' || (state === 'waiting' && part !== 'model');
   };
   return el;
 }

@@ -4,6 +4,8 @@ import { toHtml } from '../markdown.js';
 import { KINDS, titleOf } from '../setup/kinds.js';
 import { pairOf } from '../setup/steps.js';
 import { fixPrompt, SIZES } from '../setup/engine.js';
+import { gb } from '../settings.js';
+import { partRow } from './ask.js';
 
 const button = (name, onclick, primary = false) => h('button', { type: 'button', class: primary ? 'btn primary' : 'btn', onclick }, name);
 const soft = (...text) => h('p', { class: 'soft' }, ...text);
@@ -78,8 +80,14 @@ const WHY = {
   long: 'The reply was too long. Try again.', stuck: 'ChatGPT couldn’t get this part right after three tries. Try again, choose another model, or do this part with copy and paste.', other: 'Something went wrong. Everything so far is saved. Try again.',
 };
 
+const MAC_WHY = {
+  ...WHY, busy: 'The model stopped answering. Everything so far is saved. Close other big apps and carry on.', memory: 'This Mac ran out of memory. Close other big apps and carry on. Everything so far is saved.',
+  engine: 'The model couldn’t start. Restart Noodle and try again.', nomodel: 'The model isn’t here any more. Download it again.', cut: 'The model stopped in the middle. Everything so far is saved, so carry on.',
+  stuck: 'Noodle couldn’t save this part. You can do it with one of the other ways, then carry on here.',
+};
+
 // A module's files, what each is for, and the ways to have an AI set it up.
-export function setupView({ mod, go, back, setup, saved, reload, state }) {
+export function setupView({ mod, go, back, setup, saved, reload, state, tutor }) {
   const { noodle } = window;
   const { code } = mod;
   let now = null;
@@ -241,28 +249,54 @@ export function setupView({ mod, go, back, setup, saved, reload, state }) {
   const percent = h('strong', { class: 'num' });
   const progressBar = bar(0);
   const status = h('span', { class: 'soft' });
-  const panes = { claude: claudePane(), chatgpt: chatgptPane(), paste: pastePane() };
-  const ways = [{ id: 'claude', name: 'Claude' }, { id: 'chatgpt', name: 'ChatGPT' }, { id: 'paste', name: 'Copy and paste' }];
+  const canRun = !!tutor.mac();
+  const panes = { ...(canRun && { mac: macPane() }), claude: claudePane(), chatgpt: chatgptPane(), paste: pastePane() };
+  const ways = [...(canRun ? [{ id: 'mac', name: 'This Mac' }] : []), { id: 'claude', name: 'Claude' }, { id: 'chatgpt', name: 'ChatGPT' }, { id: 'paste', name: 'Copy and paste' }];
   let way = saved.get('setupWay') || 'claude';
+  if (!panes[way]) way = 'claude';
   const segments = ways.map((w) => h('button', { type: 'button', role: 'radio', onclick: () => { way = w.id; saved.set('setupWay', way); drawWay(); } }, w.name));
   const folds = ways.map((w) => reveal(false, h('div', { class: 'who-pane' }, panes[w.id].el)));
   folds.forEach((f) => f.classList.add('who-fold'));
   const drawWay = () => {
     ways.forEach((w, i) => { segments[i].setAttribute('aria-checked', String(w.id === way)); folds[i].show(w.id === way); });
+    warning.show(way !== 'mac');
+    instructions.show(way !== 'mac');
     panes[way].draw();
   };
+  const warning = reveal(true, h('p', { class: 'warn' }, 'This sends your course files to that company. Check your university allows it first. It uses the account you already have, not an API key.'));
+  const instructions = reveal(true, fold('Read the instructions the AI gets', guideText()));
   const work = h('section', {}, h('h2', {}, 'Set up with AI'),
-    soft('Splits your lectures into topics, files every question under one, and writes answers and quizzes. It uses the Claude or ChatGPT account you already have, not an API key.'),
-    h('p', { class: 'warn' }, 'This sends your course files to that company. Check your university allows it first. AI makes mistakes, so check anything that looks wrong.'),
+    soft('Splits your lectures into topics, files every question under one, and writes answers and quizzes. AI makes mistakes, so check anything that looks wrong.'),
     h('div', { class: 'setup-progress' }, h('div', {}, percent, status), progressBar),
-    h('div', { class: 'segments', role: 'radiogroup', 'aria-label': 'How to set it up' }, segments), folds,
-    fold('Read the instructions the AI gets', guideText()));
+    h('div', { class: 'segments', role: 'radiogroup', 'aria-label': 'How to set it up' }, segments), warning, folds, instructions);
   const ready = h('section', { class: 'setup-done' }, h('h2', {}, 'It’s all set up'), soft('Add new files here as they come out, and only those get set up.'), button(`Open ${code}`, () => go({ view: 'module', mod: mod.id }), true));
 
   function guideText() {
     const box = h('pre', { class: 'guide-text' });
     setup.guide().then((text) => { box.textContent = text.replace(/<!--.*?-->\n?/g, ''); });
     return box;
+  }
+
+  function macPane() {
+    const row = (part, idle) => { const el = partRow(tutor, part, { idle }); return { part, el, box: reveal(false, h('div', { class: 'part' }, h('h3', {}, part === 'model' ? 'The model' : 'Matching questions'), el)) }; };
+    const rows = [row('model', (p, free) => `${gb(p.size)}${free ? `, and you have ${gb(free)} free` : ''}.`), row('match', (p) => `${gb(p.size)}. It helps find the subtopic each question belongs to.`)];
+    const box = h('div');
+    const draw = () => {
+      const mac = tutor.mac();
+      for (const r of rows) { r.box.show(!mac[r.part]?.ready); if (mac[r.part]) r.el.draw(); }
+      const here = rows.every((r) => mac[r.part]?.ready);
+      const run = setup.onMac.state;
+      const mine = run.code === code;
+      const why = mine && !run.busy && run.why;
+      const other = setup.runner.state.busy;
+      box.replaceChildren(
+        h('div', { class: 'key' }, h('span', { class: 'soft num', role: 'status' }, run.busy && mine ? run.note || run.title || 'Starting' : run.busy ? `Working on ${run.code}` : other ? 'ChatGPT is still working.' : 'Keep Noodle open while it works. You can use it for other things.'),
+          run.busy ? button('Stop', () => setup.onMac.stop()) : h('button', { type: 'button', class: 'btn primary', disabled: !here || other, onclick: () => setup.onMac.start(code) }, now?.progress.percent ? 'Carry on' : 'Start')),
+        h('p', { class: 'key-problem', hidden: !why }, MAC_WHY[why] ?? MAC_WHY.other, why === 'stuck' && h('span', { class: 'soft' }, ` ${run.problems[0]}`)));
+    };
+    return { draw, el: h('div', {},
+      soft('Free, and nothing leaves this Mac. A whole module can take hours, so plug it in and leave it. Your Mac stays awake until it’s done.'),
+      soft('It’s a small model, so it makes more mistakes than Claude or ChatGPT. It checks its own quizzes and answers, and asks you about any question it can’t place.'), rows.map((r) => r.box), box) };
   }
 
   function claudePane() {
@@ -372,10 +406,38 @@ export function setupView({ mod, go, back, setup, saved, reload, state }) {
   // ---------- Things to check, and the end ----------
   const checks = h('ul', { class: 'problems' });
   const checkSection = h('section', {}, h('h2', {}, 'Worth checking'), soft('The AI wasn’t sure about these. Compare them with the page.'), checks, button('Clear the list', () => setup.clearChecks(code)));
+
+  // The questions that could go in more than one place. One at a time, because each takes some thought.
+  const asking = h('div', { class: 'placing' });
+  const askSection = h('section', {}, h('h2', {}, 'Where do these go?'), asking);
+  let asked = '';
+  async function drawPlacing() {
+    const subs = now.mod.topics.flatMap((t) => t.subtopics.map((s) => ({ ...s, topic: t })));
+    const left = (now.setup.unsure || []).map((u) => ({ ...u, at: subs.find((s) => s.questions.some((q) => q.id === u.id)) })).filter((u) => u.at);
+    askSection.hidden = !left.length;
+    const [first] = left;
+    const key = first ? `${first.id} ${left.length}` : '';
+    if (key === asked) return;
+    asked = key;
+    if (!first) { asking.replaceChildren(); return; }
+    const q = first.at.questions.find((x) => x.id === first.id);
+    const words = h('div', { class: 'written placing-words' });
+    words.innerHTML = toHtml(await setup.wordsOf(code, q.id));
+    if (gone || key !== asked) return;
+    const put = (to) => { asking.inert = true; setup.choose(code, q.id, to).finally(() => { asking.inert = false; }); };
+    const offered = first.choices.map((id) => subs.find((s) => s.id === id)).filter(Boolean);
+    const rest = subs.filter((s) => !s.topic.basic && !offered.includes(s));
+    asking.replaceChildren(
+      soft(left.length === 1 ? 'Noodle wasn’t sure about one question. Choose the best fit.' : `Noodle wasn’t sure about ${left.length} questions. Choose the best fit for each.`),
+      h('strong', {}, q.source), words,
+      h('div', { class: 'placing-choices' }, offered.map((s) => h('button', { type: 'button', onclick: () => put(s.id) }, h('span', {}, s.name), h('span', { class: 'soft' }, s.topic.name)))),
+      rest.length > 0 && select('Somewhere else', [{ id: '', name: 'Somewhere else…' }, ...rest.map((s) => ({ id: s.id, name: `${s.topic.name}: ${s.name}` }))], '', (to) => to && put(to)));
+  }
   let sure = false;
   const remove = button('Remove this module', async () => {
     if (!sure) { sure = true; remove.textContent = `Move ${code} to the Bin?`; keep.hidden = false; keep.focus(); return; }
     setup.stopChatgpt();
+    if (setup.onMac.state.code === code) setup.onMac.stop();
     const got = await noodle.modules.remove(code);
     if (!got.ok) { toast(got.error || 'It couldn’t be removed'); return; }
     await reload();
@@ -398,18 +460,20 @@ export function setupView({ mod, go, back, setup, saved, reload, state }) {
     ready.hidden = !any || !now.progress.done;
     checks.replaceChildren(...(now.setup.checks || []).map((c) => h('li', {}, h('span', { class: 'soft' }, `${c.where}: `), c.text)));
     checkSection.hidden = !now.setup.checks?.length;
+    drawPlacing();
     if (!work.hidden) drawWay();
   }
 
   const el = h('div', { class: 'screen settings setup' },
     h('header', { class: 'topbar drag' }, iconButton('left', 'Back', back), h('strong', {}, code), h('span', { class: 'soft' }, mod.name), h('span', { class: 'fill' }), button('Open the module', () => go({ view: 'module', mod: mod.id }))),
-    h('main', { class: 'settings-main' }, ready, checkSection,
+    h('main', { class: 'settings-main' }, ready, askSection, checkSection,
       h('section', {}, h('h2', {}, 'Files'), getting.el, drop, said, filesNote, fileList), work,
       h('section', {}, h('h2', {}, 'Remove'), soft('Its folder goes to the Bin, and your ticks are kept in case you put it back.'), h('div', { class: 'key' }, h('span', {}, remove, ' ', keep)))));
   // The first draw needs the files read, so these wait out of sight.
-  for (const s of [work, ready, checkSection]) s.hidden = true;
+  for (const s of [work, ready, askSection, checkSection]) s.hidden = true;
   let timer = null;
   const stop = setup.watch(() => { clearTimeout(timer); timer = setTimeout(draw, 60); });
+  const stopModel = tutor.watch(() => { if (way === 'mac' && !work.hidden) panes.mac.draw(); });
   draw();
-  return { el, destroy() { gone = true; found.stop(); clearTimeout(timer); stop(); } };
+  return { el, destroy() { gone = true; found.stop(); clearTimeout(timer); stop(); stopModel(); } };
 }

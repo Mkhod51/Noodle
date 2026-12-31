@@ -13,10 +13,11 @@ export function toLines(items, place) {
     const joins = line && Math.abs(base - line.base) < Math.max(size, line.size) * 0.55 && left > line.right - Math.max(size, line.size) * 1.5 && left - line.right < size * 12;
     if (!joins) {
       if (!item.str.trim()) continue;
-      line = { text: '', base, size, left, right, top: base - size, bottom: base + size * 0.3 };
+      line = { text: '', base, size, left, right, top: base - size, bottom: base + size * 0.3, thick: 0 };
       lines.push(line);
     } else if (item.str.trim() && left - line.right > size * 0.18 && !/\s$/.test(line.text) && !/^\s/.test(item.str)) line.text += ' ';
     line.text += item.str;
+    if (item.bold) line.thick += item.str.length;
     if (item.str.trim()) {
       line.right = Math.max(line.right, right);
       line.top = Math.min(line.top, base - size);
@@ -25,7 +26,7 @@ export function toLines(items, place) {
     }
   }
   const round = (n) => Math.round(n * 10) / 10;
-  return lines.filter((l) => l.text.trim()).map((l) => ({ text: l.text.replace(/\s+/g, ' ').trim(), rect: [l.left, l.top, l.right, l.bottom].map(round) }));
+  return lines.filter((l) => l.text.trim()).map((l) => ({ text: l.text.replace(/\s+/g, ' ').trim(), rect: [l.left, l.top, l.right, l.bottom].map(round), size: round(l.size), ...(l.thick > l.text.length / 2 && { bold: true }) }));
 }
 
 // The box round everything that isn't the background, from a canvas's pixels.

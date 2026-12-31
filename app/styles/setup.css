@@ -77,3 +77,10 @@
 .address input { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--raised); color: inherit; }
 .setup-steps .segments { margin-bottom: 4px; }
 .found { padding-top: 4px; }
+
+/* Where a question goes, when Noodle isn't sure. */
+.placing-words { margin: 10px 0 14px; padding: 14px 16px; max-height: 280px; overflow: auto; border-radius: 10px; background: var(--panel); user-select: text; }
+.placing-choices { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.placing-choices button { padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; border-radius: 10px; background: var(--raised); text-align: left; }
+.placing-choices .soft { font-size: 13px; }
+.setup .placing select { max-width: 100%; }

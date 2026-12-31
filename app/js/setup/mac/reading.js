@@ -1,0 +1,288 @@
+// Reads lectures and problem sheets with plain code, no AI: where each subtopic starts, and where each question
+// starts and ends. A page is { n, width, height, lines: [{ text, rect, size?, bold? }] }, as in pdf.js.
+const bare = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+const letters = (text) => /[A-Za-z]{3}/.test(text);
+const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor((list.length - 1) / 2)];
+const most = (list) => { const n = new Map(); for (const x of list) n.set(x, (n.get(x) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]; };
+const sizeOf = (l) => l.size ?? (l.rect[3] - l.rect[1]) / 1.3;
+
+export const isSlides = (pages) => !!pages.length && middle(pages.map((p) => p.width / p.height)) > 1;
+
+// The same pages without what is on nearly all of them, such as a header, and without bare page numbers.
+// Each line keeps its place in the whole file as `i`, counting from 1.
+export function withoutFurniture(pages) {
+  const key = (l) => `${bare(l.text.replace(/\d+/g, ''))}|${Math.round(l.rect[1] / 6)}`;
+  const seen = new Map();
+  for (const p of pages) for (const k of new Set(p.lines.map(key))) seen.set(k, (seen.get(k) || 0) + 1);
+  const often = Math.max(3, pages.length * 0.35);
+  let i = 0;
+  return pages.map((p) => ({
+    ...p,
+    lines: p.lines.map((l) => { i += 1; return { ...l, i: l.i ?? i }; }).filter((l) => {
+      const edge = l.rect[1] < p.height * 0.12 || l.rect[3] > p.height * 0.88;
+      return !(edge && seen.get(key(l)) >= often) && !(edge && /^(page\s*)?[\d\s/|.\-–]*(of\s*\d+)?$/i.test(l.text));
+    }),
+  }));
+}
+
+// ---------- Lectures ----------
+
+const DULL = /^(table of )?contents$|^references$|^bibliography$|^index$|^further reading$|^acknowledge?ments?$/i;
+// Questions at the end of a lecture, and their answers.
+const PRACTICE = /^(?:\d+(?:\.\d+)*\.?\s+)?(?:(?:solutions|answers)(?: to .*)?|(?:further |extra |practice |challenge )?(?:exercises|problems|questions))\W*$/i;
+// Two pages of contents have lots of lines that end in a page number.
+const isContents = (p) => p.lines.length > 5 && p.lines.filter((l) => /(\.\s*){3,}\s*\d+$|\s\d{1,3}$/.test(l.text)).length > p.lines.length * 0.6;
+
+function titleOf(p) {
+  if (!p.lines.length) return { text: '', size: 0, at: 0 };
+  const high = p.lines.filter((l) => l.rect[1] < p.height * 0.45);
+  const from = high.length ? high : p.lines;
+  const size = Math.max(...from.map(sizeOf));
+  const big = from.filter((l) => sizeOf(l) >= size - 0.6);
+  const title = [big[0]];
+  for (const l of big.slice(1)) { if (l.rect[1] - title.at(-1).rect[3] < sizeOf(l)) title.push(l); else break; }
+  return { text: title.map((l) => l.text).join(' '), size, at: title[0].rect[1] / p.height };
+}
+
+const NUMBERED = /^(?:chapter|section|lecture|part)?\s*(\d+(?:\.\d+)*)\.?:?\s+[A-Z(]/i;
+
+// The headings in a lecture: { page, text, strong, level }. A slide's title is its heading, and a page of notes can have several.
+export function headings(all) {
+  const pages = withoutFurniture(all);
+  if (isSlides(pages)) {
+    const titles = pages.map(titleOf);
+    const usual = most(titles.filter((t) => t.text).map((t) => Math.round(t.size)));
+    const place = most(titles.filter((t) => Math.round(t.size) === usual).map((t) => Math.round(t.at * 20)));
+    return pages.map((p, k) => {
+      const t = titles[k];
+      const long = p.lines.reduce((n, l) => n + l.text.length, 0);
+      // A slide with little on it but a title in another size or place divides the lecture.
+      const divides = k > 0 && letters(t.text) && long < 130 && p.lines.length <= 5
+        && (Math.round(t.size) >= usual + 2 || Math.round(t.size) <= usual - 2 || Math.abs(t.at * 20 - place) >= 3 || long <= t.text.length + 3);
+      const fresh = k === 0 || bare(t.text.replace(/\d+/g, '')) !== bare(titles[k - 1].text.replace(/\d+/g, ''));
+      return { page: p.n, text: t.text, strong: divides, fresh, level: divides ? 1 : 2 };
+    });
+  }
+  const lengths = new Map();
+  for (const l of pages.flatMap((p) => p.lines)) lengths.set(Math.round(sizeOf(l) * 2) / 2, (lengths.get(Math.round(sizeOf(l) * 2) / 2) || 0) + l.text.length);
+  const body = [...lengths].sort((a, b) => b[1] - a[1])[0]?.[0] || 10;
+  return pages.flatMap((p) => (isContents(p) ? [] : p.lines.flatMap((l) => {
+    const { text } = l;
+    if (text.length > 90 || !letters(text)) return [];
+    const number = NUMBERED.exec(text)?.[1];
+    const big = sizeOf(l) >= body * 1.12;
+    const bold = l.bold && (number || !/[.,:;]$/.test(text)) && l.rect[0] < p.width * 0.35;
+    if (!big && !bold) return [];
+    const level = number ? number.split('.').length : big && sizeOf(l) >= body * 1.4 ? 1 : 2;
+    return [{ page: p.n, text, strong: big && (!!number || level === 1), fresh: true, level, high: l === p.lines[0] }];
+  })));
+}
+
+const STOP = new Set('the and for with are example examples proof cont continued revisited summary via'.split(' '));
+const words = (text) => new Set((text.toLowerCase().match(/[a-z]{3,}/g) || []).map((w) => w.replace(/(ies|ing|ed|es|s)$/, '')).filter((w) => !STOP.has(w)));
+const share = (a, b) => (a.size ? [...a].filter((w) => b.has(w)).length / a.size : 0.5);
+
+// Where each subtopic of a lecture starts and ends: [{ from, to, headings }].
+// `close[k]` is how alike page k and the one before it are, from the matching model, when there is one.
+export function sections(all, close = null) {
+  const pages = withoutFurniture(all);
+  const heads = headings(all);
+  const last = all.at(-1).n;
+  const slides = isSlides(all);
+  const starts = slides ? slideStarts(pages, heads, close) : [...new Set(heads.filter((h) => !DULL.test(h.text)).map((h) => h.page))];
+  const dull = pages.filter((p) => isContents(p) || (heads.filter((h) => h.page === p.n).length === 1 && DULL.test(heads.find((h) => h.page === p.n).text)) || !p.lines.length).map((p) => p.n);
+  const cuts = [...new Set([all[0].n, ...starts, ...dull.flatMap((n) => [n, n + 1])])].filter((n) => n <= last).sort((a, b) => a - b);
+  const most = slides ? 20 : 8;
+  const out = cuts.flatMap((from, k) => {
+    const to = (cuts[k + 1] ?? last + 1) - 1;
+    // Nobody marked where a long run divides, so it is cut into even pieces.
+    const pieces = Math.ceil((to - from + 1) / most);
+    const step = Math.ceil((to - from + 1) / pieces);
+    return Array.from({ length: pieces }, (_, i) => [from + i * step, Math.min(to, from + (i + 1) * step - 1)]);
+  }).filter(([from, to]) => to >= from).map(([from, to]) => ({ from, to, headings: heads.filter((h) => h.page >= from && h.page <= to && h.text) }));
+  for (const s of out) {
+    const mine = pages.filter((p) => p.n >= s.from && p.n <= s.to);
+    const long = mine.reduce((n, p) => n + p.lines.reduce((m, l) => m + l.text.length, 0), 0);
+    // Pages with nothing to learn on them: contents, references, and a title page.
+    s.skip = mine.every((p) => dull.includes(p.n)) || s.headings.some((h) => DULL.test(h.text)) || (s.from === all[0].n && s.to === s.from && all.length > 1 && long < (slides ? 250 : 120));
+    s.practice = !s.skip && s.headings.length > 0 && s.headings.every((h) => PRACTICE.test(h.text));
+  }
+  if (slides) return out;
+  // The end of one idea is often at the top of the page where the next begins.
+  return out.map((s, k) => (s.skip || !out[k + 1] || out[k + 1].skip || out[k + 1].headings[0]?.high !== false || out[k + 1].from !== s.to + 1 ? s : { ...s, to: s.to + 1 }));
+}
+
+const grows = (a, b) => { const has = new Set(b.lines.map((l) => bare(l.text))); return a.lines.length > 0 && a.lines.length <= b.lines.length + 1 && a.lines.filter((l) => has.has(bare(l.text))).length >= a.lines.length * 0.8; };
+
+// Weighs up the clues for a cut before each slide, then finds the set of cuts that fits them best with lengths that make sense.
+function slideStarts(every, allHeads, everyClose) {
+  // A slide that appears bit by bit is one slide.
+  const kept = every.map((p, k) => k).filter((k) => !k || !grows(every[k - 1], every[k]));
+  const [pages, heads] = [every, allHeads].map((list) => kept.map((k) => list[k]));
+  const close = everyClose && kept.map((k) => everyClose[k]);
+  const names = heads.map((h) => words(h.text));
+  const near = (from, to) => new Set(names.slice(Math.max(0, from), Math.max(0, to)).flatMap((s) => [...s]));
+  const odds = pages.map((p, k) => {
+    if (!k) return 0;
+    const h = heads[k];
+    let v = -1.6 + (h.strong ? 3 : 0) + (h.fresh ? 0.6 : -1.5) - 1.6 * share(names[k], near(k - 4, k)) + 1.2 * (share(names[k], near(k + 1, k + 5)) - 0.5);
+    if (/\b(examples?|proof|cont\.?|continued|summary|exercises?|questions?|optional|recall|solution|analysis)\b/i.test(h.text)) v -= 1;
+    if (close) {
+      const around = (a, b) => Math.max(...close.slice(Math.max(1, a), b));
+      v += 6 * (around(k - 4, k + 1) + around(k, k + 5) - 2 * close[k]);
+    }
+    return v;
+  });
+  const n = pages.length;
+  const best = [0];
+  const back = [0];
+  for (let to = 1; to <= n; to += 1) {
+    best[to] = -Infinity;
+    for (let from = 0; from < to; from += 1) {
+      const score = best[from] + (from ? odds[from] + 0.5 : 0) - 0.4 * (Math.log(to - from) - Math.log(7)) ** 2;
+      if (score > best[to]) { best[to] = score; back[to] = from; }
+    }
+  }
+  const cuts = [];
+  for (let at = n; at; at = back[at]) cuts.push(pages[back[at]].n);
+  return cuts.reverse();
+}
+
+// The chapters of a long file, which become its topics: [{ page, text }], or none when it is one lecture.
+export function chapters(all) {
+  if (isSlides(all) || all.length < 12) return [];
+  const top = headings(all).filter((h) => h.level === 1 && h.strong && !DULL.test(h.text));
+  const pages = [...new Set(top.map((h) => h.page))];
+  return pages.length >= 3 && all.length / pages.length >= 3 ? pages.map((page) => ({ page, text: top.find((h) => h.page === page).text })) : [];
+}
+
+// ---------- Questions ----------
+
+const NAMES = ['Question', 'Exercise', 'Problem', 'Q'];
+const STYLES = [
+  ...NAMES.map((w) => ({ kind: 'named', rule: new RegExp(`^\\W{0,3}${w}\\.?\\s*([A-Z]?\\d+(?:\\.\\d+)*)(?![\\d])`, 'i') })),
+  { kind: 'dot', rule: /^\W{0,3}(\d+)\s*[.):](?:\s|$)/ },
+  { kind: 'brackets', rule: /^\W{0,3}\((\d+)\)(?:\s|$)/ },
+  { kind: 'plain', rule: /^\W{0,3}(\d+)\s+(?=[A-Z(])/ },
+  { kind: 'decimal', rule: /^\W{0,3}(\d+\.\d+)\b/ },
+];
+const SOLVED = /^\W*(?:sample |model |official |worked )?(?:solutions?|answers?|ans|sol)\b\s*(?:[.:(]|to\b|\d|$)/i;
+// A heading for what comes next, left at the end of the question before it.
+const HEADING = /^\W*\d*\.?\s*(?:un)?assessed\s+(?:problems|exercises|questions).{0,30}$|^\W*(?:section|part)\s+[A-Z\d]\b.{0,60}$|^\W*(?:(?:un)?assessed|further|extra|optional|harder|warm[- ]?up)?\s*(?:exercises|problems|questions)\W*$|^\W*end of (?:paper|questions?|exam).{0,20}$/i;
+
+// A heading that says the rest of the file is answers.
+const ANSWERS = /^\W*(?:\d+\.?\s+)?(?:full |sample |model |official |worked )?(?:solutions|answers)(?:\s+(?:to|for)\s+(?!(?:exercise|question|problem|q)\b\.?\s*\d).{0,50})?\W*$/i;
+
+// Some of a file's lines, with every page still there so that places don't change.
+const only = (pages, keep) => { let i = 0; return pages.map((p) => ({ ...p, lines: p.lines.map((l) => { i += 1; return { ...l, i: l.i ?? i }; }).filter(keep) })); };
+
+// Splits a file in two where its answers begin. The second half is null when there is no such place.
+export function halves(all) {
+  const lines = withoutFurniture(all).flatMap((p) => p.lines);
+  const first = mainQuestions(all)[0]?.i ?? Infinity;
+  const at = lines.find((l) => l.i > first && ANSWERS.test(l.text));
+  return at && mainQuestions(only(all, (l) => l.i < at.i)).length ? [only(all, (l) => l.i < at.i), only(all, (l) => l.i > at.i)] : [all, null];
+}
+
+// The main questions of a sheet: the way of numbering, and the left edge, whose numbers count up over the most of it.
+export function mainQuestions(all) {
+  let pages = withoutFurniture(all);
+  const head = pages.flatMap((p) => p.lines).find((l) => /^(exercises|problems|questions|review questions)\W*$/i.test(l.text));
+  if (head) pages = pages.map((p) => ({ ...p, lines: p.lines.filter((l) => l.i > head.i) }));
+  const height = all[0]?.height || 800;
+  let best = [];
+  let top = 0;
+  for (const { kind, rule } of STYLES) {
+    const found = pages.flatMap((p, at) => p.lines.flatMap((l) => {
+      const m = rule.exec(l.text);
+      return m && !(kind === 'named' && /continue|starts on|overleaf/i.test(l.text)) ? [{ i: l.i, at, y: l.rect[1], x: l.rect[0], number: m[1], last: Number(m[1].split('.').at(-1).replace(/\D/g, '')), text: l.text, bold: !!l.bold }] : [];
+    }));
+    for (const left of new Set(found.map((f) => Math.round(f.x)))) {
+      const column = found.filter((f) => Math.abs(f.x - left) <= (/^[\w(]/.test(f.text) ? 9 : 20));
+      let runs = [];
+      let run = [];
+      for (const f of column) {
+        if (run.length && f.last === run.at(-1).last + 1) run.push(f);
+        else if (f.last === 1) { if (run.length) runs.push(run); run = [f]; }
+      }
+      if (run.length) runs.push(run);
+      runs = runs.filter((r) => r.length >= 2 || kind === 'named');
+      if (kind !== 'named' && runs.length) {
+        // A list inside a question starts from 1 again. The longest run is the questions, and another only counts beside it.
+        const long = runs.reduce((a, b) => (b.length > a.length ? b : a));
+        runs = runs.filter((r) => r === long || (long.length >= 3 && r.length === long.length && (r[0].i > long.at(-1).i || r.at(-1).i < long[0].i)));
+      }
+      const got = runs.flat();
+      if (!got.length) continue;
+      const spread = (got.at(-1).at + got.at(-1).y / height) - (got[0].at + got[0].y / height);
+      const score = got.length * 0.35 + (10 * spread) / all.length + ({ named: 1.5, decimal: -3 }[kind] || 0) + (got.filter((g) => g.bold).length > got.length / 2 ? 1 : 0) - left / 400;
+      if (score > top) { top = score; best = got; }
+    }
+  }
+  return best;
+}
+
+// Each question on a sheet, from its first line to the next one's: { number, lines, solution }, as places in the file.
+// `starts` is given when the plain rules found none and something else did.
+export function findQuestions(all, starts = mainQuestions(all)) {
+  const lines = withoutFurniture(all).flatMap((p) => p.lines);
+  const taken = new Set();
+  return starts.map((s, k) => {
+    const mine = lines.filter((l) => l.i >= s.i && l.i < (starts[k + 1]?.i ?? Infinity));
+    while (mine.length > 1 && HEADING.test(mine.at(-1).text)) mine.pop();
+    const out = { number: s.number, lines: [], solution: [] };
+    // Two papers in one file can both have a question 1.
+    for (let n = 2; taken.has(out.number); n += 1) out.number = `${s.number} (${n})`;
+    taken.add(out.number);
+    let solving = false;
+    let want = 97;
+    for (const l of mine) {
+      const part = /^\W?([a-z])\s*[).]/.exec(l.text)?.[1];
+      if (SOLVED.test(l.text) && l !== mine[0]) solving = true;
+      // Back to the question when its next part starts.
+      else if (part && part.charCodeAt(0) === want) solving = false;
+      if (!solving && part?.charCodeAt(0) === want) want += 1;
+      out[solving ? 'solution' : 'lines'].push(l.i);
+    }
+    return out;
+  });
+}
+
+// Where the answer to each question is: Map of number to places in the file. `numbers` are the questions' own.
+export function findSolutions(all, numbers) {
+  let known = new Map(numbers.map((n) => [tidy(n), n]));
+  const [, rest] = halves(all);
+  const pages = rest || all;
+  const lines = withoutFurniture(pages).flatMap((p) => p.lines);
+  const named = [];
+  for (const l of lines) {
+    const n = /^\W*(?:solutions?|answers?)\s*(?:to|for|of)?\s*(?:exercise|question|problem|q)?\.?\s*([A-Z]?\d+(?:\.\d+)*)/i.exec(l.text)?.[1];
+    if (n && !named.some((x) => x.number === n)) named.push({ i: l.i, number: n });
+  }
+  const main = mainQuestions(pages);
+  const fits = (list) => list.filter((x) => known.has(tidy(x.number)));
+  // The answers' section number is often not the questions': 2.4 is answered in 3.4.
+  const last = (n) => String(n).split('.').at(-1);
+  if (!fits(named).length && !fits(main).length && new Set(numbers.map(last)).size === numbers.length) {
+    known = new Map(numbers.map((n) => [last(n), n]));
+    for (const x of [...named, ...main]) x.number = last(x.number);
+  }
+  // Answers to only one or two of the questions make no run to go by, so their numbers alone have to do.
+  const loose = lines.flatMap((l) => { const n = /^\W{0,3}(\d+(?:\.\d+)*)\s*[.):]/.exec(l.text)?.[1]; return n && known.has(tidy(n)) ? [{ i: l.i, number: n }] : []; });
+  const starts = fits(named).length >= Math.min(2, numbers.length) ? fits(named) : fits(main).length ? main : loose;
+  const out = new Map();
+  for (const q of findQuestions(pages, starts)) {
+    const number = known.get(tidy(q.number));
+    // When the question is written out again above its answer, only the answer is kept.
+    if (number !== undefined && !out.has(number)) out.set(number, starts[0] !== named[0] && q.solution.length ? q.solution : [...q.lines, ...q.solution].sort((a, b) => a - b));
+  }
+  return out;
+}
+const tidy = (n) => String(n).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+// [3, 4, 5, 9] with the letter Q as "Q3-Q5, Q9".
+export function asRanges(list, letter) {
+  const runs = [];
+  for (const i of [...list].sort((a, b) => a - b)) { if (runs.at(-1)?.[1] === i - 1) runs.at(-1)[1] = i; else runs.push([i, i]); }
+  return runs.map(([a, b]) => (a === b ? `${letter}${a}` : `${letter}${a}-${letter}${b}`)).join(', ');
+}
