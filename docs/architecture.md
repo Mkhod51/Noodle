@@ -132,6 +132,7 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | `modules.arrived(since)` | `module:arrived` | page | time in ms | `{ ok, files: [{ name, path, when, folder }] }`, new in Downloads |
 | `modules.remove(code)`, `update()`, `show(file)`, `choose()` | `module:*` | page | | to the Bin; git pull; show in Finder; a file picker |
 | `chatgpt.status()`, `in()`, `cancel()`, `out()`, `models()`, `ask(body)`, `stop()` | `chatgpt:*` | page | | `{ on, email }`, `{ ok, why? }`, `{ ok, models }`, `{ ok, text }` |
+| `mac.ask(body)`, `embed(texts)`, `stop()`, `awake(on)` | `mac:*` | page | `body` as for `aiAsk`, and `schema?`, `most?`, `seed?`, `letters?` | `{ ok, why?, text, letters? }`, `{ ok, vectors }` |
 | `claude.status()`, `turn(on)`, `install()`, `open(text)` | `claude:*` | page | | `{ on, app }`, `{ ok }` |
 | `onClaude(fn)` | `claude:ask`, `claude:answer` | to the page and back | `fn(tool, args)` | what Claude is told |
 | `aiStatus()` | `ai:status` | to main | | `{ keys: { gemini, openai, claude }, mac }`, `mac` is null with no engine |
@@ -140,10 +141,10 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | `onAiText(fn)` | `ai:text` | to the asker | `fn(id, text)` | pieces of the reply |
 | `aiWake()` | `ai:wake` | send | | starts the engine |
 | `aiStop(id)` | `ai:stop` | send | | stops a reply |
-| `modelGet(part)` | `model:get` | to main | `'model'` or `'pages'` | `{ ok, why? }` |
+| `modelGet(part)` | `model:get` | to main | `'model'`, `'pages'` or `'match'` | `{ ok, why? }` |
 | `modelPause()` | `model:pause` | to main | | |
 | `modelRemove()` | `model:remove` | to main | | `{ ok, why? }` |
-| `onModel(fn)` | `model:status` | to the page and the card | `{ model, pages, free }`, each part `{ size, got, ready, busy, why }` | |
+| `onModel(fn)` | `model:status` | to the page and the card | `{ model, pages, match, free }`, each part `{ size, got, ready, busy, why }` | |
 | `listenStart()` | `listen:start` | to main | asks for the microphone the first time | `{ ok }` or `{ ok: false, why: 'mic' \| 'nolisten' \| 'stopped' }` |
 | `listenSound(samples)` | `listen:sound` | send | `Int16Array`, 16 kHz mono | |
 | `listenStop()` | `listen:stop` | send | | the last words still arrive |
@@ -219,7 +220,7 @@ assets/<CODE>/
         range              file, pages [from, to], box?
         question           id, source, question[] of { file, page, rect }, answer[]?, hint?, number?, unanswered?
     files[]                { name, files: [{ name, file, contents?, index?, offset? }] }
-  setup.json               files { path: { kind, pages, read?, due?, of? } }, checks [{ where, text }]
+  setup.json               files { path: { kind, pages, read?, due?, of? } }, checks [{ where, text }], unsure? [{ id, choices }], examples? { subtopic id: [text] }
   files/*.pdf              what the student added (modules made by hand may keep theirs anywhere)
   questions/<question id>.md     # Question, # Official answer, # Answer
   quiz/<subtopic id>.md          ? ask, + right, - wrong, = why
@@ -247,7 +248,17 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 | --- | --- | --- |
 | Copy and paste | The student | 24,000 characters |
 | ChatGPT | `runner.js`: ask, save, send mistakes back up to three times | 60,000, with page pictures |
+| This Mac | `mac/runner.js`: the free model, one small question at a time | a whole file |
 | Claude | Claude, through five tools: `add_downloads`, `list_modules`, `next_part`, `save_part`, `look_at_page` (`js/setup/claude.js`) | 60,000, pictures on request |
+
+**This Mac.** `js/setup/mac/` writes the same reply an AI would, but most of it is plain code, because the free model is small. It never sees `guide.md`.
+
+- `reading.js` finds where each subtopic starts (headings in notes, title slides in slides, and how alike neighbouring slides are), where each question starts and ends (the way of numbering that counts up over the most of the sheet), and which answer goes with which question.
+- `matching.js` chooses a question's subtopic from several clues: how alike it is to the subtopic and to three made-up questions for it (the matching model), shared words, the free model's pick from the whole list, where the rest of the sheet went, and a second look at the best five. On 260 real questions from two modules it put 177 in the right subtopic and 224 in the right topic.
+- When its chance is under 0.7 it asks. The question goes under the best guess and into `setup.json`'s `unsure`, and the setup page offers three subtopics. `choose()` moves it, and keeps its words in `examples` to help with the next sheet.
+- `writing.js` holds every prompt and check. A quiz question is kept only if a fresh try, with the right choice hidden, picks that choice and no other. A worked answer is tried twice, and goes in `checks` when the two don't agree. Quizzes can have fewer than three questions this way.
+- `maker.js` puts a reply together, and keeps what the model has said until the part is saved, so Stop loses little. `runner.js` goes from part to part and keeps the Mac awake.
+- It can't read pages that are only pictures yet. It says so in `checks`.
 
 **Claude.** `makeAddon()` writes `Noodle.mcpb`, an extension with no packages, and opening it makes the Claude app offer to install it. `addon/server.cjs` speaks MCP over stdio and passes each call over `claude.sock`, which only this user can open. It opens Noodle if it is closed.
 
@@ -318,7 +329,7 @@ The module, lecture title and topics go too and are not counted.
 
 ### Downloads
 
-`model.cjs` downloads two files from Hugging Face: the model (2.7 GB) and the part that reads pictures (0.7 GB). It resumes, retries, asks for 1 GB spare, and checks the SHA-256 before giving a file its real name. After that, name and size are trusted.
+`model.cjs` downloads up to three files from Hugging Face: the model (2.7 GB), the part that reads pictures (0.7 GB) and, for setting up a module, the matching model (0.6 GB). `engine.cjs` runs the matching model as a second server that only turns text into numbers. It resumes, retries, asks for 1 GB spare, and checks the SHA-256 before giving a file its real name. After that, name and size are trusted.
 
 ## Lectures, end to end
 

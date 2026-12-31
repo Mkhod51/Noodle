@@ -25,7 +25,7 @@ The app is one fixed thing. A module is a folder the student adds, and adding or
 - A lecture opens big, in the player, with a card for the assistant over it that can be moved and resized.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
 - Two uses of AI, both only when asked. The first is the study assistant, under a question or a quiz question, under or beside a page, or in the card over a lecture, and only when asked. The student picks who answers in Settings: a free model on the Mac (the default) or their own Gemini, OpenAI or Claude key. Lectures always use the one on the Mac. It never opens by itself and never changes who answers by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
-- The second is setting up a module, with the student's own Claude, ChatGPT, or a prompt they copy and paste. It says plainly that files go to that company, and Noodle works without it.
+- The second is setting up a module, with the free model on the Mac, the student's own Claude or ChatGPT, or a prompt they copy and paste. It says plainly when files go to a company, and Noodle works without any of them.
 - The main menu stays calm: where you stopped, the modules, then one shelf that shows one list at a time. New things for it go on the shelf, with a switch in Settings, never under it as another panel. The activity grid shows only what was really ticked, never guesses.
 - A question can be labelled Shaky or Needs revisiting, one at a time. Labels are separate from ticks, and only the student puts them on or takes them off.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
@@ -35,7 +35,7 @@ The app is one fixed thing. A module is a folder the student adds, and adding or
 ## Common jobs
 
 - **Add a module**: use **Add a module** in the app. To write one in an editor, follow [docs/adding-a-module.md](../docs/adding-a-module.md) or run the `add-module` skill.
-- **Change what an AI is told when it sets up a module**: `app/setup/guide.md`, the one place for all three ways. `app/js/setup/` checks the replies, so change both together, and run `npm test`.
+- **Change what an AI is told when it sets up a module**: `app/setup/guide.md`, the one place for Claude, ChatGPT and copy and paste. `app/js/setup/` checks the replies, so change both together, and run `npm test`. The free model gets small prompts of its own, in `app/js/setup/mac/writing.js`.
 - **Write or fix answers and quizzes**: follow [docs/writing-answers.md](../docs/writing-answers.md).
 - **Change the app**: see the map below, then run `npm test` and `npm run check`. When running from source, set `NOODLE_DATA` to a spare folder, or you use the real progress file.
 - **Add lectures to a module**: `npm run lectures`, see [docs/recipes.md](../docs/recipes.md#add-lectures-to-a-module).
@@ -54,6 +54,7 @@ app/main/chatgpt.cjs     Sign in with ChatGPT, and asking on the student's plan
 app/main/claude.cjs, app/addon/   the private socket and the extension the Claude app uses to reach it
 app/setup/               guide.md is what an AI is told; downloading.md is the student's download guide; fetching.md is what an AI is asked when it downloads the files
 app/js/setup/            steps.js cuts the work into parts and checks replies, engine.js runs them, crop.js cuts out questions, service.js joins it to the app
+app/js/setup/mac/        sets up a module with the free model: reading, matching, writing (its prompts), maker, runner
 app/main/online.cjs      talks to Gemini, OpenAI or Claude and keeps the student's keys; connectors/ has what differs
 app/main/model.cjs       downloads the free model and looks after its files
 app/main/engine.cjs      runs the free model on the Mac, with llama.cpp's server

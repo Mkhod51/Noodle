@@ -60,7 +60,7 @@ export function headings(all) {
       const divides = k > 0 && letters(t.text) && long < 130 && p.lines.length <= 5
         && (Math.round(t.size) >= usual + 2 || Math.round(t.size) <= usual - 2 || Math.abs(t.at * 20 - place) >= 3 || long <= t.text.length + 3);
       const fresh = k === 0 || bare(t.text.replace(/\d+/g, '')) !== bare(titles[k - 1].text.replace(/\d+/g, ''));
-      return { page: p.n, text: t.text, strong: divides, fresh, level: divides ? 1 : 2 };
+      return { page: p.n, i: p.lines[0]?.i, text: t.text, strong: divides, fresh, level: divides ? 1 : 2 };
     });
   }
   const lengths = new Map();
@@ -74,7 +74,7 @@ export function headings(all) {
     const bold = l.bold && (number || !/[.,:;]$/.test(text)) && l.rect[0] < p.width * 0.35;
     if (!big && !bold) return [];
     const level = number ? number.split('.').length : big && sizeOf(l) >= body * 1.4 ? 1 : 2;
-    return [{ page: p.n, text, strong: big && (!!number || level === 1), fresh: true, level, high: l === p.lines[0] }];
+    return [{ page: p.n, i: l.i, text, strong: big && (!!number || level === 1), fresh: true, level, high: l === p.lines[0] }];
   })));
 }
 
@@ -82,7 +82,7 @@ const STOP = new Set('the and for with are example examples proof cont continued
 const words = (text) => new Set((text.toLowerCase().match(/[a-z]{3,}/g) || []).map((w) => w.replace(/(ies|ing|ed|es|s)$/, '')).filter((w) => !STOP.has(w)));
 const share = (a, b) => (a.size ? [...a].filter((w) => b.has(w)).length / a.size : 0.5);
 
-// Where each subtopic of a lecture starts and ends: [{ from, to, headings }].
+// Where each subtopic of a lecture starts and ends: [{ from, to, headings, words }], with the words from its heading to the next one's.
 // `close[k]` is how alike page k and the one before it are, from the matching model, when there is one.
 export function sections(all, close = null) {
   const pages = withoutFurniture(all);
@@ -105,6 +105,9 @@ export function sections(all, close = null) {
     const long = mine.reduce((n, p) => n + p.lines.reduce((m, l) => m + l.text.length, 0), 0);
     // Pages with nothing to learn on them: contents, references, and a title page.
     s.skip = mine.every((p) => dull.includes(p.n)) || s.headings.some((h) => DULL.test(h.text)) || (s.from === all[0].n && s.to === s.from && all.length > 1 && long < (slides ? 250 : 120));
+    const [a, b] = [s.headings[0]?.page === s.from ? s.headings[0].i : 0, heads.find((h) => h.page > s.to)];
+    const ends = pages.filter((p) => p.n >= s.from && p.n <= (b?.page === s.to + 1 ? b.page : s.to));
+    s.words = ends.map((p) => p.lines.filter((l) => l.i >= a && (!b || b.page > s.to + 1 || l.i < b.i)).map((l) => l.text).join('\n')).join('\n\n').trim();
     s.practice = !s.skip && s.headings.length > 0 && s.headings.every((h) => PRACTICE.test(h.text));
   }
   if (slides) return out;
@@ -146,6 +149,17 @@ function slideStarts(every, allHeads, everyClose) {
   const cuts = [];
   for (let at = n; at; at = back[at]) cuts.push(pages[back[at]].n);
   return cuts.reverse();
+}
+
+const VAGUE = /^(?:introduction|overview|summary|recap|review|motivation|definitions?|theorems?|lemma|proof|examples?|remarks?|notes?|background|outline|discussion|conclusion|results?|warning|problems?|solutions?|goal|copyright|key ideas?)?\W*\d*\W*$/i;
+// The name a lecture's own headings give a subtopic, or '' when they don't say what it is about.
+export function nameFrom(section, slides) {
+  const said = section.headings.filter((h) => (slides ? h.strong : true)).map((h) => ({ ...h, name: h.text.replace(/^(?:chapter|section|part|lecture)?\s*\d+(?:\.\d+)*[.:]?\s+/i, '').replace(/[\s.:*]+$/, '').trim() }))
+    .filter((h) => letters(h.name) && !VAGUE.test(h.name) && !/^(?:definition|theorem|lemma|proof|example|corollary|proposition|remark|exercise|problem)\b/i.test(h.name) && h.name.length < 70 && !/[=$\\{}]|\s[a-z]\s*[(,]/.test(h.name));
+  // The chapter's title says less than the first heading under it.
+  const deep = said.filter((h) => h.level > 1);
+  const names = [...new Set((deep.length ? deep : said).map((h) => h.name))].slice(0, slides ? 1 : 2);
+  return names.join(' and ').length < 80 ? names.join(' and ') : names[0];
 }
 
 // The chapters of a long file, which become its topics: [{ page, text }], or none when it is one lecture.

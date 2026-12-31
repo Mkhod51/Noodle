@@ -148,7 +148,7 @@ test('a whole module is set up, with the unsure questions left for the student',
   assert.deepEqual(awake, [true, false]);
   const [topic] = saved.mod.topics;
   assert.deepEqual(topic.subtopics.map((s) => [s.name, s.questions.map((q) => q.source)]), [
-    ['Using a kettle', ['Coursework 1, question 1', 'Sheet 1, question 1', 'Sheet 1, question 3']], ['Using a teapot', ['Coursework 1, question 2', 'Sheet 1, question 2']]]);
+    ['Kettles', ['Coursework 1, question 1', 'Sheet 1, question 1', 'Sheet 1, question 3']], ['Teapots', ['Coursework 1, question 2', 'Sheet 1, question 2']]]);
   assert.equal(parseQuiz(saved.texts['quiz/t01-01.md']).length, 3);
   // Question 3 is about neither, so it is the student's to place. The official answer is used where there is one.
   assert.deepEqual(saved.setup.unsure, [{ id: 'sheet-1-3', choices: ['t01-01', 't01-02'] }]);

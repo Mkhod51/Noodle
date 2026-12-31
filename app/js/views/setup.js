@@ -295,7 +295,7 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
         h('p', { class: 'key-problem', hidden: !why }, MAC_WHY[why] ?? MAC_WHY.other, why === 'stuck' && h('span', { class: 'soft' }, ` ${run.problems[0]}`)));
     };
     return { draw, el: h('div', {},
-      soft('Free, and nothing leaves this Mac. A whole module can take hours, so plug it in and leave it. Your Mac stays awake until it’s done.'),
+      soft('Free, and nothing leaves this Mac. A whole module can take hours, so plug it in and leave the lid open. It stays awake until it’s done.'),
       soft('It’s a small model, so it makes more mistakes than Claude or ChatGPT. It checks its own quizzes and answers, and asks you about any question it can’t place.'), rows.map((r) => r.box), box) };
   }
 

@@ -47,7 +47,7 @@ Drop in a folder, or let Noodle find what you've just downloaded. It works out w
 
 <img src="docs/media/add-a-module.webp" width="100%" alt="Adding a module from files in Downloads">
 
-You can study from there without any AI. If you want the topics split up, questions filed under them, and answers and quizzes written, Claude, ChatGPT or any AI chat can do that with [Noodle's instructions](app/setup/guide.md). That part is new, so check anything that looks wrong. It sends your files to that company, so check your university allows it.
+You can study from there without any AI. If you want the topics split up, questions filed under them, and answers and quizzes written, Claude, ChatGPT or any AI chat can do that with [Noodle's instructions](app/setup/guide.md). That sends your files to that company, so check your university allows it. The free model can do it too, on your Mac, but it's slower and makes more mistakes. This part is new, so check anything that looks wrong.
 
 ### 15 themes
 
@@ -111,4 +111,4 @@ Start with [the documentation](docs/README.md). To report a bug or suggest somet
 
 Noodle is free software under the [GNU General Public License, version 3](LICENSE). It isn't made by or connected to Anthropic, OpenAI or any university.
 
-The free model runs on [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT licence, included in the app). The model is Qwen3.5-4B by the Qwen team (Apache 2.0), in the GGUF files made by [Unsloth](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF).
+The free model runs on [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT licence, included in the app). The model is Qwen3.5-4B by the Qwen team (Apache 2.0), in the GGUF files made by [Unsloth](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF). Setting up a module with it also uses [Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF) (Apache 2.0).

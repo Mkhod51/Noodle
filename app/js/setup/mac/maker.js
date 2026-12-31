@@ -2,7 +2,7 @@
 // The code does all it can by itself: it splits the files, finds the questions, weighs up the clues and checks the
 // work. The free model is asked for one small thing at a time.
 import { titleOf } from '../kinds.js';
-import { asRanges, chapters, findQuestions, findSolutions, halves, sections, isSlides } from './reading.js';
+import { asRanges, chapters, findQuestions, findSolutions, halves, isSlides, nameFrom, sections } from './reading.js';
 import { alike, best, decide, LOOKING, lookAgain, shared, together, weigh } from './matching.js';
 import * as w from './writing.js';
 
@@ -107,9 +107,11 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
       const subs = [];
       for (const s of real) {
         say(`${name}: naming part ${subs.length + 1} of ${real.length}`);
-        const mine = pages.filter((p) => p.n >= s.from && p.n <= s.to);
-        const got = await shaped(w.askName({ headings: s.headings.map((h) => h.text), pages: wordsOf(mine), taken }));
-        const sub = { ...s, name: line(got?.name || s.headings[0]?.text || `${name}, page ${s.from}`), goal: line(got?.goal || 'Know what these pages say.'), words: wordsOf(mine) };
+        const own = nameFrom(s, isSlides(pages));
+        const called = own && !taken.includes(own) ? own : '';
+        const got = await shaped(w.askName({ name: called, headings: s.headings.map((h) => h.text), pages: s.words, taken }));
+        const said = called || line(got?.name || s.headings[0]?.text || name);
+        const sub = { ...s, name: taken.includes(said) ? `${said}, page ${s.from}` : said, goal: line(got?.goal || 'Know what these pages say.').replace(/^(?:the )?students? (?:will|can|should)(?: be able to| learn to)? (\w)/i, (_, c) => c.toUpperCase()) };
         taken.push(sub.name);
         subs.push(sub);
       }

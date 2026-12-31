@@ -13,13 +13,16 @@ Everything Noodle does, and how to get your modules into it. To install it, see 
 
 | | How it works | You need |
 | --- | --- | --- |
+| **This Mac** | Press Start and leave it, plugged in. It can take hours. It asks you about any question it can't place. | The free model, and 0.6 GB more |
 | **Claude** | Add Noodle to the Claude app once, then ask Claude to set up the module. It works through it by itself. | The Claude app for Mac |
 | **ChatGPT** | Sign in from Noodle and press Start. | ChatGPT Plus or Pro |
 | **Copy and paste** | Copy a prompt into any AI, and paste its reply back. A few rounds for each module. | Any AI chat |
 
-All three get [the same instructions](../app/setup/guide.md), and Noodle checks every reply before it uses it: missed pages and questions, broken maths and quizzes with two right answers all go back to be put right. It can't check that an answer is true, so look at anything that seems wrong.
+The last three get [the same instructions](../app/setup/guide.md), and Noodle checks every reply before it uses it: missed pages and questions, broken maths and quizzes with two right answers all go back to be put right. It can't check that an answer is true, so look at anything that seems wrong.
 
-This sends the files you added to that company. Check your university allows it. Work you mark **To hand in** never gets answers.
+With **This Mac**, nothing leaves your Mac. It's a small model, so it makes more mistakes: it checks its own quizzes, works out each answer twice, and lists what didn't agree under **Worth checking**. It can't read scanned pages yet.
+
+The others send the files you added to that company. Check your university allows it. Work you mark **To hand in** never gets answers.
 
 ## What it does
 

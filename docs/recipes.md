@@ -94,7 +94,7 @@ Without course files the app shows the download screen. Made-up files are enough
 
 **The model on the Mac**, stood in for:
 
-- `NOODLE_ENGINE`: any executable that reads `--port` from its arguments, answers `GET /health` with 200 and `POST /v1/chat/completions` with `data:` lines in the OpenAI chat format.
+- `NOODLE_ENGINE`: any executable that reads `--port` from its arguments, answers `GET /health` with 200 and `POST /v1/chat/completions` with `data:` lines in the OpenAI chat format. For setting up a module it also needs `POST /v1/embeddings`.
 - `NOODLE_MODEL`: a JSON file like `{ "model": { "name": "m.gguf", "size": 1, "sha256": "-", "url": "http://127.0.0.1:1/" }, "pages": { "name": "p.gguf", "size": 1, "sha256": "-", "url": "http://127.0.0.1:1/" } }`.
 - Put one-byte files `m.gguf` and `p.gguf` in `$NOODLE_DATA/model/`. A file of the right name and size counts as downloaded.
 

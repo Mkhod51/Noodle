@@ -13,10 +13,10 @@ const line = (s) => String(s).replace(/\s*\n\s*/g, ' ').trim();
 
 // ---------- Lectures ----------
 
-export const askName = ({ headings, pages, taken }) => ({
-  system: 'You name the parts of a lecture for a study app. A name is 2 to 7 words, specific, and says what idea is taught. If a heading already names the idea, use its words. Leave out numbers such as 2.1.',
-  messages: say(`HEADINGS\n${[...new Set(headings)].slice(0, 12).map((h) => h.slice(0, 90)).join('\n') || 'None.'}\n\nPAGES\n${pages.slice(0, 3600)}\n\n${taken.length ? `Names already used, so choose another: ${taken.slice(-12).join('; ')}\n\n` : ''}Name this part. Then write its goal: one sentence, under 25 words, that starts with a verb and says what a student should be able to do after it.`),
-  schema: shape({ name: text(80), goal: text(220) }),
+export const askName = ({ name, headings, pages, taken }) => ({
+  system: 'You name the parts of a lecture for a study app. A name is a noun phrase of 2 to 7 words, such as "Inverse of a matrix", specific to this part. It never starts with a verb such as Define or Understand. A goal is one sentence, under 25 words, that starts with a verb and says what a student can do after this part.',
+  messages: say(`PAGES\n${pages.slice(0, 3600)}\n\nHEADINGS\n${[...new Set(headings)].slice(0, 12).map((h) => h.slice(0, 90)).join('\n') || 'None.'}\n\n${name ? `This part is called "${name}". Write its goal.` : `${taken.length ? `These names are for other parts: ${taken.slice(-12).join('; ')}.\n\n` : ''}Name this part by what is new in it, and write its goal.`}`),
+  schema: shape({ ...(!name && { name: text(80) }), goal: text(220) }),
   most: 160,
 });
 
