@@ -99,7 +99,7 @@ Fix: a separate reason for "too much to read".
 | Question ids in `check-modules.js` | See 2 |
 | `install.sh`, `build-mac.js` | Run only by hand, on a Mac |
 
-There is no CI, so tests run only when someone runs them.
+GitHub runs `npm test` on every push to main and every pull request (`.github/workflows/test.yml`). It does not build or open the app.
 
 ## Smaller risks
 

@@ -2,8 +2,15 @@
   "name": "noodle",
   "productName": "Noodle",
   "version": "2.1.0",
-  "description": "A study app for your own university modules",
+  "description": "A Mac app for studying your own university modules",
   "license": "GPL-3.0-only",
+  "author": "Mkhod51",
+  "homepage": "https://github.com/Mkhod51/Noodle#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mkhod51/Noodle.git"
+  },
+  "bugs": "https://github.com/Mkhod51/Noodle/issues",
   "private": true,
   "type": "module",
   "main": "app/main.cjs",
