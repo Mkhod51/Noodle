@@ -83,6 +83,7 @@ const WHY = {
 const MAC_WHY = {
   ...WHY, busy: 'The model stopped answering. Everything so far is saved. Close other big apps and carry on.', memory: 'This Mac ran out of memory. Close other big apps and carry on. Everything so far is saved.',
   engine: 'The model couldn’t start. Restart Noodle and try again.', nomodel: 'The model isn’t here any more. Download it again.', cut: 'The model stopped in the middle. Everything so far is saved, so carry on.',
+  pictures: 'This file is only pictures of pages, which this way can’t read yet. Set up this part with Claude or ChatGPT, then carry on here.',
   stuck: 'Noodle couldn’t save this part. You can do it with one of the other ways, then carry on here.',
 };
 

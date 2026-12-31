@@ -7,7 +7,6 @@ import { alike, best, decide, LOOKING, lookAgain, shared, together, weigh } from
 import * as w from './writing.js';
 
 const ROUNDS = 3;
-const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const line = (s) => String(s).replace(/\s*\n\s*/g, ' ').trim();
 const named = (file) => titleOf(file);
 
@@ -66,6 +65,9 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
   const wordsOf = (pages) => pages.map((p) => p.lines.map((l) => l.text).join('\n')).join('\n\n');
   const bareWords = (pages) => pages.reduce((n, p) => n + p.lines.reduce((m, l) => m + l.text.length, 0), 0);
 
+  // A scan has no text in it to go by. Another way can look at the pages, so this part is left for that.
+  const readable = (pages) => { if (bareWords(pages) < 40 * pages.length) throw halt('pictures'); };
+
   // ---------- Lectures ----------
 
   // Questions that another try, without the answer in sight, gets right too. The rest are dropped.
@@ -90,7 +92,9 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
       const name = named(part.file);
       say(`Reading ${name}`);
       const pages = await look(part.file, part.from, part.to);
-      if (bareWords(pages) < 40 * pages.length) out.push(`CHECK: ${plural(pages.length, 'page')} of ${name} are mostly pictures, which can’t be read on this Mac yet, so its subtopics are only a guess.`);
+      readable(pages);
+      const blank = pages.filter((p) => bareWords([p]) < 25);
+      if (blank.length > 1) out.push(`CHECK: ${blank.length} pages of ${name} are only pictures, which this way can’t read, so look at where they went.`);
       let close = null;
       if (isSlides(pages) && pages.length > 3) {
         const got = await vectorsOf(pages.map((p) => wordsOf([p]).slice(0, 800) || 'An empty page'));
@@ -247,11 +251,12 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
     const name = named(sheet.file);
     say(`Reading ${name}`);
     const pages = await look(sheet.file, sheet.pages[0].n, sheet.pages.at(-1).n);
+    readable(pages);
     const [front, back] = halves(pages);
     let found = findQuestions(front);
     if (!found.length) found = findQuestions(front, await pointed(front));
     found = found.filter((q) => q.lines.length && q.lines[0] <= sheet.ends);
-    if (!found.length) return { body: `SKIP: all\nCHECK: No questions were found in ${name}. If it has some, set it up another way.` };
+    if (!found.length) return { body: `SKIP: all\nCHECK: No questions were found in ${name}. ` };
 
     const all = linesOf(pages);
     const raw = (list, from) => list.map((i) => from[i - 1].text).join('\n');

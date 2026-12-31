@@ -188,3 +188,13 @@ test('it stops when the model can’t run, and carries on without doing a part t
   assert.equal(runner.state.done, true);
   assert.equal(asked.filter((a) => a.startsWith('You name the parts')).length, 2);
 });
+
+test('a scan is left for a way that can see it', async (t) => {
+  const file = 'M1/files/Lecture 1.pdf';
+  const was = FILES[file];
+  t.after(() => { FILES[file] = was; });
+  FILES[file] = made([['1'], ['2']]);
+  const { saved, runner } = start();
+  await runner.start('M1');
+  assert.deepEqual([runner.state.why, saved.setup.files[file].read], ['pictures', undefined]);
+});

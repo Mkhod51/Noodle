@@ -2,7 +2,6 @@
 // It is a small model, so it only ever gets one small thing to do at a time.
 import { readReply } from '../reply.js';
 
-const S = { type: 'string' };
 const text = (most) => ({ type: 'string', maxLength: most });
 const shape = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const list = (items, n) => ({ type: 'array', minItems: n, maxItems: n, items });
@@ -31,8 +30,8 @@ export const askTopic = ({ file, start, names }) => ({
 
 export const askQuiz = ({ name, goal, pages, had = [], seed }) => ({
   system: `You write quizzes for students from lecture pages. ${MATHS}\n\nPAGES\n${pages.slice(0, 4800)}`,
-  messages: say(`Write exactly three multiple choice questions on "${name}"${goal ? ` (${goal})` : ''}. Each tests an idea, a condition or a small calculation, makes sense without the pages, and has one right choice and three wrong ones that are real mistakes. Write every choice out in full, never as a letter such as A or B. "why" explains the answer to the student in one or two sentences.${had.length ? `\n\nAsk something different from these:\n${had.map((q) => `- ${q.ask.slice(0, 160)}`).join('\n')}` : ''}`),
-  schema: list(shape({ ask: S, right: S, wrong: list(S, 3), why: text(450) }), 3),
+  messages: say(`Write exactly three multiple choice questions on "${name}"${goal ? ` (${goal})` : ''}. Each is about a different idea from the pages. It tests an idea, a condition or a small calculation, makes sense without the pages, and has one right choice and three wrong ones that are real mistakes. Write every choice out in full, never as a letter such as A or B. "why" explains the answer to the student in one or two sentences.${had.length ? `\n\nAsk something different from these:\n${had.map((q) => `- ${q.ask.slice(0, 160)}`).join('\n')}` : ''}`),
+  schema: list(shape({ ask: text(500), right: text(220), wrong: list(text(220), 3), why: text(450) }), 3),
   most: 1500,
   seed,
 });
@@ -71,7 +70,7 @@ export function quizFault(q, maths) {
   if (!q.ask || !q.why || all.some((c) => !c)) return 'empty';
   if (same(all.map(plain)) || same(all.map(worth).filter((v) => v !== null))) return 'same';
   if (PAGE.test(q.ask)) return 'page';
-  if (THINKING.test(q.why)) return 'thinking';
+  if (THINKING.test(`${q.ask} ${q.why}`)) return 'thinking';
   if ([q.ask, q.why, ...all].some((t) => maths(t).length)) return 'maths';
   return null;
 }

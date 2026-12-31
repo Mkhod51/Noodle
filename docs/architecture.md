@@ -258,7 +258,7 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 - When its chance is under 0.7 it asks. The question goes under the best guess and into `setup.json`'s `unsure`, and the setup page offers three subtopics. `choose()` moves it, and keeps its words in `examples` to help with the next sheet.
 - `writing.js` holds every prompt and check. A quiz question is kept only if a fresh try, with the right choice hidden, picks that choice and no other. A worked answer is tried twice, and goes in `checks` when the two don't agree. Quizzes can have fewer than three questions this way.
 - `maker.js` puts a reply together, and keeps what the model has said until the part is saved, so Stop loses little. `runner.js` goes from part to part and keeps the Mac awake.
-- It can't read pages that are only pictures yet. It says so in `checks`.
+- It can't read scans yet. It stops at one with `pictures`, so another way can do that part.
 
 **Claude.** `makeAddon()` writes `Noodle.mcpb`, an extension with no packages, and opening it makes the Claude app offer to install it. `addon/server.cjs` speaks MCP over stdio and passes each call over `claude.sock`, which only this user can open. It opens Noodle if it is closed.
 
