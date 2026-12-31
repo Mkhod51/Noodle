@@ -105,3 +105,25 @@ test('stopping, and waiting too long, both end a reply', async () => {
   engine.close();
   slow.engine.close();
 });
+
+test('a reply can be held to a shape, and its first letter weighed', async () => {
+  const top = [{ token: 'B', logprob: -0.1 }, { token: ' A', logprob: -2 }, { token: ' B', logprob: -5 }];
+  const { engine, seen } = make(() => reply(`data: ${JSON.stringify({ choices: [{ delta: { content: 'B' }, logprobs: { content: [{ top_logprobs: top }] }, finish_reason: 'length' }] })}\n\n`));
+  assert.deepEqual(await engine.ask(1, { messages: body.messages, letters: true, most: 1 }, () => {}), { ok: true, letters: { B: -0.1, A: -2 } });
+  await engine.ask(1, { messages: body.messages, schema: { type: 'string' }, seed: 3 }, () => {});
+  const [one, two] = seen.asked.map((x) => x.body);
+  assert.ok(one.logprobs && one.max_tokens === 1 && one.temperature === 0 && one.messages[0].role === 'user');
+  assert.deepEqual([two.response_format.json_schema.schema, two.seed, two.temperature > 0], [{ type: 'string' }, 3, true]);
+  engine.close();
+});
+
+test('the matching model runs by itself and gives numbers for each text', async () => {
+  const { engine, seen } = make((options) => ({ ok: true, status: 200, json: async () => ({ data: JSON.parse(options.body).input.map((t, index) => ({ index, embedding: [t.length] })).reverse() }) }), { part: 'match' });
+  assert.equal((await engine.embed(1, ['a'])).why, 'nomodel');
+  seen.files.match = '/e.gguf';
+  const texts = Array.from({ length: 20 }, (_, i) => 'x'.repeat(i));
+  assert.deepEqual(await engine.embed(1, texts), { ok: true, vectors: texts.map((t) => [t.length]) });
+  assert.equal(seen.asked.length, 2);
+  assert.ok(seen.started[0].args.includes('--embeddings') && !seen.started[0].args.includes('--jinja'));
+  engine.close();
+});

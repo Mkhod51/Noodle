@@ -51,7 +51,7 @@ async function setup(t, handler = serve, more = {}) {
 const until = async (check) => { for (let i = 0; i < 400; i++) { if (await check()) return; await new Promise((r) => setTimeout(r, 5)); } assert.fail('never happened'); };
 
 test('the real files are pinned by size and checksum', () => {
-  assert.deepEqual(Object.keys(FILES), ['model', 'pages']);
+  assert.deepEqual(Object.keys(FILES), ['model', 'pages', 'match']);
   for (const f of Object.values(FILES)) assert.ok(f.size > 1e8 && /^[0-9a-f]{64}$/.test(f.sha256) && f.url.endsWith(f.name));
 });
 

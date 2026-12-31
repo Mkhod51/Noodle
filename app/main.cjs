@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, protocol, net, ipcMain, safeStorage, shell, systemPreferences } = require('electron');
+const { app, BrowserWindow, Menu, dialog, protocol, net, ipcMain, powerSaveBlocker, safeStorage, shell, systemPreferences } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFile, spawn } = require('node:child_process');
@@ -36,6 +36,8 @@ let claude = null;
 let online = null;
 let model = null;
 let engine = null;
+// Runs the matching model, which only setting up a module needs.
+let matcher = null;
 let lectures = null;
 let listening = null;
 let scanning = null;
@@ -60,6 +62,7 @@ function createAssistant() {
     },
   });
   engine = createEngine({ bin, model, spawn });
+  matcher = createEngine({ bin, model, spawn, part: 'match' });
 }
 
 function handleAssistant() {
@@ -69,10 +72,10 @@ function handleAssistant() {
   ipcMain.handle('ai:ask', (e, id, who, body) => asking.ask(e.sender, id, who, body));
   ipcMain.on('ai:wake', () => { if (canRun) engine.wake(); });
   ipcMain.on('ai:stop', (e, id) => asking.stop(e.sender, id));
-  ipcMain.handle('model:get', (_e, part) => (canRun && ['model', 'pages'].includes(part) ? model.get(part) : { ok: false, why: 'other' }));
+  ipcMain.handle('model:get', (_e, part) => (canRun && ['model', 'pages', 'match'].includes(part) ? model.get(part) : { ok: false, why: 'other' }));
   ipcMain.handle('model:pause', () => model.pause());
   // The model has to stop running before its files can go.
-  ipcMain.handle('model:remove', () => { engine.close(); return model.remove(); });
+  ipcMain.handle('model:remove', () => { engine.close(); matcher.close(); return model.remove(); });
 }
 
 function handleListening() {
@@ -141,6 +144,20 @@ function handleModules() {
     const { canceled, filePaths } = await dialog.showOpenDialog(win, { message: 'Choose the folder, zips or PDFs you downloaded', buttonLabel: 'Add', properties: ['openFile', 'openDirectory', 'multiSelections'], filters: [{ name: 'PDFs and zips', extensions: ['pdf', 'zip'] }] });
     return canceled ? [] : filePaths;
   });
+}
+
+// Setting up a module with the free model. The page asks for one small thing at a time.
+function handleMac() {
+  let blocker = null;
+  const run = (work) => fromPage((...args) => (canRun ? work(...args) : { ok: false, why: 'engine' }));
+  ipcMain.handle('mac:ask', run(async (body) => { let text = ''; const got = await engine.ask('setup', body, (t) => { text += t; }); return { ...got, text }; }));
+  ipcMain.handle('mac:embed', run((texts) => matcher.embed('setup', texts)));
+  ipcMain.handle('mac:stop', fromPage(() => { engine.stop('setup'); matcher.stop('setup'); }));
+  // It can take hours, so the Mac stays awake for it. The screen may still go off.
+  ipcMain.handle('mac:awake', fromPage((on) => {
+    if (blocker !== null) powerSaveBlocker.stop(blocker);
+    blocker = on ? powerSaveBlocker.start('prevent-app-suspension') : null;
+  }));
 }
 
 // ChatGPT answers Noodle, on the student's plan. Claude asks Noodle, from the Claude app.
@@ -281,12 +298,13 @@ else {
     lectures = createLecturePlayer();
     handleLectures();
     handleModules();
+    handleMac();
     handleConnections();
     Menu.setApplicationMenu(buildMenu((name) => win && win.webContents.send('command', name)));
     openWindow();
     app.on('activate', () => { if (!win) openWindow(); });
   });
 
-  app.on('before-quit', () => { store?.flush(); engine?.close(); listening?.close(); scanning?.close(); claude?.stop(); });
+  app.on('before-quit', () => { store?.flush(); engine?.close(); matcher?.close(); listening?.close(); scanning?.close(); claude?.stop(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }

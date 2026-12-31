@@ -3,10 +3,11 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const UNSLOTH = 'https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main';
-// The free model, and the part that lets it see pages.
+// The free model, the part that lets it see pages, and the one that matches questions to subtopics when it sets up a module.
 const FILES = {
   model: { name: 'Qwen3.5-4B-Q4_K_M.gguf', size: 2740937888, sha256: '00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4', url: `${UNSLOTH}/Qwen3.5-4B-Q4_K_M.gguf` },
   pages: { name: 'mmproj-F16.gguf', size: 672423616, sha256: 'cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864', url: `${UNSLOTH}/mmproj-F16.gguf` },
+  match: { name: 'Qwen3-Embedding-0.6B-Q8_0.gguf', size: 639150592, sha256: '06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439', url: 'https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/main/Qwen3-Embedding-0.6B-Q8_0.gguf' },
 };
 const SPARE = 1e9;
 const STALL = 30000;
@@ -51,7 +52,7 @@ function createModel({ dir, fetch = globalThis.fetch, files = FILES, space = () 
   };
   // The parts are read at once, so a change of state is reported as it was, not as it is a moment later.
   const status = () => {
-    const parts = { model: describe('model'), pages: describe('pages') };
+    const parts = Object.fromEntries(Object.keys(files).map((part) => [part, describe(part)]));
     return free().then((bytes) => ({ ...parts, free: bytes || 0 }));
   };
   // One after another, so an older picture never arrives after a newer one.

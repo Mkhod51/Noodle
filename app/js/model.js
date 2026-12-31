@@ -9,7 +9,8 @@ export function watchModel(noodle, mac, changed) {
   function heard(status) {
     if (!mac) return;
     mac = status;
-    for (const part of ['model', 'pages']) {
+    for (const part of ['model', 'pages', 'match']) {
+      if (!status[part]) continue;
       const { got, size, busy } = status[part];
       if (busy !== 'downloading') { delete paces[part]; delete left[part]; continue; }
       paces[part] ||= createPace();

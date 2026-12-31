@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('noodle', {
   // Where a file dropped on the page is on this Mac.
   pathOf: (file) => webUtils.getPathForFile(file),
   chatgpt: Object.fromEntries(['status', 'in', 'cancel', 'out', 'models', 'ask', 'stop'].map((name) => [name, ask(`chatgpt:${name}`)])),
+  // The free model, for setting up a module on this Mac.
+  mac: Object.fromEntries(['ask', 'embed', 'stop', 'awake'].map((name) => [name, ask(`mac:${name}`)])),
   onChatgptLength: (fn) => ipcRenderer.on('chatgpt:length', (_e, n) => fn(n)),
   claude: Object.fromEntries(['status', 'turn', 'install', 'open'].map((name) => [name, ask(`claude:${name}`)])),
   // Answers what Claude asks, one thing at a time.

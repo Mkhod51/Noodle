@@ -8,6 +8,8 @@ const QUIET = 120000;
 // Room for the instructions, a page and a few messages. More would only take more memory.
 const ROOM = 8192;
 const LONGEST = 1024;
+// How many texts are compared in one go.
+const BATCH = 16;
 
 const freePort = () => new Promise((resolve, reject) => {
   const server = net.createServer();
@@ -17,7 +19,8 @@ const freePort = () => new Promise((resolve, reject) => {
 
 // Runs the free model on this Mac, using llama.cpp's own server. Only this app can talk to it: it listens on this Mac
 // alone, and wants a password that is made up each time. It starts when it is needed and stops when it hasn't been for a while.
-function createEngine({ bin, model, spawn, fetch = globalThis.fetch, idle = IDLE, start: patience = START, quiet = QUIET, port: pickPort = freePort }) {
+// `part` is which of the model's files to run. The matching model, 'match', is one of its own and only answers embed().
+function createEngine({ bin, model, spawn, part = 'model', fetch = globalThis.fetch, idle = IDLE, start: patience = START, quiet = QUIET, port: pickPort = freePort }) {
   const running = new Map();
   let server = null;
   let resting = null;
@@ -32,8 +35,8 @@ function createEngine({ bin, model, spawn, fetch = globalThis.fetch, idle = IDLE
   const settle = () => { clearTimeout(resting); if (server && !running.size) { resting = setTimeout(close, idle); resting.unref?.(); } };
 
   function open() {
-    const file = model.path('model');
-    const pages = model.path('pages');
+    const file = model.path(part);
+    const pages = part === 'model' ? model.path('pages') : null;
     if (server?.file === file && server.pages === pages) return server;
     // The part that sees pages was added or taken away since it started.
     close();
@@ -43,7 +46,8 @@ function createEngine({ bin, model, spawn, fetch = globalThis.fetch, idle = IDLE
       // Closed again before it had begun.
       if (now.gone) return;
       now.url = `http://127.0.0.1:${port}`;
-      now.child = spawn(bin, ['-m', file, ...(pages ? ['--mmproj', pages] : []), '--host', '127.0.0.1', '--port', String(port), '-c', String(ROOM), '-np', '1', '--jinja', '--no-ui',
+      now.child = spawn(bin, ['-m', file, ...(pages ? ['--mmproj', pages] : []), '--host', '127.0.0.1', '--port', String(port), '-c', String(ROOM), '-np', '1', '--no-ui',
+        ...(part === 'match' ? ['--embeddings', '--pooling', 'last', '-b', String(ROOM), '-ub', '2048'] : ['--jinja']),
         // Sharp enough to read a page's formulas, and a third quicker than full size.
         '--image-max-tokens', '1100',
         // If the app is ever killed, the model still lets go of its memory.
@@ -72,69 +76,96 @@ function createEngine({ bin, model, spawn, fetch = globalThis.fetch, idle = IDLE
       : parts.map((p) => p.text).join('\n\n'),
   });
 
+  // Starts the server if it has to, does one piece of work with it, and says how that ended.
+  async function work(id, run) {
+    if (!model.path(part)) return { ok: false, why: 'nomodel' };
+    const stop = new AbortController();
+    running.set(id, stop);
+    clearTimeout(resting);
+    const stopped = new Promise((resolve) => { stop.signal.addEventListener('abort', resolve, { once: true }); });
+    let now = null;
+    let slow = false;
+    let timer = null;
+    const wait = () => { clearTimeout(timer); timer = setTimeout(() => { slow = true; stop.abort(); }, quiet); };
+    try {
+      now = open();
+      await Promise.race([now.ready, stopped]);
+      if (stop.signal.aborted) return { ok: false, why: 'stopped' };
+      if (now.gone) return { ok: false, why: now.gone };
+      wait();
+      now.post ||= (address, body, signal) => fetch(`${now.url}${address}`, {
+        method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${now.password}` }, body: JSON.stringify(body), signal,
+      });
+      return await run(now, stop.signal, wait);
+    } catch {
+      if (slow) return { ok: false, why: 'busy' };
+      if (stop.signal.aborted) return { ok: false, why: 'stopped' };
+      // The message about the server ending can be a moment behind the broken connection.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return { ok: false, why: now?.gone || 'other' };
+    } finally {
+      clearTimeout(timer);
+      running.delete(id);
+      settle();
+    }
+  }
+
   return {
     close,
     // Loading takes some seconds, so it starts when the chat is opened rather than when something is sent.
-    wake() { if (model.path('model')) { open(); settle(); } },
+    wake() { if (model.path(part)) { open(); settle(); } },
     stop: (id) => running.get(id)?.abort(),
 
     // Calls onText with each piece as it arrives. The answer says how it ended.
-    async ask(id, body, onText) {
-      if (!model.path('model')) return { ok: false, why: 'nomodel' };
-      const stop = new AbortController();
-      running.set(id, stop);
-      clearTimeout(resting);
-      const stopped = new Promise((resolve) => { stop.signal.addEventListener('abort', resolve, { once: true }); });
-      let now = null;
-      let slow = false;
-      let timer = null;
-      const wait = () => { clearTimeout(timer); timer = setTimeout(() => { slow = true; stop.abort(); }, quiet); };
-      try {
-        now = open();
-        await Promise.race([now.ready, stopped]);
-        if (stop.signal.aborted) return { ok: false, why: 'stopped' };
-        if (now.gone) return { ok: false, why: now.gone };
+    // Setting up a module also uses these: `schema` is the shape the reply must have, `most` how long it may be,
+    // `seed` asks for a different try, and `letters` asks how likely each first word was, as { A: -0.1, ... }.
+    ask: (id, { system, messages, schema, most, seed, letters }, onText) => work(id, async (now, signal, wait) => {
+      const res = await now.post('/v1/chat/completions', {
+        messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages.map(say)],
+        stream: true, temperature: seed ? 0.7 : 0, max_tokens: most || LONGEST,
+        ...(seed && { seed }),
+        ...(schema && { response_format: { type: 'json_schema', json_schema: { schema } } }),
+        ...(letters && { logprobs: true, top_logprobs: 12 }),
+        // Thinking first would take this small model a minute or more.
+        chat_template_kwargs: { enable_thinking: false },
+      }, signal);
+      // The conversation no longer fits.
+      if (res.status === 400) return { ok: false, why: 'long' };
+      if (!res.ok) return { ok: false, why: 'other' };
+      const decoder = new TextDecoder();
+      const odds = {};
+      let rest = '';
+      let end = null;
+      let first = true;
+      for await (const chunk of res.body) {
         wait();
-        const res = await fetch(`${now.url}/v1/chat/completions`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: `Bearer ${now.password}` },
-          body: JSON.stringify({
-            messages: [{ role: 'system', content: body.system }, ...body.messages.map(say)],
-            stream: true, temperature: 0, max_tokens: LONGEST,
-            // Thinking first would take this small model a minute or more.
-            chat_template_kwargs: { enable_thinking: false },
-          }),
-          signal: stop.signal,
-        });
-        // The conversation no longer fits.
-        if (res.status === 400) return { ok: false, why: 'long' };
-        if (!res.ok) return { ok: false, why: 'other' };
-        const decoder = new TextDecoder();
-        let rest = '';
-        let end = null;
-        for await (const chunk of res.body) {
-          wait();
-          const read = readEvents(rest + decoder.decode(chunk, { stream: true }));
-          rest = read.rest;
-          for (const event of read.events) {
-            const reply = event.choices?.[0];
-            if (reply?.delta?.content) onText(reply.delta.content);
-            end = reply?.finish_reason || end;
-          }
+        const read = readEvents(rest + decoder.decode(chunk, { stream: true }));
+        rest = read.rest;
+        for (const event of read.events) {
+          const reply = event.choices?.[0];
+          const list = letters && first && reply?.logprobs?.content?.[0]?.top_logprobs;
+          // "D" and " D" are one letter. The likelier comes first.
+          if (list) { first = false; for (const { token, logprob } of list) odds[token.trim()] ??= logprob; }
+          if (reply?.delta?.content) onText(reply.delta.content);
+          end = reply?.finish_reason || end;
         }
-        return end === 'stop' ? { ok: true } : { ok: false, why: end === 'length' ? 'long' : 'cut' };
-      } catch {
-        if (slow) return { ok: false, why: 'busy' };
-        if (stop.signal.aborted) return { ok: false, why: 'stopped' };
-        // The message about the server ending can be a moment behind the broken connection.
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        return { ok: false, why: now?.gone || 'other' };
-      } finally {
-        clearTimeout(timer);
-        running.delete(id);
-        settle();
       }
-    },
+      if (letters) return end ? { ok: true, letters: odds } : { ok: false, why: 'cut' };
+      return end === 'stop' ? { ok: true } : { ok: false, why: end === 'length' ? 'long' : 'cut' };
+    }),
+
+    // What each text is about, as a list of numbers to compare with another's.
+    embed: (id, texts) => work(id, async (now, signal, wait) => {
+      const vectors = [];
+      for (let at = 0; at < texts.length; at += BATCH) {
+        const res = await now.post('/v1/embeddings', { input: texts.slice(at, at + BATCH) }, signal);
+        if (!res.ok) return { ok: false, why: res.status === 400 ? 'long' : 'other' };
+        const { data } = await res.json();
+        wait();
+        vectors.push(...data.sort((a, b) => a.index - b.index).map((x) => x.embedding));
+      }
+      return { ok: true, vectors };
+    }),
   };
 }
 
