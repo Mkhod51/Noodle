@@ -61,7 +61,7 @@ For example, a new quick button.
 4. `app/js/settings.js`: add to `ASSISTANTS`.
 5. `app/js/tutor.js`: add to `NAMES`, `MAKER` and `BILLING`.
 6. `app/js/views/settings.js`: add to `COMPANIES` and to `panes` in `assistantSection()`.
-7. `test/online.test.js`, and the company lists in `README.md` and `CLAUDE.md`.
+7. `test/online.test.js`, and the company lists in `README.md`, `docs/guide.md` and `.claude/CLAUDE.md`.
 
 The page's CSP needs no change: the main process makes the request. The lecture card never uses a company.
 

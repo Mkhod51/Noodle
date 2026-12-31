@@ -1,6 +1,6 @@
 # How Noodle is built
 
-Read [CLAUDE.md](../CLAUDE.md) first for the rules. This page explains how the parts fit. For how-tos see [recipes.md](recipes.md), and for weak spots see [known-issues.md](known-issues.md).
+Read [CLAUDE.md](../.claude/CLAUDE.md) first for the rules. This page explains how the parts fit. For how-tos see [recipes.md](recipes.md), and for weak spots see [known-issues.md](known-issues.md).
 
 ## What it is, and what shaped it
 

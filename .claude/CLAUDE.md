@@ -2,7 +2,7 @@
 
 A Mac study app that any student can fill with their own modules. Each subtopic opens its notes, textbook pages and questions side by side, with a study assistant to ask about them, and lecture recordings play inside the app. Plain JavaScript in Electron, no framework, no build step.
 
-Before changing code, read [docs/architecture.md](docs/architecture.md). How-tos are in [docs/recipes.md](docs/recipes.md), and known weak spots in [docs/known-issues.md](docs/known-issues.md).
+Before changing code, read [docs/architecture.md](../docs/architecture.md). How-tos are in [docs/recipes.md](../docs/recipes.md), and known weak spots in [docs/known-issues.md](../docs/known-issues.md).
 
 ## The app and the modules
 
@@ -34,12 +34,13 @@ The app is one fixed thing. A module is a folder the student adds, and adding or
 
 ## Common jobs
 
-- **Add a module**: use **Add a module** in the app. To write one in an editor, follow [docs/adding-a-module.md](docs/adding-a-module.md) or run the `add-module` skill.
+- **Add a module**: use **Add a module** in the app. To write one in an editor, follow [docs/adding-a-module.md](../docs/adding-a-module.md) or run the `add-module` skill.
 - **Change what an AI is told when it sets up a module**: `app/setup/guide.md`, the one place for all three ways. `app/js/setup/` checks the replies, so change both together, and run `npm test`.
-- **Write or fix answers and quizzes**: follow [docs/writing-answers.md](docs/writing-answers.md).
+- **Write or fix answers and quizzes**: follow [docs/writing-answers.md](../docs/writing-answers.md).
 - **Change the app**: see the map below, then run `npm test` and `npm run check`. When running from source, set `NOODLE_DATA` to a spare folder, or you use the real progress file.
-- **Add lectures to a module**: `npm run lectures`, see [docs/recipes.md](docs/recipes.md#add-lectures-to-a-module).
+- **Add lectures to a module**: `npm run lectures`, see [docs/recipes.md](../docs/recipes.md#add-lectures-to-a-module).
 - **Show Noodle to people**: `npm run demo` opens it with made-up modules and progress (`scripts/demo/`), and never touches the student's own. Use it for every screenshot and video. `npm run demo -- --again` puts the progress back.
+- **Change the README's pictures**: they are in `docs/media/`, all filmed from `npm run demo`. GitHub doesn't play an `.mp4` kept in the repo inside a README, so the moving ones are animated `.webp`. What the app does in detail goes in `docs/guide.md`, not the README.
 - **Release**: `npm run dist` on a Mac makes `dist/Noodle-mac.zip`. Ask the student before publishing a release.
 
 ## Map
