@@ -9,6 +9,8 @@
 .ask-me > .soft { font-size: 13px; }
 .ask-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .ask-reply { min-width: 0; padding: 0 12px; animation: ink 0.2s ease-out; }
+.ask-block > * + * { margin-top: 12px; }
+.ask-block-in { animation: ink 0.18s ease-out; }
 .ask-cut { margin-top: 10px; }
 .ask-wait { height: 24px; display: flex; align-items: center; gap: 5px; }
 .ask-wait i { width: 6px; height: 6px; border-radius: 50%; background: var(--soft); animation: wait 1.2s ease-in-out infinite; }

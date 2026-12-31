@@ -1,4 +1,6 @@
 import { h, icon, iconButton } from '../dom.js';
+import { motion } from '../motion.js';
+import { advance, scrollStep, splitBlocks } from '../stream.js';
 import { bar, reveal } from '../widgets.js';
 import { toHtml, toReplyHtml } from '../markdown.js';
 import { HEARING, KINDS, SCANNING, readable } from '../tutor.js';
@@ -268,12 +270,23 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
   const scanned = (text) => { const words = h('div', { class: 'written scan-text' }); words.innerHTML = toHtml(byLine(text)); return words; };
   const bubble = (turn) => h('div', { class: 'ask-me' },
     h('span', { class: 'soft' }), turn.quote && h('span', { class: 'soft ask-said' }, `“${turn.quote}”`), lecture && KINDS[turn.kind] && h('span', {}, KINDS[turn.kind]), turn.text && (turn.scanned ? scanned(turn.text) : h('span', {}, turn.text)));
-  function drawTurn(i) {
+  function drawTurn(i, dt) {
     const turn = chat.turns[i];
+    const last = i === chat.turns.length - 1;
+    const live = chat.busy && last;
     let old = drawn[i];
     if (old?.turn !== turn) {
+      clearTimeout(old?.waking);
       old?.el.remove();
-      old = drawn[i] = { turn, el: turn.role === 'user' ? bubble(turn) : h('div', { class: 'ask-reply' }, h('div', { class: 'written' })) };
+      const shown = turn.role === 'model' ? readable(turn.text, !live).length : 0;
+      old = drawn[i] = {
+        turn,
+        el: turn.role === 'user' ? bubble(turn) : h('div', { class: 'ask-reply' }, h('div', { class: 'written' })),
+        blocks: [],
+        blockEls: [],
+        shown,
+        waiting: false,
+      };
       log.append(old.el);
     }
     if (turn.role === 'user') {
@@ -282,16 +295,43 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
       if (lecture) kind.textContent = turn.label || '\u00a0';
       else kind.textContent = turn.kind === 'explain' && turn.label ? `Explain ${turn.label.toLowerCase()}` : KINDS[turn.kind] || turn.label || '';
       kind.hidden = !kind.textContent;
-      return;
+      return false;
     }
-    const live = chat.busy && i === chat.turns.length - 1;
-    const now = `${live}${turn.cut || ''}${turn.text}`;
-    if (old.now === now) return;
-    old.now = now;
+    const full = readable(turn.text, !live);
+    const pace = motion() !== 'none' && last && turn.cut !== 'stopped';
+    old.shown = pace ? advance(old.shown, full, dt) : full.length;
+    const catchingUp = old.shown < full.length;
+    const shownText = catchingUp ? full.slice(0, Math.floor(old.shown)) : full;
+    const cut = catchingUp ? '' : (turn.cut || '');
+    const waiting = !shownText.trim();
+    if (old.shownText === shownText && old.cut === cut && old.waiting === waiting) return catchingUp;
+    old.shownText = shownText;
     const words = old.el.firstChild;
-    const text = readable(turn.text, !live);
-    if (text.trim()) words.innerHTML = toReplyHtml(text);
-    else {
+    const blocks = splitBlocks(shownText);
+    if (blocks.length) {
+      if (old.waiting) {
+        clearTimeout(old.waking);
+        words.replaceChildren();
+        old.waiting = false;
+      }
+      while (old.blockEls.length > blocks.length) old.blockEls.pop().remove();
+      for (let b = 0; b < blocks.length; b++) {
+        if (old.blocks[b] === blocks[b]) continue;
+        old.blocks[b] = blocks[b];
+        if (!old.blockEls[b]) {
+          const blockEl = h('div', { class: live || catchingUp ? 'ask-block ask-block-in' : 'ask-block' });
+          blockEl.innerHTML = toReplyHtml(blocks[b]);
+          words.append(blockEl);
+          old.blockEls[b] = blockEl;
+        } else {
+          old.blockEls[b].innerHTML = toReplyHtml(blocks[b]);
+        }
+      }
+      old.blocks.length = blocks.length;
+    } else if (!old.waiting) {
+      old.waiting = true;
+      old.blocks.length = 0;
+      old.blockEls.length = 0;
       const dots = h('span', { class: 'ask-wait', role: 'status', 'aria-label': 'Thinking' }, h('i'), h('i'), h('i'));
       words.replaceChildren(dots);
       // The model on the Mac loads first, and thinks before it says anything, which takes a moment.
@@ -300,25 +340,62 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
         if (dots.isConnected && tutor.askedOf(chat.turns[i - 1]) === 'mac') dots.append(h('span', { class: 'soft ask-waking' }, 'Working it out'));
       }, 4000);
     }
-    old.el.querySelector('.ask-cut')?.remove();
-    if (turn.cut) old.el.append(h('p', { class: 'soft ask-cut' }, tutor.problem(turn.cut, turn.who)));
+    if (old.cut !== cut) {
+      old.cut = cut;
+      old.el.querySelector('.ask-cut')?.remove();
+      if (cut) old.el.append(h('p', { class: 'soft ask-cut' }, tutor.problem(cut, turn.who)));
+    }
+    return catchingUp;
   }
 
   // Follow the reply down as it grows, unless you scrolled away from the end of it.
   const scroller = () => (panel ? log : el.closest('.scroller'));
   const end = () => (panel ? log.scrollHeight - log.scrollTop - log.clientHeight : formRow.getBoundingClientRect().bottom - (scroller()?.getBoundingClientRect().bottom ?? 0));
   let turns = 0;
-  function draw() {
+  let frame = 0;
+  let lastTick = 0;
+  let following = false;
+  let scrolling = false;
+  let lastScrollTop = 0;
+  function schedule() {
+    if (frame) return;
+    frame = requestAnimationFrame((now) => {
+      frame = 0;
+      const dt = lastTick ? now - lastTick : 16.67;
+      lastTick = now;
+      draw(dt);
+    });
+  }
+  function draw(dt = 0) {
     const place = scroller();
     const more = chat.turns.length > turns;
-    const follow = place && el.isConnected && (more || end() < 40);
+    if (more) {
+      following = !!(place && el.isConnected);
+      scrolling = false;
+    } else if (place && el.isConnected) {
+      if (scrolling && place.scrollTop < lastScrollTop - 2) {
+        following = false;
+        scrolling = false;
+      } else if (!scrolling) {
+        following = end() < 40;
+      }
+    } else {
+      following = false;
+      scrolling = false;
+    }
     turns = chat.turns.length;
+    let active = false;
     if (turns) {
-      while (drawn.length > turns) drawn.pop().el.remove();
-      chat.turns.forEach((_, i) => drawTurn(i));
+      while (drawn.length > turns) {
+        const gone = drawn.pop();
+        clearTimeout(gone.waking);
+        gone.el.remove();
+      }
+      chat.turns.forEach((_, i) => { if (drawTurn(i, dt)) active = true; });
     } else {
       // Slides away first, then goes.
       const old = drawn.splice(0);
+      old.forEach((d) => clearTimeout(d.waking));
       setTimeout(() => old.forEach((d) => d.el.remove()), 260);
     }
     logRow.show(turns > 0);
@@ -331,7 +408,20 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
     for (const b of quicks) b.disabled = chat.busy;
     if (scanButton) scanButton.disabled = chat.busy;
     drawScan();
-    if (follow && end() > 0) place.scrollTop += end() + (panel ? 0 : 16);
+    if (following && place && el.isConnected) {
+      const gap = end() + (panel ? 0 : 16);
+      if (gap > 0.5) {
+        const step = motion() === 'none' || !dt ? gap : scrollStep(gap, dt);
+        place.scrollTop += step;
+        lastScrollTop = place.scrollTop;
+        scrolling = gap - step > 0.5;
+        if (scrolling) active = true;
+      } else {
+        scrolling = false;
+      }
+    }
+    if (active) schedule();
+    else lastTick = 0;
   }
   function drawProblem() {
     // While there is nobody to ask, what is shown instead already says why.
@@ -378,11 +468,10 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
   const drawOffers = () => quicks.forEach((b, i) => { b.hidden = !offers(quick[i]); });
   drawOffers();
 
-  let frame = 0;
   const unwatchWho = tutor.watch(() => { drawWho(); drawProblem(); });
   drawWho();
   tutor.wake();
-  const unwatch = chat.watch(() => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; draw(); }); });
+  const unwatch = chat.watch(schedule);
   draw();
   // An old conversation opens at its end.
   const toEnd = () => { log.scrollTop = log.scrollHeight; };
