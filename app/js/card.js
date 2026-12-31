@@ -147,7 +147,7 @@ function show() {
 }
 
 function build() {
-  box = askBox({ tutor, key: 'lecture', prompt: 'lecture', about: moment });
+  box = askBox({ tutor, key: 'lecture', prompt: 'lecture', hints: () => [about.module, about.title, about.topics], about: moment });
   top.lastChild.before(box.over);
   top.after(box.el);
 }

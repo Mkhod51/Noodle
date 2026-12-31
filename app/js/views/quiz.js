@@ -41,6 +41,7 @@ export async function quizDoc(mod, sub, { onAnswered, tutor }) {
       tutor,
       key: `${id}/quiz/${n}`,
       prompt: 'quiz',
+      hints: () => [mod.name, sub?.topic?.name, sub?.name, q.ask, ...q.choices.map((c) => c.text)],
       about: () => aboutQuiz(mod, sub, q, n, mine.get(n)),
       offers: (kind) => kind === (mine.has(n) ? 'why' : 'hint'),
     });

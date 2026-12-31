@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { createRequire } from 'node:module';
-import { createHeard, height, insert } from '../app/js/listen.js';
+import { createHeard, extractHints, height, insert } from '../app/js/listen.js';
 
 const { createListening } = createRequire(import.meta.url)('../app/main/listening.cjs');
 const settle = () => new Promise((resolve) => setImmediate(() => setImmediate(resolve)));
@@ -16,8 +16,8 @@ function rig({ status = 'granted', yes = true, bin = 'listen', lastWords } = {})
     bin,
     lastWords,
     access: { status: () => status, ask: async () => { asked += 1; return yes; } },
-    spawn() {
-      const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), killed: false });
+    spawn(_bin, _args, options) {
+      const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), killed: false, options });
       child.kill = () => { child.killed = true; };
       helpers.push(child);
       return child;
@@ -121,4 +121,37 @@ test('louder is taller, silence is flat', () => {
   assert.equal(height(0), 0);
   assert.equal(height(1), 1);
   assert.ok(height(0.02) > 0.3 && height(0.02) < height(0.1));
+});
+
+test('passes vocabulary hints to the helper and forwards its ready signal', async () => {
+  const r = rig();
+  await r.listening.start('page', ['eigenvalues', '', 'Markov chain']);
+  assert.deepEqual(JSON.parse(r.helpers[0].options.env.NOODLE_HINTS), ['eigenvalues', 'Markov chain']);
+  r.helpers[0].stdout.write('{"ready":true}\n');
+  await settle();
+  assert.deepEqual(r.sent, [['page', { ready: true }]]);
+});
+
+test('joining speech chunks avoids stray spaces before punctuation', () => {
+  const heard = createHeard();
+  heard.add({ text: 'The variance is two', final: true });
+  heard.add({ text: '.', final: true });
+  heard.add({ text: 'Is that right', final: true });
+  heard.add({ text: '?', final: true });
+  assert.equal(heard.text(), 'The variance is two. Is that right?');
+});
+
+test('extractHints pulls domain words and speakable LaTeX symbols while skipping stopwords', () => {
+  const hints = extractHints([
+    'Linear Algebra',
+    'Find the eigenvalues of a Markov chain with \\lambda and \\frac{1}{2} using BFS.',
+  ]);
+  assert.ok(hints.includes('Linear Algebra'));
+  assert.ok(hints.includes('lambda'));
+  assert.ok(hints.includes('eigenvalues'));
+  assert.ok(hints.includes('Markov chain'));
+  assert.ok(hints.includes('BFS'));
+  assert.ok(!hints.includes('frac'));
+  assert.ok(!hints.includes('Find'));
+  assert.ok(!hints.includes('with'));
 });

@@ -25,7 +25,7 @@ contextBridge.exposeInMainWorld('noodle', {
   modelPause: () => ipcRenderer.invoke('model:pause'),
   modelRemove: () => ipcRenderer.invoke('model:remove'),
   onModel: (fn) => ipcRenderer.on('model:status', (_e, status) => fn(status)),
-  listenStart: () => ipcRenderer.invoke('listen:start'),
+  listenStart: (hints) => ipcRenderer.invoke('listen:start', hints),
   listenSound: (samples) => ipcRenderer.send('listen:sound', samples),
   listenStop: () => ipcRenderer.send('listen:stop'),
   listenAllow: () => ipcRenderer.send('listen:allow'),

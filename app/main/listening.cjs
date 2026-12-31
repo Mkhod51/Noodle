@@ -23,11 +23,12 @@ function createListening({ bin, spawn, access, send, lastWords = LAST_WORDS }) {
     let event;
     try { event = JSON.parse(line); } catch { return; }
     if (event.error) finish(now, event.error);
+    else if (event.ready) send(now.page, { ready: true });
     else if (typeof event.text === 'string') send(now.page, { text: event.text, final: !!event.final });
   }
 
   // Asks for the microphone the first time, which is when the Mac shows its question.
-  async function start(page) {
+  async function start(page, hints) {
     if (!bin) return { ok: false, why: 'nolisten' };
     if (current) finish(current);
     const now = { page, ended: false, child: null, timer: null };
@@ -37,7 +38,10 @@ function createListening({ bin, spawn, access, send, lastWords = LAST_WORDS }) {
     if (now.ended) return { ok: false, why: 'stopped' };
     if (status !== 'granted') { now.ended = true; current = null; return { ok: false, why: 'mic' }; }
 
-    now.child = spawn(bin, [], { stdio: ['pipe', 'pipe', 'ignore'] });
+    const cleanHints = Array.isArray(hints) ? hints.filter((h) => typeof h === 'string' && h.trim()).slice(0, 100) : [];
+    const options = { stdio: ['pipe', 'pipe', 'ignore'] };
+    if (cleanHints.length) options.env = { ...process.env, NOODLE_HINTS: JSON.stringify(cleanHints) };
+    now.child = spawn(bin, [], options);
     let rest = '';
     now.child.stdout.setEncoding('utf8');
     now.child.stdout.on('data', (chunk) => {

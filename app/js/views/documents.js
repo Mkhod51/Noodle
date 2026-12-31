@@ -56,10 +56,14 @@ export function questionCard(viewer, mod, q, progress, { onAnswered, onToggle = 
     onAnswered();
     return now;
   });
-  const ask = tutor && askFold({ tutor, key: `${mod.id}/${q.id}`, prompt: 'question', about: async () => {
-    const sub = mod.subtopics.find((s) => s.questions.includes(q));
-    return aboutQuestion(mod, sub, q, await questionText(mod, q));
-  } });
+  const sub = mod.subtopics.find((s) => s.questions.includes(q));
+  const ask = tutor && askFold({
+    tutor,
+    key: `${mod.id}/${q.id}`,
+    prompt: 'question',
+    hints: () => [mod.name, sub?.topic?.name, sub?.name, q.hint],
+    about: async () => aboutQuestion(mod, sub, q, await questionText(mod, q)),
+  });
   const fold = answerFold(viewer, mod, q, onToggle, ask);
   const el = h('section', { class: 'question' },
     h('header', {}, box, h('strong', {}, q.source), labels, copyButton(mod, q, 'question', 'Copy'), copyButton(mod, q, 'both', 'Copy both')),

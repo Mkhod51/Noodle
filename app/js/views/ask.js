@@ -4,7 +4,7 @@ import { advance, scrollStep, splitBlocks } from '../stream.js';
 import { bar, reveal } from '../widgets.js';
 import { toHtml, toReplyHtml } from '../markdown.js';
 import { HEARING, KINDS, SCANNING, readable } from '../tutor.js';
-import { insert } from '../listen.js';
+import { extractHints, insert } from '../listen.js';
 import { byLine, photosIn, place as placeScan } from '../scan.js';
 import { gb, partState, roomFor, soFar, timeLeft } from '../settings.js';
 
@@ -63,7 +63,7 @@ const LECTURES = 'Lectures only go to the free model on your Mac';
 // A conversation with the study assistant. `prompt` is question, quiz, page or lecture, and about() finds what it is about.
 // It closes with destroy(), but a reply that is on its way still arrives.
 // `offers(kind)` can hold back a button that makes no sense yet. Call sync() when that changes.
-export function askBox({ tutor, key, prompt, about, offers = () => true }) {
+export function askBox({ tutor, key, prompt, about, hints, offers = () => true }) {
   const chat = tutor.chat(key);
   const { place, quick, scans = false } = TEXT[prompt];
   const lecture = prompt === 'lecture';
@@ -136,7 +136,9 @@ export function askBox({ tutor, key, prompt, about, offers = () => true }) {
     const after = box.value.slice(box.selectionEnd);
     const loud = Array(BARS).fill(0);
     micShows('starting');
+    const words = hints ? extractHints(hints()) : [];
     hearing = tutor.listen({
+      hints: words,
       onStart: () => micShows('listening'),
       onText(said) {
         const now = insert(before, said, after);

@@ -128,7 +128,16 @@ export function createPane({ mod, sub, progress, settings, active, file, at, kep
     askButton.setAttribute('aria-expanded', String(open));
     if (open && asked?.tab !== tab.id) {
       asked?.box.destroy();
-      asked = { tab: tab.id, box: askBox({ tutor, key: `${mod.id}/${sub?.id || ''}/${tab.id}`, prompt: 'page', about: () => reading(tab) }) };
+      asked = {
+        tab: tab.id,
+        box: askBox({
+          tutor,
+          key: `${mod.id}/${sub?.id || ''}/${tab.id}`,
+          prompt: 'page',
+          hints: () => [mod.name, sub?.topic?.name, sub?.name, tab.name, ...mod.topics.map((t) => t.name)],
+          about: () => reading(tab),
+        }),
+      };
       dockInner.replaceChildren(asked.box.el);
     }
     hold();

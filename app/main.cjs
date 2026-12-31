@@ -87,7 +87,7 @@ function handleListening() {
     },
     send: (page, event) => { if (!page.isDestroyed()) page.send('listen:event', event); },
   });
-  ipcMain.handle('listen:start', (e) => listening.start(e.sender));
+  ipcMain.handle('listen:start', (e, hints) => listening.start(e.sender, hints));
   ipcMain.on('listen:sound', (e, samples) => listening.sound(e.sender, samples));
   ipcMain.on('listen:stop', (e) => listening.stop(e.sender));
   // Once you have said no, the Mac doesn't ask again. Only System Settings can change it.

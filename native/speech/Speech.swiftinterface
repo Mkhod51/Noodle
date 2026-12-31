@@ -37,6 +37,36 @@ public protocol SpeechModule : AnyObject, Swift.Sendable {
   public typealias Results = @_opaqueReturnTypeOf("$s6Speech0A11TranscriberC7resultsQrvp", 0) __
   @objc deinit
 }
+@_hasMissingDesignatedInitializers final public class DictationTranscriber : Speech.SpeechModule {
+  public struct Preset : Swift.Sendable {
+    public static let progressiveLongDictation: Speech.DictationTranscriber.Preset
+    public static let progressiveShortDictation: Speech.DictationTranscriber.Preset
+    public static let longDictation: Speech.DictationTranscriber.Preset
+    public static let shortDictation: Speech.DictationTranscriber.Preset
+  }
+  public struct Result : Speech.SpeechModuleResult, Swift.Sendable {
+    public let range: CoreMedia.CMTimeRange
+    public let resultsFinalizationTime: CoreMedia.CMTime
+    public var text: Foundation.AttributedString { get }
+  }
+  convenience public init(locale: Foundation.Locale, preset: Speech.DictationTranscriber.Preset)
+  public static func supportedLocale(equivalentTo locale: Foundation.Locale) async -> Foundation.Locale?
+  public static var installedLocales: [Foundation.Locale] { get async }
+  final public var results: some _Concurrency.AsyncSequence<Speech.DictationTranscriber.Result, any Swift.Error> & Swift.Sendable { get }
+  final public var availableCompatibleAudioFormats: [AVFAudio.AVAudioFormat] { get async }
+  public typealias Results = @_opaqueReturnTypeOf("$s6Speech20DictationTranscriberC7resultsQrvp", 0) __
+  @objc deinit
+}
+final public class AnalysisContext : @unchecked Swift.Sendable {
+  public struct ContextualStringsTag : Swift.RawRepresentable, Swift.Hashable, Swift.Sendable {
+    public let rawValue: Swift.String
+    public init(rawValue: Swift.String)
+    public static let general: Speech.AnalysisContext.ContextualStringsTag
+  }
+  public init()
+  final public var contextualStrings: [Speech.AnalysisContext.ContextualStringsTag : [Swift.String]]
+  @objc deinit
+}
 public struct AnalyzerInput : @unchecked Swift.Sendable {
   public init(buffer: AVFAudio.AVAudioPCMBuffer)
 }
@@ -64,6 +94,8 @@ final public actor SpeechAnalyzer {
   }
   public init(modules: [any Speech.SpeechModule], options: Speech.SpeechAnalyzer.Options? = nil)
   public static func bestAvailableAudioFormat(compatibleWith modules: [any Speech.SpeechModule]) async -> AVFAudio.AVAudioFormat?
+  final public func prepareToAnalyze(in audioFormat: AVFAudio.AVAudioFormat?) async throws
+  final public func setContext(_ analysisContext: Speech.AnalysisContext) async throws
   final public func start<InputSequence>(inputSequence: InputSequence) async throws where InputSequence : Swift.Sendable, InputSequence : _Concurrency.AsyncSequence, InputSequence.Element == Speech.AnalyzerInput
   final public func finalizeAndFinishThroughEndOfInput() async throws
   @objc deinit
