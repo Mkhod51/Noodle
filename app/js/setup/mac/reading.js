@@ -15,10 +15,14 @@ export function withoutFurniture(pages) {
   const seen = new Map();
   for (const p of pages) for (const k of new Set(p.lines.map(key))) seen.set(k, (seen.get(k) || 0) + 1);
   const often = Math.max(3, pages.length * 0.35);
+  // A short file has too few pages to count, but its header is often its title again.
+  const title = pages[0]?.lines.slice(0, 6).map((l) => bare(l.text)) || [];
+  const again = (l, p) => p !== pages[0] && l.rect[1] < p.height * 0.1 && bare(l.text).length > 8 && title.some((t) => t.includes(bare(l.text)));
   let i = 0;
   return pages.map((p) => ({
     ...p,
     lines: p.lines.map((l) => { i += 1; return { ...l, i: l.i ?? i }; }).filter((l) => {
+      if (again(l, p) && p.width < p.height) return false;
       const edge = l.rect[1] < p.height * 0.12 || l.rect[3] > p.height * 0.88;
       return !(edge && seen.get(key(l)) >= often) && !(edge && /^(page\s*)?[\d\s/|.\-–]*(of\s*\d+)?$/i.test(l.text));
     }),
@@ -182,7 +186,8 @@ const STYLES = [
   { kind: 'plain', rule: /^\W{0,3}(\d+)\s+(?=[A-Z(])/ },
   { kind: 'decimal', rule: /^\W{0,3}(\d+\.\d+)\b/ },
 ];
-const SOLVED = /^\W*(?:sample |model |official |worked )?(?:solutions?|answers?|ans|sol)\b\s*(?:[.:(]|to\b|\d|$)/i;
+// With a capital, because a sentence can run on to a line that starts with "solutions."
+const SOLVED = /^\W*(?:(?:Sample|Model|Official|Worked|SAMPLE|MODEL) )?(?:Solutions?|Answers?|Ans|Sol|SOLUTIONS?|ANSWERS?)\b\s*(?:[.:(]|to\b|\d|$)/;
 // A heading for what comes next, left at the end of the question before it.
 const HEADING = /^\W*\d*\.?\s*(?:un)?assessed\s+(?:problems|exercises|questions).{0,30}$|^\W*(?:section|part)\s+[A-Z\d]\b.{0,60}$|^\W*(?:(?:un)?assessed|further|extra|optional|harder|warm[- ]?up)?\s*(?:exercises|problems|questions)\W*$|^\W*end of (?:paper|questions?|exam).{0,20}$/i;
 

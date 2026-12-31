@@ -48,6 +48,8 @@ test('questions are found by their numbers, whatever the style, and lists inside
   assert.deepEqual(numbers(made([['Question 1', 'Say why.', 'Question 1 continued', '(b) And how.', 'Question 2', 'Draw it.']])), ['1: Q1-Q4', '2: Q5-Q6']);
   // An answer straight after its question, and one after each part.
   assert.deepEqual(numbers(made([['1. One', 'Solution. Yes.', 'Because.', '2. Two', '(a) this', 'Answer: 4', '(b) that', 'Answer: 5']])), ['1: Q1 / S2-S3', '2: Q4-Q5, Q7 / S6, S8']);
+  // A sentence that runs on, and the sheet's title at the top of the next page.
+  assert.deepEqual(numbers(made([['Boiling water well', '1. Say whether it has', 'solutions.', '2. Two'], ['Boiling water well', 'and a half']])), ['1: Q2-Q3', '2: Q4, Q6']);
   assert.deepEqual(numbers(made([['Nothing to do here', 'at all']])), []);
 });
 
