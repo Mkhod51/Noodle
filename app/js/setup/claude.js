@@ -56,7 +56,9 @@ export function createAnswers({ engine, list, picture, arrived = async () => [],
       const wanted = String(file || '').split('/').at(-1).toLowerCase();
       const path = mod.paths.find((p) => p.split('/').at(-1).toLowerCase() === wanted);
       if (!path) throw new Error(`There is no file called "${file}" in ${mod.code}.`);
-      return [image(await picture(path, Number(page)))];
+      const shown = await picture(path, Number(page)).catch(() => null);
+      if (!shown) throw new Error(`Page ${page} of "${path.split('/').at(-1)}" can’t be shown. Check that the file has that many pages.`);
+      return [image(shown)];
     },
   };
 
