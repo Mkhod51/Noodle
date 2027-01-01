@@ -48,6 +48,7 @@ Fix: remember `open` for the run, if the student wants that.
 | `preload.cjs` against the handlers' channel names | A typo only shows when pressed |
 | `lectures.cjs`: `now()`, fetching the transcript, `dragCard()`, fullscreen, `reload()` | `now()` is what the assistant sees, and only its parsers are tested |
 | `card.js` (`restore()`, `keep()`, dragging), `views/lecture.js`, `model.js` | Only tried by hand |
+| `createListener()` in `listen.js` | The order of starting, stopping and the last words, and the time limits on each |
 | `app/js/views/`, `pane.js` scroll keeping, `pdf.js` | Most of the app's behaviour. A small smoke test that opens each screen would catch crashes. |
 | `install.sh`, `build-mac.js` | Run only by hand, on a Mac |
 

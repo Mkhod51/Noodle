@@ -6,7 +6,7 @@ const BEHIND = 320000;
 // Turns speech into text on this Mac. The page records the microphone and sends the sound here, and a small helper,
 // native/listen.swift, hands it to Apple's own speech recognition. Nothing is kept and nothing leaves the Mac.
 // `access` is the Mac's answer about the microphone: status() and ask(). `send(page, event)` tells the page
-// { text, final } as words arrive, then { end: true, why } once, where why is null if all went well.
+// { ready: true } once the helper can hear, { text, final } as words arrive, then { end: true, why } once, where why is null if all went well.
 function createListening({ bin, spawn, access, send, lastWords = LAST_WORDS }) {
   let current = null;
 

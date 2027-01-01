@@ -139,6 +139,7 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | `mac.ask(body)`, `embed(texts)`, `stop()`, `awake(what)` | `mac:*` | page | `body` as for `aiAsk`, and `schema?`, `most?`, `seed?`, `letters?`; `what` is `'setup'`, `'checks'` or null | `{ ok, why?, text, letters? }`, `{ ok, vectors }` |
 | `claude.status()`, `turn(on)`, `install()`, `open(text)` | `claude:*` | page | | `{ on, app }`, `{ ok }` |
 | `onClaude(fn)` | `claude:ask`, `claude:answer` | to the page and back | `fn(tool, args)` | what Claude is told |
+| `onChatgptLength(fn)` | `chatgpt:length` | to the page | `fn(length)`, characters of the reply so far | |
 | `aiStatus()` | `ai:status` | to main | | `{ keys: { gemini, openai, claude }, mac }`, `mac` is null with no engine |
 | `aiKey(who, key)` | `ai:key` | to main | empty key removes | `{ ok, why? }` |
 | `aiAsk(id, who, body)` | `ai:ask` | to main | `body` = `{ system, messages: [{ role, parts: [{ text } \| { image }] }] }` | `{ ok, why? }` when the reply ends. `who` is `mac` or a company, and only the main page may name a company. |
@@ -149,10 +150,10 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | `modelPause()` | `model:pause` | to main | | |
 | `modelRemove()` | `model:remove` | to main | | `{ ok, why? }` |
 | `onModel(fn)` | `model:status` | to the page and the card | `{ model, pages, match, free }`, each part `{ size, got, ready, busy, why }` | |
-| `listenStart()` | `listen:start` | to main | asks for the microphone the first time | `{ ok }` or `{ ok: false, why: 'mic' \| 'nolisten' \| 'stopped' }` |
+| `listenStart(hints)` | `listen:start` | to main | words the course uses, at most 100, for the speech helper to expect. Asks for the microphone the first time | `{ ok }` or `{ ok: false, why: 'mic' \| 'nolisten' \| 'stopped' }` |
 | `listenSound(samples)` | `listen:sound` | send | `Int16Array`, 16 kHz mono | |
 | `listenStop()` | `listen:stop` | send | | the last words still arrive |
-| `onListen(fn)` | `listen:event` | to whoever is listening | `{ text, final }`, then once `{ end: true, why }` | |
+| `onListen(fn)` | `listen:event` | to whoever is listening | `{ ready: true }` once the helper can hear, `{ text, final }`, then once `{ end: true, why }` | |
 | `listenAllow()` | `listen:allow` | send | | opens System Settings at the microphone |
 | `scanPhone()` | `scan:phone` | page | opens the scanner on the iPhone | `{ ok }` or `{ ok: false, why: 'noscan' }` |
 | `scanPhoto(bytes)` | `scan:photo` | page | `Uint8Array`, a photo macOS can open | `{ ok, picture }`, a JPEG in base64, or `{ ok: false, why: 'noscan' \| 'unreadable' \| 'other' }` |
@@ -304,9 +305,13 @@ A page with no text of its own, or only the hidden text some scanners add, is re
 3. `main.js` picks who answers and calls `request(prompt, turns, options)` in `tutor.js` to build `{ system, messages }`.
 4. `connect()` in `chat.js` gives the call an id and calls `aiAsk(id, who, body)`.
 5. `app/main/asking.cjs` sends `mac` to `engine.ask()` and a company to `online.ask()`. It refuses a company to anything but the main page, keys each request by page and id, and stops it if the page goes away.
-6. Pieces come back on `ai:text`. `readable()` hides private notes and unfinished maths, and `toReplyHtml()` in `markdown.js` draws it.
+6. Pieces come back on `ai:text`. `readable()` hides private notes and unfinished maths. `stream.js` lets the words out at a steady pace and splits them into blocks, so only the block being written is drawn again. `toReplyHtml()` in `markdown.js` draws each one. With motion off, words show as soon as they arrive.
 
 Chats live in memory until you quit, one per question (`<mod>/<question>`) or document (`<mod>/<sub>/<tab>`). Lecture chats are kept by the main process.
+
+### Dictation
+
+The microphone button calls `listen()` in `js/listen.js`. `recorder.js` cuts the sound into tenths of a second, `listening.cjs` passes them to the speech helper, and `native/listen.swift` turns them into text with Apple's `DictationTranscriber`, or `SpeechTranscriber` where that has no matching language. Before it starts, `extractHints()` picks up to 80 words from the names of the module, its topics and the subtopic, and from the question's hint, the quiz question or the lecture's title, so that course words are heard right. They reach the helper in `NOODLE_HINTS` and stay on the Mac. The button shows it is listening once the helper says `ready`, or after 1.5 seconds. Stopping sends the last part of a second before the microphone closes.
 
 ### Handwriting
 
@@ -429,14 +434,16 @@ Not covered: the screens (`app/js/views`), `card.js`, `model.js`, `pdf.js`, `dom
 | `NOODLE_ENGINE` | Path to `llama-server` or a stand-in | ignored |
 | `NOODLE_SCAN` | Path to the scan helper or a stand-in (`phone`, `photo`, `read`) | ignored |
 | `NOODLE_LISTEN` | Path to the speech helper or a stand-in | ignored |
+| `NOODLE_DOWNLOADS` | Folder to look in for new downloads | ignored |
 | `NOODLE_MODEL` | JSON file replacing the list of model files | ignored |
 | `NOODLE_ARCH` | Build architecture for `npm run dist` | |
 | `NOODLE_NAME` | Builds the app under another name, with its own data, to try beside the real one | |
+| `NOODLE_DEMO` | Where `npm run demo` keeps its made-up modules | |
 | `NOODLE_APP`, `NOODLE_FILES` | Where `install.sh` puts things | |
 
 ## Build, install, update and release
 
 - **Build** (on a Mac): `npm run dist`, which is `scripts/build-mac.js`. It fetches the pinned llama.cpp release (`scripts/get-engine.js`, checksum checked), packages the app without docs, scripts, tests or course files, copies the engine into `Resources`, signs ad hoc and zips to `dist/Noodle-mac.zip`. Apple silicon only has an engine.
-- **Release**: raise `version` in `package.json`, build, and attach `Noodle-mac.zip` to a GitHub release. There is no CI. Ask the student before publishing.
+- **Release**: raise `version` in `package.json`, build, and attach `Noodle-mac.zip` to a GitHub release. GitHub runs `npm test` on every push to main and every pull request, but nothing builds the app there. Ask the student before publishing.
 - **Install and update**: `scripts/install.sh` downloads the latest release's zip into Applications, and pulls the modules folder only if it is a git copy. Running it again updates. The app does not update itself.
 - **From 1.x to 2**: modules used to be part of the app. `node scripts/move-modules.js <old modules folder>` puts each one's `module.json` in its folder, with the same ids. Do this before updating.

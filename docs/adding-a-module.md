@@ -68,7 +68,7 @@ npm test
 npm start
 ```
 
-`npm run check` finds missing files, wrong pages, repeated topic and subtopic ids (not question ids, so check those yourself), questions without text or an answer, missing quizzes, and maths that won't display. Then open the module and click through a few subtopics.
+`npm run check` finds missing files, wrong pages, repeated topic, subtopic and question ids, questions without text or an answer, missing quizzes, and maths that won't display. Then open the module and click through a few subtopics.
 
 ## 8. Save it
 

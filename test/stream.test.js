@@ -63,3 +63,9 @@ test('scrollStep eases toward zero without overshooting', () => {
   assert.ok(s60 > 5 && s60 < 20);
   assert.ok(s120 > 2 && s120 < s60);
 });
+
+test('a list with blank lines in it stays one block, so numbering and nesting survive', () => {
+  for (const list of ['1. First\n\n   More on first\n\n2. Second', '- a\n\n  - b\n\n- c', '1. Do this:\n\n   $$x = 1$$\n\n2. Then this']) {
+    assert.deepEqual(splitBlocks(`Before\n\n${list}\n\nAfter`), ['Before', list, 'After']);
+  }
+});
