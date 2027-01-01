@@ -50,7 +50,9 @@ export function advance(cursor, target, dt) {
   return next;
 }
 
-// Splits markdown into top-level blocks on blank lines, keeping fenced code and multi-line $$ maths intact.
+const ITEM = /^\s*([-*+]|\d{1,9}[.)])\s/;
+
+// Splits markdown into top-level blocks on blank lines, keeping fenced code, multi-line $$ maths and whole lists intact.
 export function splitBlocks(text) {
   if (!text.trim()) return [];
   const lines = text.replace(/\r/g, '').split('\n');
@@ -78,9 +80,12 @@ export function splitBlocks(text) {
       continue;
     }
     if (!trimmed) {
-      flush();
+      // A list goes on past a blank line if what follows is indented or is another item.
+      if (current.length && ITEM.test(current[0])) current.push('');
+      else flush();
       continue;
     }
+    if (current.at(-1) === '' && !/^(\s{2,}|\t)/.test(line) && !ITEM.test(line)) flush();
     const openFence = /^(`{3,}|~{3,})/.exec(trimmed);
     if (openFence) {
       fence = openFence[1][0].repeat(openFence[1].length);
