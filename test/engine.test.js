@@ -85,7 +85,7 @@ test('each way of failing has a reason', async () => {
   const why = async (answer, more) => { const { ask, engine } = make(answer, more); const result = await ask(); engine.close(); return result.why; };
   assert.equal(await why(() => reply(line('Long', 'length'))), 'long');
   assert.equal(await why(() => reply(line('Some'))), 'cut');
-  assert.equal(await why(() => ({ ok: false, status: 400 })), 'long');
+  assert.equal(await why(() => ({ ok: false, status: 400 })), 'full');
   assert.equal(await why(() => reply(), { sick: true, start: 20 }), 'engine');
   assert.equal(await why((_o, seen) => { seen.child.emit('exit', null, 'SIGKILL'); throw new Error('gone'); }), 'memory');
   const none = make(() => reply());

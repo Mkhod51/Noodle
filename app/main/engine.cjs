@@ -130,7 +130,7 @@ function createEngine({ bin, model, spawn, part = 'model', fetch = globalThis.fe
         chat_template_kwargs: { enable_thinking: false },
       }, signal);
       // The conversation no longer fits.
-      if (res.status === 400) return { ok: false, why: 'long' };
+      if (res.status === 400) return { ok: false, why: 'full' };
       if (!res.ok) return { ok: false, why: 'other' };
       const decoder = new TextDecoder();
       const odds = {};

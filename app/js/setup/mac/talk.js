@@ -20,7 +20,7 @@ export function createTalk({ ask, maths, kept = new Map() }) {
     let got = await ask(body);
     // The Mac was slow, or the model had only just started.
     if (!got.ok && ['busy', 'cut'].includes(got.why)) got = await ask(body);
-    if (!got.ok && got.why !== 'long') throw halt(got.why);
+    if (!got.ok && !['long', 'full'].includes(got.why)) throw halt(got.why);
     kept.set(key, got);
     return got;
   }
