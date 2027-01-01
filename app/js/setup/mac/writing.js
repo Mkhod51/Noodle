@@ -77,11 +77,19 @@ export function quizFault(q, maths) {
   if (same(all.map(plain)) || same(all.map(worth).filter((v) => v !== null))) return 'same';
   if (PAGE.test(q.ask)) return 'page';
   if (THINKING.test(`${q.ask} ${q.why}`)) return 'thinking';
-  if ([q.ask, q.why, ...all].some((t) => maths(t).length)) return 'maths';
+  if ([q.ask, q.why, ...all].some((t) => bare(t) || maths(t).length)) return 'maths';
   return null;
 }
 
-export const tidyQuiz = (q) => ({ ask: line(q.ask), right: line(q.right), wrong: q.wrong.map(line), why: line(q.why) });
+// Whether there is LaTeX outside the dollars, which would show as it is typed.
+const bare = (words) => /\\[a-z]{2,}/i.test(words.replace(/\$\$[^$]*\$\$|\$[^$]*\$/g, ''));
+// A choice that is only maths often comes without its dollars.
+function dollars(choice) {
+  if (choice.includes('$') || !bare(choice)) return choice;
+  const words = choice.replace(/\\text\{[^}]*\}|\\[a-z]+/gi, '');
+  return /[a-z]{3,}/i.test(words) ? choice : `$${choice}$`;
+}
+export const tidyQuiz = (q) => ({ ask: line(q.ask), right: dollars(line(q.right)), wrong: q.wrong.map((c) => dollars(line(c))), why: line(q.why) });
 export const quizText = (list_) => list_.map((q) => `? ${q.ask}\n+ ${q.right}\n${q.wrong.map((w) => `- ${w}`).join('\n')}\n= ${q.why}`).join('\n\n');
 
 // ---------- Questions ----------

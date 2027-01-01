@@ -7,7 +7,7 @@ import { addFiles, emptySetup } from '../app/js/setup/steps.js';
 import { createEngine } from '../app/js/setup/engine.js';
 import { asRanges, chapters, findQuestions, findSolutions, headings, sections } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, shared, together, weigh } from '../app/js/setup/mac/matching.js';
-import { askCheck, finalOf, flat, mended, passes, quizFault, safe, shown } from '../app/js/setup/mac/writing.js';
+import { askCheck, finalOf, flat, mended, passes, quizFault, safe, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
@@ -87,6 +87,10 @@ test('a quiz question has to make sense, and be got right by a try that can’t 
   assert.equal(fault({ ask: 'What is the answer in the example?' }), 'page');
   assert.equal(fault({ why: 'It is 5. Wait, no.' }), 'thinking');
   assert.equal(fault({ right: '$\\frac{4$' }), 'maths');
+  // Maths without its dollars would show as it is typed. A choice that is nothing else gets them, and a sentence is written again.
+  const { right, wrong } = tidyQuiz({ ...good, right: '\\frac{2}{15}', wrong: ['\\frac{1}{2} \\text{ of it}', '4', 'about \\frac{1}{2}'] });
+  assert.deepEqual([right, ...wrong], ['$\\frac{2}{15}$', '$\\frac{1}{2} \\text{ of it}$', '4', 'about \\frac{1}{2}']);
+  assert.equal(fault({ wrong: ['about \\frac{1}{2}', '$5$', '$6$'] }), 'maths');
   const letter = /([A-D])\. \$4\$/.exec(askCheck(good).messages[0].parts[0].text)[1];
   const other = letter === 'A' ? 'B' : 'A';
   assert.ok(passes(good, `It is 4.\nCORRECT: ${letter}`) && passes(good, `**CORRECT:** ${letter}.`));
