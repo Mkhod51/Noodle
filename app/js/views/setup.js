@@ -108,7 +108,7 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
   const bring = async (paths) => {
     if (!paths.length) return;
     say('');
-    drop.inert = true;
+    drop.inert = getting.el.inert = true;
     try {
       const { added, same, skipped, bad } = await setup.bring(code, paths);
       if (added.length) { found.clear(); getting.close(); }
@@ -117,7 +117,7 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
         bad.length && `Couldn’t open ${bad.join(', ')}.`,
         other.length && `${plural(other.length, 'file')} ${other.length === 1 ? 'isn’t a PDF' : 'aren’t PDFs'}, so save ${other.length === 1 ? 'it' : 'them'} as PDF first: ${other.map((s) => s.split('/').at(-1)).slice(0, 6).join(', ')}${other.length > 6 ? ' and more' : ''}.`].filter(Boolean).join(' '));
     } catch (e) { say(e.message); }
-    drop.inert = false;
+    drop.inert = getting.el.inert = false;
   };
   const drop = h('div', { class: 'drop' }, h('strong', {}, 'Drop your files here'), h('span', { class: 'soft' }, 'A folder, zips or PDFs. Noodle copies them, so yours stay where they are.'),
     button('Choose files', async () => bring(await noodle.modules.choose())));
