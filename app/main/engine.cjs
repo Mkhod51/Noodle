@@ -122,7 +122,7 @@ function createEngine({ bin, model, spawn, part = 'model', fetch = globalThis.fe
     ask: (id, { system, messages, schema, most, seed, letters }, onText) => work(id, async (now, signal, wait) => {
       const res = await now.post('/v1/chat/completions', {
         messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages.map(say)],
-        stream: true, temperature: seed ? 0.7 : 0, max_tokens: most || LONGEST,
+        stream: true, ...(seed ? { temperature: 0.7, top_p: 0.95, top_k: 20, min_p: 0 } : { temperature: 0 }), max_tokens: most || LONGEST,
         ...(seed && { seed }),
         ...(schema && { response_format: { type: 'json_schema', json_schema: { schema } } }),
         ...(letters && { logprobs: true, top_logprobs: 12 }),

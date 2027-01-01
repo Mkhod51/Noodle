@@ -55,3 +55,18 @@ test('a table only counts when its numbers are all in the question', async () =>
   assert.equal(asked, 0);
   assert.equal(await solveGame(question.replace('payoffs to player 1', 'losses to player 1'), tools), null);
 });
+
+test('a game with several best mixes says so, and one with a single best mix does not', () => {
+  assert.equal(solveZeroSum([[1, -1], [-1, 1]]).only, true);
+  assert.equal(solveZeroSum([[1, -1, 1], [-1, 1, -1]]).only, false);
+  assert.match(zeroSumAnswer([[1, -1, 1], [-1, 1, -1]]), /may be other choices/);
+  assert.doesNotMatch(zeroSumAnswer([[1, -1], [-1, 1]]), /may be other choices/);
+});
+
+test('taking out moves that are only as good is not used to find equilibria', () => {
+  // Nobody gains by leaving the bottom right corner either.
+  const weak = [[[1, 1], [0, 0]], [[0, 0], [0, 0]]];
+  assert.ok(dominatedAnswer(weak));
+  assert.ok(dominatedAnswer([[[3, 3], [2, 1]], [[1, 2], [0, 0]]], { equilibrium: true }));
+  assert.equal(dominatedAnswer(weak, { equilibrium: true }), null);
+});
