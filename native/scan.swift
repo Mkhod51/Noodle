@@ -1,9 +1,12 @@
-// Gets a page of handwriting ready for the study assistant. Noodle starts it for one job, and it ends when that is done.
+// Gets a scanned page into Noodle. Noodle starts it for one job, and it ends when that is done.
 //
 // scan phone   Opens the document scanner on the student's iPhone, as Notes does. macOS does this itself, so Noodle never
 //              asks for the camera. Prints a JSON line as things happen, and ends early if stdin closes:
 //              {"phone":"name"} once the iPhone has been asked, then {"page":"<JPEG in base64>"} for each page.
 // scan photo   Reads a photo from stdin, straightens it and cuts it down to the paper, and prints one {"page":...} line.
+// scan read    Reads a picture of a printed page from stdin and prints its words, with Apple's own text recognition, as one
+//              {"lines":[{"text":"...","at":[left,top,right,bottom],"tall":0.01,"sure":0.9}]} line. Places are parts of the
+//              page's width and height, from the top left. "tall" is the height of the letters, which a crooked line's box isn't.
 //
 // If it can't go on it prints {"error":"nophone"}, {"error":"cancelled"}, {"error":"unreadable"} or {"error":"other"}.
 import AppKit
@@ -67,6 +70,26 @@ func photo() -> Never {
   // The phone notes which way up it was held, so turn the photo to match.
   guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else { fail("unreadable") }
   if !send(paper(image)) { fail("other", "Could not write the page") }
+  exit(0)
+}
+
+func read() -> Never {
+  let data = FileHandle.standardInput.readDataToEndOfFile()
+  guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else { fail("unreadable") }
+  let look = VNRecognizeTextRequest()
+  look.recognitionLevel = .accurate
+  look.usesLanguageCorrection = true
+  look.automaticallyDetectsLanguage = true
+  do { try VNImageRequestHandler(ciImage: image, options: [:]).perform([look]) } catch { fail("other", "\(error)") }
+  let shape = image.extent.width / image.extent.height
+  func places(_ n: CGFloat) -> Double { (Double(n) * 100000).rounded() / 100000 }
+  let lines = (look.results ?? []).compactMap { found -> [String: Any]? in
+    guard let best = found.topCandidates(1).first else { return nil }
+    let box = found.boundingBox
+    let tall = hypot((found.topLeft.x - found.bottomLeft.x) * shape, found.topLeft.y - found.bottomLeft.y)
+    return ["text": best.string, "at": [box.minX, 1 - box.maxY, box.maxX, 1 - box.minY].map(places), "tall": places(tall), "sure": places(CGFloat(best.confidence))]
+  }
+  say(["lines": lines])
   exit(0)
 }
 
@@ -190,5 +213,6 @@ func phone() -> Never {
 switch CommandLine.arguments.dropFirst().first {
 case "photo": photo()
 case "phone": phone()
-default: fail("other", "Say phone or photo")
+case "read": read()
+default: fail("other", "Say phone, photo or read")
 }

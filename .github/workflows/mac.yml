@@ -1,0 +1,24 @@
+name: Mac helpers
+
+on:
+  push:
+    paths: [native/**, scripts/build-scan.js, test/pages/**, test/mac-only/**, .github/workflows/mac.yml]
+  pull_request:
+    paths: [native/**, scripts/build-scan.js, test/pages/**, test/mac-only/**, .github/workflows/mac.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/build-scan.js
+      - run: node --test test/mac-only/*.test.js
+        env:
+          NOODLE_SCAN: build/scan
