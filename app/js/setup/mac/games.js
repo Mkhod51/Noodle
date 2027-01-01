@@ -32,6 +32,7 @@ const least = (list) => list.reduce((a, b) => (than(b, a) < 0 ? b : a));
 const tex = ({ n, d }) => (d === 1n ? `${n}` : `${n < 0n ? '-' : ''}\\frac{${n < 0n ? -n : n}}{${d}}`);
 
 // The value of a zero-sum game, and a best mix for each player, by the simplex method. The first player picks the row.
+// `only` is false when there may be other mixes that do as well.
 export function solveZeroSum(table) {
   const a = table.map((row) => row.map(exact));
   const [m, n] = [a.length, a[0].length];
@@ -56,7 +57,8 @@ export function solveZeroSum(table) {
   }
   const size = over(ONE, goal.at(-1));
   const second = Array.from({ length: n }, (_, j) => { const i = base.indexOf(j); return i < 0 ? ZERO : times(rows[i].at(-1), size); });
-  return { value: minus(size, up), first: goal.slice(n, n + m).map((v) => times(v, size)), second };
+  const only = base.every((b, i) => rows[i].at(-1).n) && goal.slice(0, -1).every((v, j) => v.n || base.includes(j));
+  return { value: minus(size, up), only, first: goal.slice(n, n + m).map((v) => times(v, size)), second };
 }
 
 // Moves that are never better than another, taken out one at a time: { steps, left: [rows, columns] }. Taking out moves that
@@ -94,7 +96,8 @@ const matrix = (rows) => `$$\\begin{pmatrix} ${rows.map((r) => r.join(' & ')).jo
 export function zeroSumAnswer(table) {
   const a = table.map((row) => row.map(exact));
   const across = a[0].map((_, j) => a.map((row) => row[j]));
-  const { value, first, second } = solveZeroSum(table);
+  const { value, first, second, only } = solveZeroSum(table);
+  const others = only ? '' : ' There may be other choices that do as well, but the value is the same for all of them.';
   const [low, high] = [a.map(least), across.map(most)];
   const out = [`The payoffs to the first player, who picks the row, are\n\n${matrix(a.map((r) => r.map(tex)))}`];
   const [floor, roof] = [most(low), least(high)];
@@ -102,7 +105,7 @@ export function zeroSumAnswer(table) {
   if (!than(floor, roof)) {
     const [i, j] = [low.findIndex((v) => !than(v, floor)), high.findIndex((v) => !than(v, roof))];
     out.push(`These are equal, so row ${i + 1} against column ${j + 1} is a saddle point. Neither player gains by changing, and nobody needs to mix.`);
-    out.push(`**Answer:** The value is $${tex(floor)}$. The first player always plays row ${i + 1}, and the second always plays column ${j + 1}.`);
+    out.push(`**Answer:** The value is $${tex(floor)}$. The first player always plays row ${i + 1}, and the second always plays column ${j + 1}.${others}`);
     return out.join('\n\n');
   }
   out.push('These differ, so both players have to mix their moves.');
@@ -116,13 +119,14 @@ export function zeroSumAnswer(table) {
   }
   out.push(`**The first player** plays the rows with probabilities $${mix(first)}$. What they expect against each column:\n\n${across.map((col, j) => `- Column ${j + 1}: $${spread(first, col)} = ${tex(sum(col.map((v, i) => times(first[i], v))))}$`).join('\n')}\n\nThat is never less than $${tex(value)}$.`);
   out.push(`**The second player** plays the columns with probabilities $${mix(second)}$. What the first player expects from each row:\n\n${a.map((row, i) => `- Row ${i + 1}: $${spread(second, row)} = ${tex(sum(row.map((v, j) => times(second[j], v))))}$`).join('\n')}\n\nThat is never more than $${tex(value)}$. So neither player can do better, and the value is $${tex(value)}$.`);
-  out.push(`**Answer:** The value is $${tex(value)}$. The first player's best mix is $${mix(first)}$, and the second player's is $${mix(second)}$.`);
+  out.push(`**Answer:** The value is $${tex(value)}$. ${only ? 'The first player\'s best mix' : 'A best mix for the first player'} is $${mix(first)}$, and ${only ? 'the second player\'s' : 'one for the second player'} is $${mix(second)}$.${others}`);
   return out.join('\n\n');
 }
 
-export function dominatedAnswer(table, options) {
-  const got = deleteDominated(table, options);
-  if (!got || got.left[0].length > 1 || got.left[1].length > 1) return null;
+// `equilibrium` is set when the question asks for one. Taking out a move that is only as good can lose one of those.
+export function dominatedAnswer(table, { strict = false, equilibrium = false } = {}) {
+  const got = deleteDominated(table, { strict });
+  if (!got || (equilibrium && got.steps.some((s) => !s.strict)) || got.left[0].length > 1 || got.left[1].length > 1) return null;
   const cell = (p) => `$(${p.map((v) => tex(exact(v))).join(', ')})$`;
   const move = (who, i) => `${who ? 'column' : 'row'} ${i + 1}`;
   const out = ['The first player picks the row and gets the first number in each cell. The second player picks the column and gets the second.'];
@@ -159,6 +163,6 @@ export async function solveGame(question, { talk, maths }) {
   if (!kind || (kind === 'zero' && TURNED.test(question))) return null;
   const table = (await talk.shaped(askTable(question, kind)))?.rows;
   if (!table || table.length < 2 || table[0].length < 2 || table.some((r) => r.length !== table[0].length) || !copied(table, question)) return null;
-  const text = kind === 'zero' ? zeroSumAnswer(table) : dominatedAnswer(table, { strict: /strict/i.test(question) && !/weak/i.test(question) });
+  const text = kind === 'zero' ? zeroSumAnswer(table) : dominatedAnswer(table, { strict: /strict/i.test(question) && !/weak/i.test(question), equilibrium: /equilibri/i.test(question) });
   return text && !maths(text).length ? text : null;
 }
