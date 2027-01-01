@@ -7,8 +7,9 @@ const NUMBER = { type: 'number' };
 const KINDS = { 'zero-sum: value and mixed strategies': 'zero', 'two payoffs in each cell: delete dominated moves': 'pairs', other: null };
 const say = (text) => [{ role: 'user', parts: [{ text }] }];
 
-export const askKind = (question) => ({ messages: say(`${question}\n\nWhich kind of game question is this? Do not solve it.`), schema: shape({ task: { enum: Object.keys(KINDS) } }), most: 60 });
+export const askKind = (question) => ({ kind: 'game', messages: say(`${question}\n\nWhich kind of game question is this? Do not solve it.`), schema: shape({ task: { enum: Object.keys(KINDS) } }), most: 60 });
 export const askTable = (question, kind) => ({
+  kind: 'game',
   messages: say(`${question}\n\nCopy the payoff table from this game. Do not solve it. One list per row (d1, then d2, and so on), ${kind === 'zero' ? 'each entry a single number.' : 'each entry [first player, second player].'}`),
   schema: rowsOf(kind === 'zero' ? NUMBER : { type: 'array', minItems: 2, maxItems: 2, items: NUMBER }),
   most: 700,

@@ -281,3 +281,15 @@ test('a quiz question has to pass every try, with its choices in a different ord
   assert.ok(places.size >= 3);
   assert.deepEqual(found.find((f) => f.kind === 'quiz').gone, ['What is 2?']);
 });
+
+test('the time left goes down as it works, and the percentage only goes up', async () => {
+  const { runner } = start();
+  const seen = [];
+  runner.watch((s) => { if (s.busy && !s.checking) seen.push([s.percent, s.time]); });
+  await runner.start('M1');
+  const percents = seen.map(([p]) => p);
+  assert.deepEqual(percents, [...percents].sort((a, b) => a - b));
+  assert.ok(new Set(percents).size > 8 && percents.at(-1) === 100, String(percents));
+  const times = seen.map(([, t]) => t).filter((t) => t !== null);
+  assert.ok(times.length > 5 && times.at(-1) === 0);
+});

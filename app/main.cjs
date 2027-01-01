@@ -143,7 +143,7 @@ function handleModules() {
   handle('read', (code) => library.read(code));
   handle('text', (code, file) => library.text(code, file));
   handle('write', (code, what) => { library.write(code, what); return { ok: true }; });
-  handle('bring', (code, paths) => library.bring(code, paths));
+  handle('bring', (code, paths) => library.bring(code, paths, (step) => win?.webContents.send('module:step', step)));
   handle('scanned', (code, name, pictures) => library.scanned(code, name, pictures));
   handle('reading', (code, file) => library.reading(code, file));
   handle('keepReading', (code, file, pages, markdown) => { library.keepReading(code, file, pages, markdown); return { ok: true }; });

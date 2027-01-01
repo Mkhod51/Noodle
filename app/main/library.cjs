@@ -115,8 +115,9 @@ function createLibrary({ dir, unzip, trash, downloads }) {
     return { pdfs, skipped };
   }
 
-  // Copies PDFs in and leaves the student's own files where they are. The same file twice is only added once.
-  async function bring(code, paths) {
+  // Copies PDFs in and leaves the student's own files where they are. The same file twice is only added once. onStep hears
+  // how many are in, { done, total }.
+  async function bring(code, paths, onStep = () => {}) {
     const at = path.join(mine(code), 'files');
     fs.mkdirSync(at, { recursive: true });
     const temps = [];
@@ -125,7 +126,10 @@ function createLibrary({ dir, unzip, trash, downloads }) {
       const added = [];
       let same = 0;
       const there = new Map(entries(at).filter((e) => e.isFile()).map((e) => [e.name.toLowerCase(), e.name]));
-      for (const pdf of pdfs) {
+      for (const [i, pdf] of pdfs.entries()) {
+        onStep({ done: i, total: pdfs.length });
+        // So the rest of Noodle can carry on between files.
+        await new Promise(setImmediate);
         const bytes = fs.readFileSync(pdf.at);
         const base = path.basename(pdf.at).replace(/\.pdf$/i, '').normalize('NFC').replace(/[/\\:]/g, '-').trim() || 'File';
         let name = `${base}.pdf`;

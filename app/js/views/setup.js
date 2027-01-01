@@ -9,6 +9,7 @@ import { photosIn } from '../scan.js';
 import { MOSTLY } from '../setup/reader.js';
 import { partRow } from './ask.js';
 import { checksRow } from './checks.js';
+import { sayLeft } from '../setup/pace.js';
 
 const button = (name, onclick, primary = false) => h('button', { type: 'button', class: primary ? 'btn primary' : 'btn', onclick }, name);
 const soft = (...text) => h('p', { class: 'soft' }, ...text);
@@ -101,9 +102,12 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
   // ---------- Files ----------
   const said = h('p', { class: 'soft', role: 'status', hidden: true });
   const say = (text) => { said.textContent = text; said.hidden = !text; };
+  const arrivingSaid = h('span', { class: 'soft num', role: 'status' });
+  const arrivingBar = bar(0);
+  const arriving = reveal(false, h('div', { class: 'setup-progress arriving' }, h('div', {}, arrivingSaid), arrivingBar));
   const bring = async (paths) => {
     if (!paths.length) return;
-    say('Adding your files…');
+    say('');
     drop.inert = true;
     try {
       const { added, same, skipped, bad } = await setup.bring(code, paths);
@@ -330,6 +334,7 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
   const percent = h('strong', { class: 'num' });
   const progressBar = bar(0);
   const status = h('span', { class: 'soft' });
+  const timeLeft = h('span', { class: 'soft num', role: 'status', hidden: true });
   const canRun = !!tutor.mac();
   const panes = { ...(canRun && { mac: macPane() }), claude: claudePane(), chatgpt: chatgptPane(), paste: pastePane() };
   const ways = [...(canRun ? [{ id: 'mac', name: 'This Mac' }] : []), { id: 'claude', name: 'Claude' }, { id: 'chatgpt', name: 'ChatGPT' }, { id: 'paste', name: 'Copy and paste' }];
@@ -348,7 +353,7 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
   const instructions = reveal(true, fold('Read the instructions the AI gets', guideText()));
   const work = h('section', {}, h('h2', {}, 'Set up with AI'),
     soft('Splits your lectures into topics, files every question under one, and writes answers and quizzes. AI makes mistakes, so check anything that looks wrong.'),
-    h('div', { class: 'setup-progress' }, h('div', {}, percent, status), progressBar),
+    h('div', { class: 'setup-progress' }, h('div', {}, percent, status), progressBar, timeLeft),
     h('div', { class: 'segments', role: 'radiogroup', 'aria-label': 'How to set it up' }, segments), warning, folds, instructions);
   const ready = h('section', { class: 'setup-done' }, h('h2', {}, 'It’s all set up'), soft('Add new files here as they come out, and only those get set up.'), button(`Open ${code}`, () => go({ view: 'module', mod: mod.id }), true));
   const checking = checksRow(setup, mod, { hasModel: tutor.hasModel });
@@ -532,6 +537,18 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
   });
   const keep = h('button', { type: 'button', class: 'btn', hidden: true, onclick: () => { sure = false; remove.textContent = 'Remove this module'; keep.hidden = true; } }, 'Keep it');
 
+  // Copying files in, looking through them, and reading the scanned ones.
+  function drawAdding() {
+    const now_ = setup.adding();
+    const mine = now_?.code === code;
+    arriving.show(mine);
+    if (!mine) return;
+    const { what, file, done, total, time } = now_;
+    arrivingBar.set(total ? (100 * done) / total : 0);
+    arrivingSaid.textContent = { copy: total ? `Adding file ${done + 1} of ${total}` : 'Opening your files', look: `Looking through file ${done + 1} of ${total}`, read: `Reading the scanned pages in ${file && titleOf(file)}: ${done} of ${total}` }[what]
+      + (time === null ? what === 'read' ? '. The first page can take half a minute.' : '…' : `. ${sayLeft(time)}.`);
+  }
+
   let looked = false;
   async function draw() {
     const got = await setup.state(code).catch(() => null);
@@ -541,8 +558,16 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
     checking.now(now.mod);
     if (!looked) { looked = true; setup.findScans(code, now.setup).catch(() => {}); }
     drawFiles();
-    percent.textContent = `${now.progress.percent}%`;
-    progressBar.set(now.progress.percent);
+    // The model on this Mac is followed closely. The others only say when a whole part is done.
+    const mac = setup.onMac.state;
+    const onMac = mac.code === code && mac.percent > 0 && !now.progress.done;
+    const along = onMac ? mac.percent : now.progress.percent;
+    percent.textContent = `${along}%`;
+    progressBar.set(along);
+    const going = (mac.busy && !mac.checking && mac.code === code) || (setup.runner.state.busy && setup.runner.state.code === code);
+    const time = onMac ? mac.time : setup.pacing(code, along);
+    timeLeft.hidden = !going && !(time && setup.claude.code === code);
+    timeLeft.textContent = `${sayLeft(time)}.${onMac && mac.later > 60 ? ` Checking it afterwards takes ${sayLeft(mac.later).replace(/ left$/, '').replace(/^./, (c) => c.toLowerCase())}, and you can use the module meanwhile.` : ''}`;
     const topics = now.mod.topics.filter((t) => !t.basic);
     const subs = topics.flatMap((t) => t.subtopics);
     status.textContent = subs.length ? `${plural(subs.length, 'subtopic')}, ${plural(subs.reduce((n, s) => n + s.questions.length, 0), 'question')}` : 'Not started';
@@ -557,13 +582,14 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
   const el = h('div', { class: 'screen settings setup' },
     h('header', { class: 'topbar drag' }, iconButton('left', 'Back', back), h('strong', {}, code), h('span', { class: 'soft' }, mod.name), h('span', { class: 'fill' }), button('Open the module', () => go({ view: 'module', mod: mod.id }))),
     h('main', { class: 'settings-main' }, ready, askSection, checkSection,
-      h('section', {}, h('h2', {}, 'Files'), getting.el, drop, said, filesNote, fileList), work,
+      h('section', {}, h('h2', {}, 'Files'), arriving, getting.el, drop, said, filesNote, fileList), work,
       h('section', {}, h('h2', {}, 'Remove'), soft('Its folder goes to the Bin, and your ticks are kept in case you put it back.'), h('div', { class: 'key' }, h('span', {}, remove, ' ', keep)))));
   // The first draw needs the files read, so these wait out of sight.
   for (const s of [work, ready, askSection, checkSection]) s.hidden = true;
   setup.hearScans(scanning.hear);
+  drawAdding();
   let timer = null;
-  const stop = setup.watch(() => { clearTimeout(timer); timer = setTimeout(draw, 60); });
+  const stop = setup.watch(() => { drawAdding(); clearTimeout(timer); timer = setTimeout(draw, 60); });
   const stopModel = tutor.watch(() => { if (way === 'mac' && !work.hidden) panes.mac.draw(); });
   draw();
   return { el, destroy() { gone = true; found.stop(); scanning.stop(); setup.hearScans(null); clearTimeout(timer); stop(); stopModel(); } };
