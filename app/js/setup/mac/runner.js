@@ -16,6 +16,8 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
   let stopped = false;
   let working = Promise.resolve();
   let wanted = null;
+  // Goes up each time something is started or stopped, so a start that was overtaken lets go.
+  let turn = 0;
   const go = (run) => async (...args) => { if (stopped) throw halt('stopped'); const got = await run(...args); if (stopped) throw halt('stopped'); return got; };
   let files = {};
   // Whether the free model has to read a file's pages from their pictures.
@@ -75,9 +77,13 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
 
   // Runs one piece of work after stopping whatever is going on, and says how it ended.
   async function begin(what, run) {
+    const mine = ++turn;
     stopped = true;
     if (state.busy) mac.stop();
+    // Said before waiting, so a second press finds it busy.
+    tell({ busy: true, why: null, problems: null, ...what });
     await working;
+    if (mine !== turn) { tell({ busy: false, checking: false, note: '' }); return undefined; }
     stopped = false;
     tell({ busy: true, why: null, problems: null, ...what });
     working = (async () => {
@@ -113,10 +119,22 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
     // Pausing the checks lasts until they are started again. Stopping the first pass keeps what is saved.
     stop() {
       const { checking } = state;
+      turn += 1;
       stopped = true;
       mac.stop();
       remember(checking ? { paused: true } : { code: null });
       if (checking) tell({ paused: true });
+    },
+    // Takes a module away with nothing being written to it. Checks on the other modules go on afterwards.
+    async without(code, remove) {
+      const { checking } = state;
+      if (!state.busy || (!checking && state.code !== code)) return remove();
+      turn += 1;
+      stopped = true;
+      mac.stop();
+      if (!checking) remember({ code: null });
+      await working;
+      try { return await remove(); } finally { if (!state.paused) runner.check(); }
     },
     // What was going on when Noodle closed goes on again.
     async resume({ code = null, paused = false } = {}) {

@@ -253,3 +253,24 @@ test('checks can be paused, and go on again when Noodle opens', async () => {
   await other.runner.resume({ code: 'M1' });
   assert.deepEqual([other.runner.state.done, unchecked(other.saved.mod).length], [true, 0]);
 });
+
+test('pressing Start twice works through a module once, and Stop straight after Start stops it', async () => {
+  const { runner, asked } = start();
+  await Promise.all([runner.start('M1'), runner.start('M1')]);
+  assert.equal(asked.filter((a) => a.startsWith('You name the parts')).length, 2);
+  const other = start();
+  const going = other.runner.start('M1');
+  other.runner.stop();
+  await going;
+  assert.deepEqual([other.runner.state.busy, other.asked.length, other.memory.code], [false, 0, null]);
+});
+
+test('taking a module away waits for its check to stop, and doesn’t leave the checks paused', async () => {
+  let take = null;
+  const { saved, runner, memory } = start((system) => { if (system.startsWith('You check')) take?.(); return undefined; });
+  let gone = null;
+  take = () => { take = null; gone = runner.without('M1', async () => { const { busy } = runner.state; saved.mod.topics = []; return { ok: true, busy }; }); };
+  await runner.start('M1');
+  assert.deepEqual(await gone, { ok: true, busy: false });
+  assert.deepEqual([runner.state.paused, memory.paused, saved.mod.topics], [false, false, []]);
+});

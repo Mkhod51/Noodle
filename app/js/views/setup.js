@@ -524,8 +524,7 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
   const remove = button('Remove this module', async () => {
     if (!sure) { sure = true; remove.textContent = `Move ${code} to the Bin?`; keep.hidden = false; keep.focus(); return; }
     setup.stopChatgpt();
-    if (setup.onMac.state.code === code) setup.onMac.stop();
-    const got = await noodle.modules.remove(code);
+    const got = await setup.onMac.without(code, () => noodle.modules.remove(code));
     if (!got.ok) { toast(got.error || 'It couldn’t be removed'); return; }
     await reload();
     go({ view: 'menu' });
