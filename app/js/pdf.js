@@ -24,6 +24,10 @@ let readings = async () => null;
 export const useReadings = (find) => { readings = find; };
 const readingOf = async (file, number) => (await readings(file).catch(() => null))?.[number] || null;
 // After a page has been read, its lines are looked up again.
+// After the student's modules are updated from git, a file with the same name can hold something else.
+export function forgetFiles(code) {
+  for (const file of files.keys()) if (file.startsWith(`${code}/`)) { files.delete(file); forgetLines(file); }
+}
 export function forgetLines(file) { for (const key of lineCache.keys()) if (key.startsWith(`${file}#`)) lineCache.delete(key); }
 
 const sharpness = () => Math.min(3, Math.max(2, window.devicePixelRatio || 1));
