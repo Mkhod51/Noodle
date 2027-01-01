@@ -1,8 +1,8 @@
 // How long a scan on the iPhone may take, and how long straightening a photo may.
 const PHONE = 10 * 60 * 1000;
-const PHOTO = 20000;
-// Apple's reader takes a second or two a page, and longer the first time.
-const READ = 60000;
+const PHOTO = 60000;
+// Apple's reader takes under a second a page, but half a minute before the first one.
+const READ = 3 * 60 * 1000;
 // How long the helper gets to put the scanner away and give the keyboard back.
 const TIDY = 1500;
 // The largest photo to take in, in bytes.

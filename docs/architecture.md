@@ -276,7 +276,7 @@ The subtopic that is open is checked first. The student's own questions go ahead
 
 A page with no text of its own, or only the hidden text some scanners add, is read twice. `js/setup/reader.js` does it, and the results go in `reading/`, never in the PDF.
 
-1. Apple's reader (`scan read`) gives each line of print and exactly where it is, in a few seconds. It gets formulas wrong. `layOut()` in `js/scans.js` puts the lines in order, and takes an open book one page after the other.
+1. Apple's reader (`scan read`) gives each line of print and exactly where it is, in under a second, or half a minute for the first page. It gets formulas wrong. `layOut()` in `js/scans.js` puts the lines in order, and takes an open book one page after the other.
 2. When a module is set up on this Mac, the free model copies the same page out as Markdown, which gets formulas and tables right but says nothing about where they are. `lineUp()` matches the two word by word and gives each line its formulas. If fewer than 8 in 10 words agree, even on a second try, Apple's text is kept and the page goes in `checks`.
 
 `pdf.js` gives those lines for a scanned page wherever it would give the page's own text, so the rest of Noodle doesn't know the difference: cropping, every way of setting up, the assistant, copying and highlighting. The first reading happens as soon as a file is added. Claude and ChatGPT get it with pictures of the pages.
