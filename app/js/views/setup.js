@@ -92,10 +92,10 @@ const MAC_WHY = {
   stuck: 'Noodle couldn’t save this part. You can do it with one of the other ways, then carry on here.',
 };
 
-// A module's files, what each is for, and the ways to have an AI set it up.
 // Pages that were scanned but not added yet, by module, so looking at something else doesn't lose them.
 const scannedFor = new Map();
 
+// A module's files, what each is for, and the ways to have an AI set it up.
 export function setupView({ mod, go, back, setup, saved, reload, state, tutor }) {
   const { noodle } = window;
   const { code } = mod;
@@ -116,8 +116,9 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
       const { added, same, skipped, bad } = await setup.bring(code, paths);
       if (added.length) { found.clear(); getting.close(); }
       const other = skipped.filter((s) => /\.(pptx?|docx?|key|odp|odt|rtf)$/i.test(s));
+      const unopened = [...bad, ...skipped.filter((s) => /\.zip$/i.test(s)).map((s) => s.split('/').at(-1))];
       say([added.length ? `Added ${plural(added.length, 'file')}.` : 'No new files were added.', same && `${plural(same, 'file')} ${same === 1 ? 'was' : 'were'} already here.`,
-        bad.length && `Couldn’t open ${bad.join(', ')}.`,
+        unopened.length && `Couldn’t open ${unopened.join(', ')}.`,
         other.length && `${plural(other.length, 'file')} ${other.length === 1 ? 'isn’t a PDF' : 'aren’t PDFs'}, so save ${other.length === 1 ? 'it' : 'them'} as PDF first: ${other.map((s) => s.split('/').at(-1)).slice(0, 6).join(', ')}${other.length > 6 ? ' and more' : ''}.`].filter(Boolean).join(' '));
     } catch (e) { say(e.message); }
     drop.inert = getting.el.inert = false;
