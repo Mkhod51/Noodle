@@ -14,11 +14,13 @@ export function createProgress(data, save, log = () => {}) {
   const confidence = data.confidence || {};
   const exams = data.exams || {};
   const id = (mod, item) => `${mod.id}/${item.id}`;
-  const flip = (map, name, key) => {
-    if (map[key]) delete map[key]; else map[key] = true;
+  // A page can still show a subtopic that better ones have replaced. What is done there goes to all of them.
+  const replaced = new Map();
+  const ids = (mod, sub) => replaced.get(id(mod, sub)) || [id(mod, sub)];
+  const put = (map, name, keys, value) => {
+    for (const key of keys) if (value) map[key] = value; else delete map[key];
     save(name, map);
-    log(`${name === 'done' ? 'sub' : 'q'}:${key}`, !!map[key]);
-    return !!map[key];
+    return value;
   };
   const counted = (list) => list.filter((s) => !s.optional);
   const tally = (mod, list) => {
@@ -28,24 +30,25 @@ export function createProgress(data, save, log = () => {}) {
   };
 
   return {
-    isDone: (mod, sub) => !!done[id(mod, sub)],
+    isDone: (mod, sub) => ids(mod, sub).every((key) => done[key]),
     toggleDone(mod, sub) {
-      const now = flip(done, 'done', id(mod, sub));
-      if (now && skipped[id(mod, sub)]) this.toggleSkipped(mod, sub);
+      const keys = ids(mod, sub);
+      const now = put(done, 'done', keys, !this.isDone(mod, sub));
+      log(`sub:${keys[0]}`, now);
+      if (now && this.isSkipped(mod, sub)) this.toggleSkipped(mod, sub);
       return now;
     },
     // Put off on purpose. It still counts as left to do, but nothing suggests it until you unskip it.
-    isSkipped: (mod, sub) => !!skipped[id(mod, sub)],
-    toggleSkipped(mod, sub) {
-      const key = id(mod, sub);
-      if (skipped[key]) delete skipped[key]; else skipped[key] = true;
-      save('skipped', skipped);
-      return !!skipped[key];
-    },
+    isSkipped: (mod, sub) => ids(mod, sub).every((key) => skipped[key]),
+    toggleSkipped(mod, sub) { return put(skipped, 'skipped', ids(mod, sub), !this.isSkipped(mod, sub)); },
     skippedIn: (mod, subs = mod.subtopics) => subs.filter((s) => skipped[id(mod, s)]).length,
     // A question can sit under one subtopic only, but its number can repeat in another module.
     isAnswered: (mod, q) => !!answered[id(mod, q)],
-    toggleAnswered: (mod, q) => flip(answered, 'answered', id(mod, q)),
+    toggleAnswered(mod, q) {
+      const now = put(answered, 'answered', [id(mod, q)], !answered[id(mod, q)]);
+      log(`q:${id(mod, q)}`, now);
+      return now;
+    },
 
     // One label at a time, or null. Choosing the current one again takes it off. Ticking leaves it alone.
     label: (mod, q) => labels[id(mod, q)] || null,
@@ -63,12 +66,9 @@ export function createProgress(data, save, log = () => {}) {
       return { done: n, total: all.length, percent: all.length ? Math.round((100 * n) / all.length) : 0 };
     },
 
-    confidence: (mod, sub) => confidence[id(mod, sub)] || 0,
+    confidence: (mod, sub) => confidence[ids(mod, sub)[0]] || 0,
     setConfidence(mod, sub, level) {
-      const key = id(mod, sub);
-      if (!level || confidence[key] === level) delete confidence[key]; else confidence[key] = level;
-      save('confidence', confidence);
-      return confidence[key] || 0;
+      return put(confidence, 'confidence', ids(mod, sub), level === this.confidence(mod, sub) ? 0 : level) || 0;
     },
     averageConfidence(mod) {
       const rated = mod.subtopics.map((s) => confidence[id(mod, s)]).filter(Boolean);
@@ -77,6 +77,7 @@ export function createProgress(data, save, log = () => {}) {
 
     // When a subtopic is replaced by better ones, what you did with it goes to all of them. Nothing new is counted as done today.
     carry(mod, { from, to }) {
+      if (to.length) replaced.set(`${mod.id}/${from}`, to.map((now) => `${mod.id}/${now}`));
       for (const [name, map] of [['done', done], ['skipped', skipped], ['confidence', confidence]]) {
         const had = map[`${mod.id}/${from}`];
         if (!had) continue;

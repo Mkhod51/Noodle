@@ -111,3 +111,22 @@ test('skipped subtopics are passed over, still count as left, and stop being ski
   assert.equal(p.toggleSkipped(m, c), false);
   assert.equal(p.next(m), c);
 });
+
+test('ticking a subtopic that better ones have replaced ticks all of them, and counts once', () => {
+  const log = [];
+  const saves = [];
+  const p = createProgress({ confidence: { 'm/old': 2 } }, (k, v) => saves.push([k, structuredClone(v)]), (...what) => log.push(what));
+  const m = mod();
+  p.carry(m, { from: 'old', to: ['a', 'b'] });
+  assert.deepEqual(saves.at(-1), ['confidence', { 'm/a': 2, 'm/b': 2 }]);
+  // A page that is still open on the old one.
+  const old = sub('old');
+  assert.equal(p.confidence(m, old), 2);
+  assert.equal(p.toggleDone(m, old), true);
+  assert.deepEqual([saves.at(-1), log], [['done', { 'm/a': true, 'm/b': true }], [['sub:m/a', true]]]);
+  assert.equal(p.isDone(m, old), true);
+  assert.equal(p.setConfidence(m, old, 4), 4);
+  assert.deepEqual([p.confidence(m, m.subtopics[0]), p.confidence(m, m.subtopics[1])], [4, 4]);
+  assert.equal(p.toggleDone(m, old), false);
+  assert.deepEqual(saves.at(-1), ['done', {}]);
+});
