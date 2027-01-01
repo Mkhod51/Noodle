@@ -23,6 +23,11 @@ export function nextTo(lectures, id, step) {
   return at < 0 ? null : lectures[at + step] || null;
 }
 
+// Which lesson on Echo360 a link leads to, or null.
+export function lessonOf(url) {
+  try { return decodeURIComponent(new URL(url).pathname.match(/^\/lesson\/([^/]+)/)[1]); } catch { return null; }
+}
+
 export const lectureName = (l) => (l.extra ? `Catch-up, week ${l.week}` : `Lecture ${l.number}`);
 
 // 2026-10-05 as Mon 5 Oct.

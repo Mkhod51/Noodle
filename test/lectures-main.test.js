@@ -145,6 +145,9 @@ class Contents extends EventEmitter {
   loadURL(url) { this.loads.push(url); return Promise.resolve(); }
   send(channel, value) { this.emit('sent', channel, value); }
   close() { this.gone = true; }
+  reload() { this.reloads = (this.reloads || 0) + 1; }
+  scripts = [];
+  mainFrame = { executeJavaScript: async (script) => { this.scripts.push(script); } };
 }
 class View {
   webContents = new Contents();
@@ -155,6 +158,7 @@ class View {
 }
 
 function setUp() {
+  const saved = {};
   const views = [];
   const outside = [];
   const states = [];
@@ -166,10 +170,10 @@ function setUp() {
     contentView: { addChildView: (v) => views.push(v), removeChildView: (v) => views.splice(views.indexOf(v), 1) },
   });
   win.webContents.on('sent', (channel, value) => { if (channel === 'lecture:state') states.push(value.status); });
-  const lectures = createLectures({ WebContentsView: View, session: { fromPartition: () => ses }, openExternal: (url) => outside.push(url), getWindow: () => win, store: { get() {}, set() {} }, preload: 'p' });
+  const lectures = createLectures({ WebContentsView: View, session: { fromPartition: () => ses }, openExternal: (url) => outside.push(url), getWindow: () => win, store: { get: (key) => saved[key], set() {} }, preload: 'p' });
   const open = () => lectures.open({ url: LESSON, title: 'Made up', bounds: AREA });
   const arrive = (url) => views[0].webContents.emit('did-navigate', {}, url, 200);
-  return { lectures, views, outside, states, win, open, arrive };
+  return { lectures, views, saved, outside, states, win, open, arrive };
 }
 
 test('after signing in it goes to the lesson once, and never loops', () => {
@@ -262,4 +266,43 @@ test('only Noodle\'s own pages are answered, and closing leaves nothing behind',
   assert.deepEqual([win.listenerCount('closed'), win.listenerCount('resize'), win.webContents.listenerCount('did-navigate')], [0, 0, 0]);
   last.webContents.emit('did-navigate', {}, LESSON, 200);
   assert.equal(views.length, 0);
+});
+
+test('a lecture waits behind Settings where it was, and only its own link brings it back', () => {
+  const { lectures, views, saved, states, open, arrive } = setUp();
+  assert.equal(lectures.hide().ok, false);
+  open();
+  arrive(LESSON);
+  const [video, card] = views;
+  lectures.setCard({ open: true });
+  lectures.hide();
+  assert.deepEqual([video.visible, card.visible, video.webContents.scripts.length], [false, false, 1]);
+  // Something that arrives meanwhile doesn't put it on top of Settings.
+  arrive(LESSON);
+  assert.equal(video.visible, false);
+  assert.deepEqual([open().ok, views.length, views[0] === video, video.visible, card.visible, states.at(-1)], [true, 2, true, true, true, 'ready']);
+  assert.deepEqual([lectures.about().open, video.webContents.loads.length, card.webContents.reloads], [true, 1, undefined]);
+  // The card shows a setting that was changed.
+  lectures.hide();
+  saved.settings = { theme: 'light' };
+  open();
+  assert.equal(card.webContents.reloads, 1);
+  lectures.hide();
+  lectures.open({ url: LESSON.replace('G_1', 'G_2'), bounds: AREA });
+  assert.ok(video.webContents.gone && views[0] !== video);
+});
+
+test('a link to another lecture starts its own conversation, without the first one\'s title', () => {
+  const { lectures, views, win, arrive } = setUp();
+  const lessons = [];
+  win.webContents.on('sent', (channel, value) => { if (channel === 'lecture:state') lessons.push(value.lesson); });
+  lectures.open({ url: LESSON, title: 'Made up', bounds: AREA, about: { name: 'Lecture 1', module: 'XX1', title: 'Made up', topics: 'Lids' } });
+  // Echo360 can send the link to a longer name for the same lecture.
+  arrive(LESSON.replace('G_1', 'G_1_2026'));
+  lectures.keepChat({ turns: [], draft: 'first' });
+  assert.equal(lectures.about().about.title, 'Made up');
+  arrive(LESSON.replace('G_1', 'G_2'));
+  assert.deepEqual(lectures.about(), { ok: true, about: { module: 'XX1', name: 'Another lecture' }, open: false, chat: null });
+  assert.equal(views[1].webContents.reloads, 1);
+  assert.deepEqual([lessons[0], lessons.at(-1)], ['G_1:two:three', 'G_2:two:three']);
 });

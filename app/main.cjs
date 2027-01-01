@@ -283,6 +283,7 @@ function handleLectures() {
   ));
   handle('open', ['page'], (lecture) => lectures.open(lecture));
   handle('bounds', ['page'], (bounds) => lectures.setBounds(bounds));
+  handle('hide', ['page'], () => lectures.hide());
   handle('close', ['page', 'card'], () => lectures.close());
   handle('reload', ['page', 'card'], () => lectures.reload());
   handle('card', ['page', 'card'], (card) => lectures.setCard(card));
@@ -317,6 +318,9 @@ else {
     handleConnections();
     Menu.setApplicationMenu(buildMenu((name) => win && win.webContents.send('command', name)));
     openWindow();
+    if (store.damaged) {
+      dialog.showMessageBox(win, { type: 'warning', message: 'Your progress file was damaged', detail: `${store.damaged.rescued ? 'Noodle is using its last good copy, from just before.' : 'There was no good copy of it, so your ticks start again.'} The damaged file is kept as ${path.basename(store.damaged.file)}, beside progress.json in Noodle’s folder.` });
+    }
     app.on('activate', () => { if (!win) openWindow(); else win.show(); });
   });
 

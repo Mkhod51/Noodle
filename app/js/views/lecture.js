@@ -1,5 +1,5 @@
 import { h, iconButton } from '../dom.js';
-import { lectureName, loadLectures, nextTo } from '../lectures.js';
+import { lectureName, lessonOf, loadLectures, nextTo } from '../lectures.js';
 import { toInlineHtml } from '../markdown.js';
 
 // Only one lecture is ever open, so the player's messages go to whichever screen that is.
@@ -49,10 +49,17 @@ export function lectureView({ mod, id, go, back }) {
     reason.hidden = !why;
     again.hidden = !canRetry;
   };
-  const nameIt = () => { title.innerHTML = toInlineHtml(lecture.title); title.title = title.textContent; };
+  // A link inside Echo360 can lead to a lecture that isn't in the list.
+  let other = false;
+  const nameIt = () => { if (other) { name.textContent = 'Another lecture'; title.textContent = title.title = ''; return; } title.innerHTML = toInlineHtml(lecture.title); title.title = title.textContent; };
 
-  function state({ status, host = '' }) {
+  function state({ status, host = '', lesson = null }) {
     if (!lecture) return;
+    if (lesson && lesson !== lessonOf(lecture.url)) {
+      const to = lectures.find((l) => lessonOf(l.url) === lesson);
+      if (to) { go({ view: 'lecture', mod: mod.id, lecture: to.id }, { replace: true }); return; }
+      other = true;
+    }
     if (area.dataset.status !== status) area.dataset.status = status;
     ask.disabled = status !== 'ready';
     if (status === 'signin') title.textContent = title.title = SIGN_IN;
@@ -106,11 +113,11 @@ export function lectureView({ mod, id, go, back }) {
 
   return {
     el,
-    destroy() {
+    destroy(next) {
       gone = true;
       onScreen = null;
       watch.disconnect();
-      noodle.lectureClose();
+      if (next?.view === 'settings') noodle.lectureHide(); else noodle.lectureClose();
     },
     commands: { next: () => move(1), previous: () => move(-1) },
   };

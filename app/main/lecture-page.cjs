@@ -1,4 +1,4 @@
-// The first two run inside Echo360's page, so they can use nothing from outside themselves,
+// These three run inside Echo360's page, so they can use nothing from outside themselves,
 // and whatever they send back is checked here before anything else sees it.
 
 function readVideos() {
@@ -23,6 +23,18 @@ function readPlayerData() {
   return found.join('\n').slice(0, 5000000);
 }
 
+// Leaves a video where it is while something else is on screen.
+function pauseVideos() {
+  const look = (doc) => {
+    for (const video of doc.querySelectorAll('video')) video.pause();
+    if (doc.fullscreenElement) doc.exitFullscreen();
+    for (const frame of doc.querySelectorAll('iframe')) {
+      try { if (frame.contentDocument) look(frame.contentDocument); } catch { /* another site's frame */ }
+    }
+  };
+  look(document);
+}
+
 const LONGEST = 24 * 60 * 60;
 
 // A lecture can have a video for the slides and another for the camera. The longest is the lecture.
@@ -36,4 +48,4 @@ function pickVideo(answer) {
   return { time, duration, playing: best.playing === true };
 }
 
-module.exports = { readVideos, readPlayerData, pickVideo };
+module.exports = { readVideos, readPlayerData, pauseVideos, pickVideo };

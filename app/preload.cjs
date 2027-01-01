@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('noodle', {
   onAiText: (fn) => ipcRenderer.on('ai:text', (_e, id, text) => fn(id, text)),
   lectureOpen: (lecture) => ipcRenderer.invoke('lecture:open', lecture),
   lectureBounds: (bounds) => ipcRenderer.invoke('lecture:bounds', bounds),
+  lectureHide: () => ipcRenderer.invoke('lecture:hide'),
   lectureClose: () => ipcRenderer.invoke('lecture:close'),
   lectureReload: () => ipcRenderer.invoke('lecture:reload'),
   lectureCard: (card) => ipcRenderer.invoke('lecture:card', card),

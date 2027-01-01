@@ -138,7 +138,7 @@ export function aboutLecture({ name, module, title, topics }, now, asked, earlie
   const { before, after, elsewhere } = chooseWords(now.cues, { ...asked, time: now.time, earlier });
   const minute = asked.kind === 'minute';
   const text = [
-    `Module: ${module}\n${name}: ${title}\nAsked at ${clock(now.time)}${now.duration ? ` of ${clock(now.duration)}` : ''}`,
+    `Module: ${module}\n${[name, title].filter(Boolean).join(': ')}\nAsked at ${clock(now.time)}${now.duration ? ` of ${clock(now.duration)}` : ''}`,
     tag('lecture_topics', topics),
     !now.cues && '(This lecture has no transcript.)',
     tag('said_elsewhere_in_the_lecture', elsewhere),
@@ -232,6 +232,7 @@ const MAC = {
   memory: 'Your Mac ran out of memory for the model. Close some apps and try again.',
   busy: 'The model on this Mac is taking too long. Try again in a moment.',
   long: 'That reply ran too long and was cut short.',
+  full: 'That’s more than the model on this Mac can read at once. Make your message shorter, or press Start over.',
   cut: 'The model stopped before finishing.',
 };
 

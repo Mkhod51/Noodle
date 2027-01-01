@@ -1,5 +1,6 @@
 import { loadModules } from './modules.js';
 import { forget } from './course.js';
+import { forgetFiles } from './pdf.js';
 import { createSetup } from './setup/service.js';
 import { createChecked } from './checked.js';
 import { createProgress } from './progress.js';
@@ -93,7 +94,7 @@ async function reload() {
 // For someone who keeps their modules in a git repo.
 async function update() {
   const result = await window.noodle.modules.update();
-  if (result.ok) { modules.forEach((m) => forget(m.code)); await reload(); }
+  if (result.ok) { modules.forEach((m) => { forget(m.code); forgetFiles(m.code); }); await reload(); }
   return result;
 }
 
@@ -182,7 +183,7 @@ function move(kind) {
 // `within` is for moving between subtopics, where the bar at the top stays and only the pages change.
 function draw(within = false) {
   if (shown && screen) shown.scroll = screen.el.scrollTop;
-  screen?.destroy?.();
+  screen?.destroy?.(history[history.length - 1]);
   if (!within) closePop();
   const from = shown;
   let place = history[history.length - 1];
@@ -194,6 +195,8 @@ function draw(within = false) {
     place = history[history.length - 1];
     mod = modules.find((m) => m.id === place.mod);
   }
+  // A lecture waits behind Settings. Going anywhere else from there closes it.
+  if (from?.view === 'settings' && !['settings', 'lecture'].includes(place.view)) window.noodle.lectureClose();
   shown = place;
   const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, checked, openPlace, go, back, folder, update, setup, reload, state: place, from };
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
@@ -223,7 +226,7 @@ function command(name) {
     screen.commands?.zoom();
   } else if (name === 'settings') { if (history[history.length - 1].view !== 'settings') go({ view: 'settings' }); }
   else if (name === 'menu') { if (history.length > 1) { history.length = 1; move('out'); } }
-  // From the card over a lecture. Settings covers the lecture, so it closes, and Back opens it again.
+  // From the card over a lecture, which waits behind Settings until Back.
   else if (name === 'assistant') tutor.openSettings();
   else if (name === 'back') back();
   else screen.commands?.[name]?.();

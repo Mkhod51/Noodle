@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byWeek, lectureName, loadLectures, nextTo, shortDate } from '../app/js/lectures.js';
+import { byWeek, lectureName, loadLectures, lessonOf, nextTo, shortDate } from '../app/js/lectures.js';
 
 // Everything here is made up.
 const list = [
@@ -20,6 +20,11 @@ test('the lecture before or after, and nothing past the ends', () => {
   assert.equal(nextTo(list, 'L1', -1), null);
   assert.equal(nextTo(list, 'L3', 1), null);
   assert.equal(nextTo(list, 'L9', 1), null);
+});
+
+test('the lesson a link leads to', () => {
+  assert.equal(lessonOf('https://echo360.org.uk/lesson/G_1%3Atwo/classroom?x'), 'G_1:two');
+  for (const none of ['https://echo360.org.uk/home', 'nothing', undefined]) assert.equal(lessonOf(none), null);
 });
 
 test('a lecture is named by its number, a catch-up by its week', () => {

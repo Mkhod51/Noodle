@@ -1,7 +1,7 @@
 const { ECHO, canVisit, canOpen, isSignIn, isWeb, hostOf, lessonId, mediaIdIn } = require('./lecture-links.cjs');
 const { transcriptUrls, findMediaIds, parseTranscript, parseVtt } = require('./lecture-transcript.cjs');
 const { readCard, place, drag, remember, toWindow, isDrag } = require('./lecture-card.cjs');
-const { readVideos, readPlayerData, pickVideo } = require('./lecture-page.cjs');
+const { readVideos, readPlayerData, pauseVideos, pickVideo } = require('./lecture-page.cjs');
 
 const PARTITION = 'persist:lectures';
 const CARD_PAGE = 'noodle://app/app/card.html';
@@ -90,9 +90,9 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
   function setStatus(lecture, status, host = hostOf(contentsOf(lecture.video)?.getURL())) {
     if (current !== lecture || !alive(lecture.win)) return;
     lecture.status = status;
-    lecture.video.setVisible(status === 'signin' || status === 'ready');
-    lecture.card.setVisible(status === 'ready');
-    tell(lecture.win.webContents, 'lecture:state', { status, host });
+    lecture.video.setVisible(!lecture.hidden && (status === 'signin' || status === 'ready'));
+    lecture.card.setVisible(!lecture.hidden && status === 'ready');
+    tell(lecture.win.webContents, 'lecture:state', { status, host, lesson: lecture.key });
   }
 
   function tellCard(lecture) {
@@ -122,8 +122,16 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
       lecture.returned = true;
       load(lecture);
     } else if (lesson) {
+      if (lesson !== lecture.lesson.id) {
+        lecture.lesson = newLesson(lesson);
+        // A link inside Echo360 led to another lecture, so what was known about the first one no longer fits.
+        // The first page to arrive is the lecture that was asked for, whatever Echo360 calls it.
+        if (lecture.arrived) {
+          Object.assign(lecture, { key: lesson, title: '', about: { module: lecture.about.module, name: 'Another lecture' } });
+          contentsOf(lecture.card)?.reload();
+        }
+      }
       lecture.arrived = true;
-      if (lesson !== lecture.lesson.id) lecture.lesson = newLesson(lesson);
       setStatus(lecture, 'ready');
     } else if (!lecture.arrived) {
       // Some other page, such as choosing an institution, that the student has to get past.
@@ -189,6 +197,7 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
     if (typeof url !== 'string' || !canOpen(url)) return { ok: false, why: 'address' };
     const room = toWindow(bounds, win.webContents.getZoomFactor());
     if (!room) return { ok: false, why: 'bounds' };
+    if (current?.hidden && current.win === win && current.url === url && contentsOf(current.video) && contentsOf(current.card)) return show(room);
     close();
 
     const safe = { sandbox: true, contextIsolation: true, nodeIntegration: false };
@@ -197,11 +206,15 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
     const wanted = lessonId(url);
     const lecture = {
       win, video, card, url, wanted,
+      // What the conversation is kept under.
+      key: wanted,
       title: String(title ?? ''),
       about,
       bounds: room,
       lesson: newLesson(wanted),
       status: null,
+      hidden: false,
+      settings: JSON.stringify(store.get('settings')),
       open: false,
       // Whether the view is the size of the card yet. It follows `open`, once the page has had time to fade.
       shown: false,
@@ -227,6 +240,31 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
     layOut(lecture);
     load(lecture);
     card.webContents.loadURL(CARD_PAGE).catch(() => {});
+    return { ok: true };
+  }
+
+  // While Settings is up, the lecture waits behind it: paused, in the same place, with the card as it was.
+  function hide() {
+    const lecture = current;
+    if (!lecture) return { ok: false };
+    const focused = [lecture.video, lecture.card].some((view) => contentsOf(view)?.isFocused());
+    lecture.hidden = true;
+    lecture.video.setVisible(false);
+    lecture.card.setVisible(false);
+    if (contentsOf(lecture.video)) ask(contentsOf(lecture.video), pauseVideos);
+    if (focused) lecture.win.webContents.focus();
+    return { ok: true };
+  }
+
+  function show(room) {
+    const lecture = current;
+    const settings = JSON.stringify(store.get('settings'));
+    // The card's page only reads the settings as it opens.
+    if (settings !== lecture.settings) { lecture.settings = settings; lecture.card.webContents.reload(); }
+    Object.assign(lecture, { hidden: false, bounds: room });
+    layOut(lecture);
+    setStatus(lecture, lecture.status);
+    tellCard(lecture);
     return { ok: true };
   }
 
@@ -365,8 +403,8 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
   }
 
   // The card's page goes away with each lecture, so what it needs back is kept here.
-  const about = () => ({ ok: !!current, ...(current && { about: current.about, open: current.open, chat: chats.get(current.wanted) || null }) });
-  const keepChat = (chat) => { if (current) chats.set(current.wanted, chat); return { ok: !!current }; };
+  const about = () => ({ ok: !!current, ...(current && { about: current.about, open: current.open, chat: chats.get(current.key) || null }) });
+  const keepChat = (chat) => { if (current) chats.set(current.key, chat); return { ok: !!current }; };
 
   const toCard = (channel, value) => { if (current) tell(contentsOf(current.card), channel, value); };
 
@@ -377,7 +415,7 @@ function createLectures({ WebContentsView, session, openExternal, getWindow, sto
     return current && contents === contentsOf(current.card) ? 'card' : null;
   }
 
-  return { from, open, setBounds, close, reload, setCard, dragCard, now, about, keepChat, toCard };
+  return { from, open, hide, setBounds, close, reload, setCard, dragCard, now, about, keepChat, toCard };
 }
 
 module.exports = { createLectures };
