@@ -16,6 +16,12 @@ function createStore(file, delay = 250) {
   const backup = `${file}.bak`;
   const data = read(file) || read(backup) || {};
   let timer = null;
+  // A damaged file is kept beside the new one, in case something in it can be rescued.
+  let damaged = null;
+  if (fs.existsSync(file) && !read(file)) {
+    damaged = `${file}.damaged-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}`;
+    try { fs.copyFileSync(file, damaged, fs.constants.COPYFILE_EXCL); } catch { /* One from this second is already there. */ }
+  }
 
   function flush() {
     if (!timer) return;
@@ -30,6 +36,8 @@ function createStore(file, delay = 250) {
 
   return {
     all: () => data,
+    // Where a damaged file was kept, and whether anything was saved from before it.
+    damaged: damaged && { file: damaged, rescued: Object.keys(data).length > 0 },
     get: (key) => data[key],
     set(key, value) {
       data[key] = value;

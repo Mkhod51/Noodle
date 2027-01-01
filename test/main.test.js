@@ -29,9 +29,22 @@ test('a damaged file falls back to the last good copy', () => {
   fs.writeFileSync(file, '{"n": ');
   const again = createStore(file);
   assert.equal(again.get('n'), 1);
+  assert.deepEqual([fs.readFileSync(again.damaged.file, 'utf8'), again.damaged.rescued], ['{"n": ', true]);
   again.set('n', 3);
   again.flush();
   assert.equal(JSON.parse(fs.readFileSync(`${file}.bak`, 'utf8')).n, 1);
+});
+
+test('a damaged file with no good copy is kept beside the new one', () => {
+  const file = path.join(temp(), 'progress.json');
+  assert.equal(createStore(file).damaged, null);
+  fs.writeFileSync(file, '{"done": {"a": tru');
+  const store = createStore(file);
+  store.set('n', 1);
+  store.flush();
+  assert.equal(store.damaged.rescued, false);
+  assert.equal(fs.readFileSync(store.damaged.file, 'utf8'), '{"done": {"a": tru');
+  assert.equal(createStore(file).damaged, null);
 });
 
 test('requests cannot leave their folder', () => {
