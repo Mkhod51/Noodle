@@ -1,15 +1,17 @@
 // How long a scan on the iPhone may take, and how long straightening a photo may.
 const PHONE = 10 * 60 * 1000;
 const PHOTO = 20000;
+// Apple's reader takes a second or two a page, and longer the first time.
+const READ = 60000;
 // How long the helper gets to put the scanner away and give the keyboard back.
 const TIDY = 1500;
 // The largest photo to take in, in bytes.
 const LARGEST = 60 * 1024 * 1024;
 
-// Gets handwritten pages into Noodle, with a small helper, native/scan.swift. It opens the scanner on the student's iPhone,
-// or straightens a photo they pasted. Nothing is kept. `send(page, event)` tells the page { phone } once the iPhone was asked,
+// Gets scanned pages into Noodle, with a small helper, native/scan.swift. It opens the scanner on the student's iPhone,
+// straightens a photo they pasted, or reads the words on a printed page. Nothing is kept here. `send(page, event)` tells the page { phone } once the iPhone was asked,
 // { picture } for each page scanned, as a JPEG in base64, then { end: true, why } once, where why is null if all went well.
-function createScanning({ bin, spawn, send, phoneTime = PHONE, photoTime = PHOTO, tidyTime = TIDY }) {
+function createScanning({ bin, spawn, send, phoneTime = PHONE, photoTime = PHOTO, readTime = READ, tidyTime = TIDY }) {
   let current = null;
 
   // Runs the helper once. onLine gets each line it prints, and done says why it failed, or null.
@@ -48,6 +50,17 @@ function createScanning({ bin, spawn, send, phoneTime = PHONE, photoTime = PHOTO
     return { child, done, stop: () => end('stopped') };
   }
 
+  // Gives the helper a picture and waits for its one answer. `wanted` picks that out of what it prints.
+  async function once(mode, time, bytes, wanted) {
+    if (!bin) return { ok: false, why: 'noscan' };
+    if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > LARGEST) return { ok: false, why: 'unreadable' };
+    let got = null;
+    const job = run(mode, time, (event) => { got = wanted(event) || got; });
+    job.child.stdin.end(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    const why = await job.done;
+    return got ? { ok: true, ...got } : { ok: false, why: why || 'unreadable' };
+  }
+
   return {
     // One scan at a time. Asking again gives up on the one before.
     async phone(page) {
@@ -72,15 +85,9 @@ function createScanning({ bin, spawn, send, phoneTime = PHONE, photoTime = PHOTO
     stop(page) { if (current?.page === page) current.job.stop(); },
 
     // A photo, straightened and cut down to the paper.
-    async photo(bytes) {
-      if (!bin) return { ok: false, why: 'noscan' };
-      if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > LARGEST) return { ok: false, why: 'unreadable' };
-      let picture = null;
-      const job = run('photo', photoTime, (event) => { if (typeof event.page === 'string') picture = event.page; });
-      job.child.stdin.end(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
-      const why = await job.done;
-      return picture ? { ok: true, picture } : { ok: false, why: why || 'unreadable' };
-    },
+    photo: (bytes) => once('photo', photoTime, bytes, (event) => (typeof event.page === 'string' ? { picture: event.page } : null)),
+    // The words on a printed page: { text, at, tall, drop, sure } for each line, as native/scan.swift says.
+    read: (bytes) => once('read', readTime, bytes, (event) => (Array.isArray(event.lines) ? { lines: event.lines } : null)),
     close() { current?.job.stop(); },
   };
 }

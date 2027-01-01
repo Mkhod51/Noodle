@@ -3,10 +3,12 @@
 //   CS101/setup.json     what each file is for and how far setting it up has got
 //   CS101/files/*.pdf    the files the student added
 //   CS101/questions/, CS101/quiz/    text, one file for each question and each quiz
+//   CS101/reading/       what scanned files say: .md to read, .json with where each line is
 // It never overwrites or deletes a student's PDF.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { makePdf } = require('./paper.cjs');
 
 const CODE = /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,23}$/u;
 const TEXT = /^(questions|quiz)\/[a-z0-9][a-zA-Z0-9._-]*\.md$/;
@@ -144,6 +146,33 @@ function createLibrary({ dir, unzip, trash, downloads }) {
     }
   }
 
+  // Scanned pages become one PDF among the module's files, under a name that isn't taken.
+  function scanned(code, name, pictures) {
+    const at = path.join(mine(code), 'files');
+    if (!Array.isArray(pictures) || !pictures.length || pictures.length > 500) throw new Error('There are no pages to add.');
+    const pdf = makePdf(pictures.map((p) => Buffer.from(String(p), 'base64')));
+    fs.mkdirSync(at, { recursive: true });
+    const base = String(name || '').normalize('NFC').replace(/\.pdf$/i, '').replace(/[/\\:\x00-\x1f]/g, '-').replace(/^[.\s]+/, '').trim().slice(0, 80) || 'Scanned pages';
+    const there = new Set(entries(at).map((e) => e.name.toLowerCase()));
+    let file = `${base}.pdf`;
+    for (let n = 2; there.has(file.toLowerCase()); n += 1) file = `${base} ${n}.pdf`;
+    fs.writeFileSync(path.join(at, file), pdf, { flag: 'wx' });
+    return { ok: true, added: [{ file: `${code}/files/${file}`, from: file }], same: 0, skipped: [] };
+  }
+
+  // What a scanned file says. `file` is as in module.json, such as "CS101/files/Chapter 4.pdf".
+  function readingOf(code, file) {
+    const name = path.basename(String(file));
+    if (file !== `${code}/files/${name}` || !/\.pdf$/i.test(name)) throw new Error('That file isn’t in this module.');
+    return path.join(mine(code), 'reading', name.replace(/\.pdf$/i, ''));
+  }
+  const reading = (code, file) => { try { return readJson(`${readingOf(code, file)}.json`); } catch { return null; } };
+  function keepReading(code, file, pages, markdown) {
+    const at = readingOf(code, file);
+    writeSafely(`${at}.json`, `${JSON.stringify({ pages })}\n`);
+    writeSafely(`${at}.md`, markdown);
+  }
+
   // What has arrived in Downloads since a time, newest first. Only looks when asked, and changes nothing there.
   function arrived(since) {
     const at = downloads();
@@ -158,7 +187,7 @@ function createLibrary({ dir, unzip, trash, downloads }) {
   }
 
   return {
-    list, add, read, write, text, bring, arrived,
+    list, add, read, write, text, bring, arrived, scanned, reading, keepReading,
     where: (file) => { const at = path.join(dir(), file); return at.startsWith(dir() + path.sep) ? at : null; },
     // Goes to the Bin, so it can be put back.
     remove: async (code) => { await trash(mine(code)); return { ok: true }; },

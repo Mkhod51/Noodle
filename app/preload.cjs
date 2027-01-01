@@ -5,7 +5,7 @@ const ask = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 contextBridge.exposeInMainWorld('noodle', {
   load: () => ipcRenderer.invoke('store:all'),
   save: (key, value) => ipcRenderer.invoke('store:set', key, value),
-  modules: Object.fromEntries(['list', 'add', 'read', 'text', 'write', 'bring', 'arrived', 'remove', 'update', 'show', 'choose'].map((name) => [name, ask(`module:${name}`)])),
+  modules: Object.fromEntries(['list', 'add', 'read', 'text', 'write', 'bring', 'arrived', 'remove', 'update', 'show', 'choose', 'scanned', 'reading', 'keepReading'].map((name) => [name, ask(`module:${name}`)])),
   // Where a file dropped on the page is on this Mac.
   pathOf: (file) => webUtils.getPathForFile(file),
   chatgpt: Object.fromEntries(['status', 'in', 'cancel', 'out', 'models', 'ask', 'stop'].map((name) => [name, ask(`chatgpt:${name}`)])),
@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld('noodle', {
   onListen: (fn) => ipcRenderer.on('listen:event', (_e, event) => fn(event)),
   scanPhone: () => ipcRenderer.invoke('scan:phone'),
   scanPhoto: (bytes) => ipcRenderer.invoke('scan:photo', bytes),
+  // The words on a printed page, with where they are, read by macOS.
+  scanRead: (bytes) => ipcRenderer.invoke('scan:read', bytes),
   scanStop: () => ipcRenderer.send('scan:stop'),
   onScan: (fn) => ipcRenderer.on('scan:event', (_e, event) => fn(event)),
   onAiText: (fn) => ipcRenderer.on('ai:text', (_e, id, text) => fn(id, text)),

@@ -5,8 +5,9 @@
 //              {"phone":"name"} once the iPhone has been asked, then {"page":"<JPEG in base64>"} for each page.
 // scan photo   Reads a photo from stdin, straightens it and cuts it down to the paper, and prints one {"page":...} line.
 // scan read    Reads a picture of a printed page from stdin and prints its words, with Apple's own text recognition, as one
-//              {"lines":[{"text":"...","at":[left,top,right,bottom],"tall":0.01,"sure":0.9}]} line. Places are parts of the
-//              page's width and height, from the top left. "tall" is the height of the letters, which a crooked line's box isn't.
+//              {"lines":[{"text":"...","at":[left,top,right,bottom],"tall":0.01,"drop":0,"sure":0.9}]} line. Places are parts of
+//              the page's width and height, from the top left. "tall" is the height of the letters, which a crooked line's box
+//              isn't, and "drop" is how far the line has sunk by its right end.
 //
 // If it can't go on it prints {"error":"nophone"}, {"error":"cancelled"}, {"error":"unreadable"} or {"error":"other"}.
 import AppKit
@@ -87,7 +88,8 @@ func read() -> Never {
     guard let best = found.topCandidates(1).first else { return nil }
     let box = found.boundingBox
     let tall = hypot((found.topLeft.x - found.bottomLeft.x) * shape, found.topLeft.y - found.bottomLeft.y)
-    return ["text": best.string, "at": [box.minX, 1 - box.maxY, box.maxX, 1 - box.minY].map(places), "tall": places(tall), "sure": places(CGFloat(best.confidence))]
+    return ["text": best.string, "at": [box.minX, 1 - box.maxY, box.maxX, 1 - box.minY].map(places), "tall": places(tall),
+      "drop": places(found.topLeft.y - found.topRight.y), "sure": places(CGFloat(best.confidence))]
   }
   say(["lines": lines])
   exit(0)

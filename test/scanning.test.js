@@ -140,3 +140,13 @@ test('the reader is told to copy and not to mark', () => {
   assert.equal(parts[0].image, 'abc');
   assert.match(parts[1].text, /Keep every mistake/);
 });
+
+test('reads a printed page with the helper, and says when it can’t', async () => {
+  const { scanning, helpers } = rig();
+  const waiting = scanning.read(new Uint8Array([1, 2]));
+  helpers[0].stdout.write('{"lines":[{"text":"1. Why?","at":[0.1,0.1,0.5,0.2],"tall":0.02}]}\n');
+  await settle();
+  helpers[0].emit('close', 0);
+  assert.deepEqual([helpers[0].mode, await waiting], ['read', { ok: true, lines: [{ text: '1. Why?', at: [0.1, 0.1, 0.5, 0.2], tall: 0.02 }] }]);
+  assert.deepEqual(await rig({ bin: null }).scanning.read(new Uint8Array([1])), { ok: false, why: 'noscan' });
+});

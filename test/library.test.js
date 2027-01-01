@@ -83,3 +83,20 @@ test('only new PDFs, zips and folders of them are shown from Downloads', () => {
   assert.deepEqual(lib.arrived(start).map((f) => f.name).sort(), ['Module', 'all.ZIP', 'new.pdf']);
   assert.deepEqual(lib.arrived(Date.now() + 60000), []);
 });
+
+test('scanned pages are added beside what is there, and what they say is kept with the module', () => {
+  const { lib, dir } = library();
+  lib.add({ code: 'M1', name: '' });
+  put(path.join(dir, 'M1', 'files', 'chapter 4.pdf'), 'theirs');
+  const picture = fs.readFileSync(new URL('pages/sheet.jpg', import.meta.url)).toString('base64');
+  assert.deepEqual(lib.scanned('M1', 'Chapter 4', [picture]).added, [{ file: 'M1/files/Chapter 4 2.pdf', from: 'Chapter 4 2.pdf' }]);
+  assert.equal(lib.scanned('M1', '../../x', [picture]).added[0].file, 'M1/files/-..-x.pdf');
+  assert.equal(fs.readFileSync(path.join(dir, 'M1', 'files', 'chapter 4.pdf'), 'utf8'), 'theirs');
+  assert.throws(() => lib.scanned('M1', 'None', []));
+  const file = 'M1/files/Chapter 4 2.pdf';
+  assert.equal(lib.reading('M1', file), null);
+  lib.keepReading('M1', file, { 1: { lines: [] } }, '# Chapter 4');
+  assert.deepEqual(lib.reading('M1', file), { pages: { 1: { lines: [] } } });
+  assert.equal(fs.readFileSync(path.join(dir, 'M1', 'reading', 'Chapter 4 2.md'), 'utf8'), '# Chapter 4');
+  for (const bad of ['M1/files/../module.json', 'M2/files/a.pdf', 'M1/files/a.txt']) assert.throws(() => lib.keepReading('M1', bad, {}, ''));
+});

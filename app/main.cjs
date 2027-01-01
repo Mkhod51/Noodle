@@ -11,6 +11,7 @@ const { createClaude, makeAddon } = require('./main/claude.cjs');
 const { createOnline } = require('./main/online.cjs');
 const { createModel } = require('./main/model.cjs');
 const { createEngine } = require('./main/engine.cjs');
+const { createBackground } = require('./main/background.cjs');
 const { createAsking, COMPANIES } = require('./main/asking.cjs');
 const { createListening } = require('./main/listening.cjs');
 const { createScanning } = require('./main/scanning.cjs');
@@ -41,6 +42,11 @@ let matcher = null;
 let lectures = null;
 let listening = null;
 let scanning = null;
+// The free model's slow work, which the student's own questions go ahead of.
+let background = null;
+// Whether a module is being set up or checked, and whether Noodle is on its way out.
+let working = false;
+let leaving = false;
 // Whether this copy of Noodle has something to run the free model with.
 let canRun = false;
 
@@ -62,13 +68,14 @@ function createAssistant() {
     },
   });
   engine = createEngine({ bin, model, spawn });
+  background = createBackground(engine);
   matcher = createEngine({ bin, model, spawn, part: 'match' });
 }
 
 function handleAssistant() {
   ipcMain.handle('ai:status', async () => ({ keys: online.status(), mac: canRun ? await model.status() : null }));
   ipcMain.handle('ai:key', (_e, who, key) => (COMPANIES.includes(who) ? online.setKey(who, key) : { ok: false, why: 'other' }));
-  const asking = createAsking({ engine, online, canRun: () => canRun, from: (sender) => lectures.from(sender) });
+  const asking = createAsking({ engine: background.first, online, canRun: () => canRun, from: (sender) => lectures.from(sender) });
   ipcMain.handle('ai:ask', (e, id, who, body) => asking.ask(e.sender, id, who, body));
   ipcMain.on('ai:wake', () => { if (canRun) engine.wake(); });
   ipcMain.on('ai:stop', (e, id) => asking.stop(e.sender, id));
@@ -99,7 +106,7 @@ function handleListening() {
   });
 }
 
-// Handwriting only goes to the app's own page. The iPhone's camera is opened by macOS, so Noodle asks for no permission.
+// Scans only go to the app's own page. The iPhone's camera is opened by macOS, so Noodle asks for no permission.
 function handleScanning() {
   const bin = app.isPackaged ? path.join(process.resourcesPath, 'scan') : process.env.NOODLE_SCAN;
   scanning = createScanning({
@@ -112,6 +119,7 @@ function handleScanning() {
   const mine = (e) => lectures.from(e.sender) === 'page';
   ipcMain.handle('scan:phone', (e) => (mine(e) ? scanning.phone(e.sender) : { ok: false, why: 'other' }));
   ipcMain.handle('scan:photo', (e, bytes) => (mine(e) ? scanning.photo(bytes) : { ok: false, why: 'other' }));
+  ipcMain.handle('scan:read', (e, bytes) => (mine(e) ? scanning.read(bytes) : { ok: false, why: 'other' }));
   ipcMain.on('scan:stop', (e) => scanning.stop(e.sender));
 }
 
@@ -136,6 +144,9 @@ function handleModules() {
   handle('text', (code, file) => library.text(code, file));
   handle('write', (code, what) => { library.write(code, what); return { ok: true }; });
   handle('bring', (code, paths) => library.bring(code, paths));
+  handle('scanned', (code, name, pictures) => library.scanned(code, name, pictures));
+  handle('reading', (code, file) => library.reading(code, file));
+  handle('keepReading', (code, file, pages, markdown) => { library.keepReading(code, file, pages, markdown); return { ok: true }; });
   handle('arrived', (since) => ({ ok: true, files: library.arrived(Number(since) || Date.now()) }));
   handle('remove', (code) => library.remove(code));
   handle('update', () => assets.update());
@@ -150,13 +161,15 @@ function handleModules() {
 function handleMac() {
   let blocker = null;
   const run = (work) => fromPage((...args) => (canRun ? work(...args) : { ok: false, why: 'engine' }));
-  ipcMain.handle('mac:ask', run(async (body) => { let text = ''; const got = await engine.ask('setup', body, (t) => { text += t; }); return { ...got, text }; }));
+  ipcMain.handle('mac:ask', run((body) => background.ask(body)));
   ipcMain.handle('mac:embed', run((texts) => matcher.embed('setup', texts)));
-  ipcMain.handle('mac:stop', fromPage(() => { engine.stop('setup'); matcher.stop('setup'); }));
-  // It can take hours, so the Mac stays awake for it. The screen may still go off.
-  ipcMain.handle('mac:awake', fromPage((on) => {
+  ipcMain.handle('mac:stop', fromPage(() => { background.stop(); matcher.stop('setup'); }));
+  // Setting up can take hours, so the Mac stays awake for it. The screen may still go off. The checks after it can wait
+  // for the Mac to wake up. `what` is 'setup', 'checks' or null, and either one goes on while the window is closed.
+  ipcMain.handle('mac:awake', fromPage((what) => {
     if (blocker !== null) powerSaveBlocker.stop(blocker);
-    blocker = on ? powerSaveBlocker.start('prevent-app-suspension') : null;
+    blocker = what === 'setup' ? powerSaveBlocker.start('prevent-app-suspension') : null;
+    working = !!what;
   }));
 }
 
@@ -235,10 +248,12 @@ function openWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
   });
   win.once('ready-to-show', () => win.show());
-  win.on('close', () => {
+  win.on('close', (e) => {
     const [w, h] = win.getSize();
     store.set('window', { width: w, height: h });
     store.flush();
+    // Work on a module happens in the page, so the page stays until it is done.
+    if (working && !leaving && process.platform === 'darwin') { e.preventDefault(); win.hide(); }
   });
   win.on('closed', () => { win = null; });
   // Links never replace the app. Web links open in the browser.
@@ -281,7 +296,7 @@ function handleLectures() {
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => {
-    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+    if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
   });
 
   app.whenReady().then(() => {
@@ -302,9 +317,9 @@ else {
     handleConnections();
     Menu.setApplicationMenu(buildMenu((name) => win && win.webContents.send('command', name)));
     openWindow();
-    app.on('activate', () => { if (!win) openWindow(); });
+    app.on('activate', () => { if (!win) openWindow(); else win.show(); });
   });
 
-  app.on('before-quit', () => { store?.flush(); engine?.close(); matcher?.close(); listening?.close(); scanning?.close(); claude?.stop(); });
+  app.on('before-quit', () => { leaving = true; store?.flush(); engine?.close(); matcher?.close(); listening?.close(); scanning?.close(); claude?.stop(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }
