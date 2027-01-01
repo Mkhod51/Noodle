@@ -47,8 +47,11 @@ const OPTIONS = {
   activity: [true, false],
   after: ['stay', 'next'],
   chat: ['bottom', 'side'],
+  // Pages as the document looks, or in the theme's colours. Every save used to write 'dark', chosen or not, so these have
+  // names of their own and everyone starts from the first.
+  pages: ['own', 'theme'],
 };
-const DEFAULTS = { pages: 'dark', split: 50, two: true, zoom: 1, chatWidth: 38, hidden: [], ...Object.fromEntries(Object.entries(OPTIONS).map(([k, list]) => [k, list[0]])) };
+const DEFAULTS = { split: 50, two: true, zoom: 1, chatWidth: 38, hidden: [], ...Object.fromEntries(Object.entries(OPTIONS).map(([k, list]) => [k, list[0]])) };
 
 // Which theme to show. When following the Mac, `theme` and `other` are one light and one dark, either way round.
 export function themeNow({ theme, other, follow }, dark) {

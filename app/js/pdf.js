@@ -81,6 +81,7 @@ class Sheet {
       const still = () => { canvas.style.animation = 'none'; };
       if (old) still(); else canvas.addEventListener('animationend', still);
       old?.remove();
+      this.el.classList.toggle('from-scan', !!await readingOf(this.file, this.number));
       this.el.prepend(canvas);
       this.el.classList.add('ready');
       if (this.kind === 'page') await this.text(scale, x, y);

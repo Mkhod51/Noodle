@@ -40,7 +40,7 @@ The others send the files you added to that company. Check your university allow
 - **Quiz**: three multiple choice questions on each subtopic, to check you understood it. Pick a choice to see if it's right and why.
 - **Ask**: a study assistant, free on your Mac or using your own Gemini, OpenAI or Claude key. Under a question it already knows the question and its answer, so it can check your working or give you a hint without giving the answer away. Under a quiz question it gives hints until you pick, then explains the answer. Press the microphone to say your working instead of typing it. The button moves with your voice while it listens, and what you say is turned into text on your Mac (this needs macOS 26 or newer). The speech bubble above notes and books asks about the page you're on, or the part you've highlighted. That chat sits under the pages or beside them: the button next to the bubble moves it.
 - **Scan your working**: press the scan button under a question and your iPhone's scanner opens. Noodle reads the page, shows you what it read so you can fix it, then checks it. You can also paste or drop in a photo. Your Mac and iPhone need the same Apple Account, with Bluetooth and Wi-Fi on.
-- **Settings**: who answers in the assistant, exam dates, 15 colour themes, accent colours, lettering, how much things move, sounds, what the main menu shows, how pages look, and your modules.
+- **Settings**: who answers in the assistant, exam dates, 15 colour themes, accent colours, lettering, how much things move, sounds, what the main menu shows, whether pages keep their own colours or match the theme, and your modules.
 
 ## The study assistant
 

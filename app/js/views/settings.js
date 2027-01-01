@@ -52,7 +52,7 @@ function accentRow(settings) {
 
 const KEYS = [
   ['Settings', '⌘ ,'], ['Main menu', '⇧ ⌘ M'], ['Back', '⌘ ['], ['Next subtopic', '⌥ ⌘ →'], ['Previous subtopic', '⌥ ⌘ ←'],
-  ['One side or two', '⌘ \\'], ['Close tab', '⌘ W'], ['Bigger pages', '⌘ +'], ['Smaller pages', '⌘ −'], ['Fit pages', '⌘ 0'],
+  ['One side or two', '⌘ \\'], ['Close tab', '⌘ W'], ['Bigger pages', '⌘ +'], ['Smaller pages', '⌘ −'], ['Fit pages', '⌘ 0'], ['Page colours', '⇧ ⌘ P'],
 ];
 
 const COMPANIES = {
@@ -203,7 +203,7 @@ export function settingsView({ modules, progress, settings, tutor, back, go, fol
     menu: ['Main menu', () => [
       section('What to show', SHELVES.map((name) => line(name, null, toggle(name, !settings.get('hidden').includes(name), hide(name)))), line('Activity', 'What you ticked each day.', toggle('Activity', settings.get('activity'), set('activity'))))]],
     study: ['Studying', () => [
-      section('Pages', line('Paper', 'What your PDFs look like.', pick('Paper', 'pages', [{ id: 'dark', name: 'Match the theme' }, { id: 'white', name: 'White' }])),
+      section('Pages', line('Page colours', 'For your PDFs, scanned pages and questions.', pick('Page colours', 'pages', [{ id: 'own', name: 'As they are' }, { id: 'theme', name: 'Match the theme' }])),
         line('Open subtopics with', null, pick('Open subtopics with', 'two', [{ id: true, name: 'Two sides' }, { id: false, name: 'One side' }]))),
       section('Along the way', line('After Mark done', null, pick('After Mark done', 'after', [{ id: 'stay', name: 'Stay here' }, { id: 'next', name: 'Go to the next one' }])),
         line('Chat about a page', null, pick('Chat about a page', 'chat', [{ id: 'bottom', name: 'Under it' }, { id: 'side', name: 'Beside it' }])))]],

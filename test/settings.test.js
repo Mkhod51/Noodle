@@ -133,3 +133,8 @@ test('every theme has its colours, matches its shade, and can be read', () => {
     assert.ok(contrast(a.light, '#ffffff') >= 4.5, a.id);
   }
 });
+
+test('pages start in their own colours, even where the old look was saved without being chosen', () => {
+  for (const pages of [undefined, 'dark', 'white']) assert.equal(createSettings({ ...(pages && { pages }) }, () => {}, root()).get('pages'), 'own');
+  assert.equal(createSettings({ pages: 'theme' }, () => {}, root()).get('pages'), 'theme');
+});

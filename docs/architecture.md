@@ -103,7 +103,7 @@ There is no router. `main.js` keeps `history`, a list of places such as `{ view:
 
 A view returns `{ el, destroy?, commands? }`. The lecture view's `next` and `previous` move between lectures. `el` is the screen. `destroy()` stops timers, watchers and native views. `commands` maps menu command names (`next`, `previous`, `split`, `close-tab`, `zoom`) to functions. The module view returns a bare element, which `draw()` wraps.
 
-Menu items (`app/main/menu.cjs`) send a command name on the `command` channel to the main page. `main.js` handles `zoom-in`, `zoom-out`, `zoom-fit`, `settings`, `menu`, `back` and `assistant` (sent for the card's Settings button) itself and passes the rest to the screen.
+Menu items (`app/main/menu.cjs`) send a command name on the `command` channel to the main page. `main.js` handles `zoom-in`, `zoom-out`, `zoom-fit`, `settings`, `menu`, `back`, `paper` (switches the page colours) and `assistant` (sent for the card's Settings button) itself and passes the rest to the screen.
 
 ### Moving between screens
 
