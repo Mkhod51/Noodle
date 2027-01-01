@@ -37,20 +37,22 @@ export const askQuiz = ({ name, goal, pages, had = [], seed }) => ({
 });
 
 const LETTERS = 'ABCD';
-// Where the right choice stands when the question is checked. It moves about, so always saying the same letter doesn't pass.
-const place = (q) => [...q.ask].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7) % 4;
-const laidOut = (q) => { const all = [...q.wrong]; all.splice(place(q), 0, q.right); return all; };
+// Where the right choice stands when the question is checked. It moves about from question to question and from try to try,
+// so always saying the same letter doesn't pass.
+const place = (q, seed = 0) => ([...q.ask].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7) + seed) % 4;
+const laidOut = (q, seed = 0) => { const all = q.wrong.map((_, i) => q.wrong[(i + seed) % q.wrong.length]); all.splice(place(q, seed), 0, q.right); return all; };
 
 // Somebody who hasn't seen the answer tries the question, and judges every choice.
-export const askCheck = (q) => ({
+export const askCheck = (q, seed) => ({
   system: 'You check multiple choice questions for a university quiz. Solve the question yourself first. Then judge every choice in turn: is it a correct answer to the question as written? Use at most 120 words in all. Zero, one or several choices may be correct. The last line must be "CORRECT:" followed by the letters of all correct choices, or "CORRECT: none".',
-  messages: say(`${q.ask}\n\n${laidOut(q).map((c, i) => `${LETTERS[i]}. ${c}`).join('\n')}`),
+  messages: say(`${q.ask}\n\n${laidOut(q, seed).map((c, i) => `${LETTERS[i]}. ${c}`).join('\n')}`),
   most: 700,
+  seed,
 });
 
-export function passes(q, reply) {
+export function passes(q, reply, seed) {
   const said = [...reply.matchAll(/CORRECT:?\**:?\s*([^\n]*)/g)].at(-1)?.[1];
-  return said !== undefined && [...new Set(said.match(/\b[A-D]\b/g) || [])].join('') === LETTERS[place(q)];
+  return said !== undefined && [...new Set(said.match(/\b[A-D]\b/g) || [])].join('') === LETTERS[place(q, seed)];
 }
 
 const PAGE = /\b(in the (?:\w+ ){0,3}(?:example|scenario)|the example|example provided|according to|the text|as described|described above|the lecture|the pages|the notes|the slides?)\b/i;

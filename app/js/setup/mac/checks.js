@@ -9,11 +9,14 @@ import { parseQuiz } from '../../quiz.js';
 import * as w from './writing.js';
 
 const ROUNDS = 3;
+// The tries each quiz question has to pass. One try catches 24 of 33 bad questions and loses 4 of 72 good ones. Three catch
+// 27 and lose 6, and a good one lost is only written again.
+const TRIES = [undefined, 1, 2];
 const subsOf = (mod) => mod.topics.flatMap((t) => t.subtopics);
 const place = (mod, id) => subsOf(mod).find((s) => s.id === id);
 const shapeOf = (q) => ({ ask: q.ask, right: q.choices.find((c) => c.right)?.text || '', wrong: q.choices.filter((c) => !c.right).map((c) => c.text), why: q.why });
 
-// A question is kept when a fresh try, which can't see the answer, picks the right choice and no other. New ones take the
+// A question is kept when every fresh try, which can't see the answer, picks the right choice and no other. New ones take the
 // place of those that go, and have to pass too.
 const quiz = {
   left: (sub) => (sub.unchecked ? [{ kind: 'quiz', sub }] : []),
@@ -21,7 +24,10 @@ const quiz = {
     say(`Checking the quiz on ${sub.name}`);
     const file = `quiz/${sub.id}.md`;
     const old = parseQuiz(await textOf(file)).map(shapeOf);
-    const passes = async (q) => { const said = await talk.reply(w.askCheck(q)); return said.ok && w.passes(q, said.text); };
+    const passes = async (q) => {
+      for (const seed of TRIES) { const said = await talk.reply(w.askCheck(q, seed)); if (!said.ok || !w.passes(q, said.text, seed)) return false; }
+      return true;
+    };
     const good = [];
     const gone = [];
     for (const q of old) if (await passes(q)) good.push(q); else gone.push(q.ask);
