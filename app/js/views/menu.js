@@ -15,7 +15,7 @@ const HERO = 'M60 -20V164a38 38 0 0 0 76 0V100a38 38 0 0 1 76 0V164a38 38 0 0 0 
 let arrived = false;
 
 // The main menu: where you stopped, then the modules, then one shelf that holds the rest.
-export function menuView({ modules, progress, settings, places, recent, pins, activity, saved, openPlace, go, folder, from }) {
+export function menuView({ modules, progress, settings, places, recent, pins, activity, saved, checked, openPlace, go, folder, from }) {
   const last = continueWith(places.last(modules), progress);
   let order = 0;
   const arrive = (el) => { if (!arrived) { el.classList.add('arrive'); el.style.setProperty('--order', order++); } return el; };
@@ -51,6 +51,7 @@ export function menuView({ modules, progress, settings, places, recent, pins, ac
   const seen = recent.places(modules).filter((p) => !last || !sameRef(refOf(p), refOf(last)));
 
   // ---------- The shelf ----------
+  const made = new Map();
   const shelf = () => {
     const today = isoDay(new Date());
     const again = revisit(modules, progress);
@@ -64,14 +65,13 @@ export function menuView({ modules, progress, settings, places, recent, pins, ac
       'Question of the day': () => {
         const pick = questionOfTheDay(modules, progress, saved.get('daily'), today);
         if (pick) saved.set('daily', { day: today, mod: pick.mod.id, q: pick.q.id });
-        return dayPanel(pick, viewer, progress, openPlace, () => { if (days) days.update(); made.delete('Revisit'); });
+        return dayPanel(pick, viewer, progress, openPlace, () => { if (days) days.update(); made.delete('Revisit'); }, checked);
       },
       Note: () => notePanel(saved.get('note') || '', (text) => saved.set('note', text)),
     };
     const counts = { Revisit: again.length, Pinned: pinned.length };
     const names = SHELVES.filter((name) => !settings.get('hidden').includes(name));
     if (!names.length) return null;
-    const made = new Map();
     const body = h('div', { class: 'shelf-body' });
     const tabs = names.map((name) => h('button', { type: 'button', role: 'tab', onclick: () => { saved.set('shelf', name); show(name); } }, name, counts[name] > 0 && h('span', { class: 'soft num' }, counts[name])));
     const row = h('div', { class: 'shelf-tabs', role: 'tablist' }, tabs);
@@ -100,7 +100,7 @@ export function menuView({ modules, progress, settings, places, recent, pins, ac
         below.length > 0 && arrive(h('div', { class: `menu-below${below.length === 1 ? ' one' : ''}` }, below))]));
   arrived = true;
 
-  return { el, destroy: () => viewer.destroy() };
+  return { el, destroy: () => { made.forEach((panel) => panel.destroy?.()); viewer.destroy(); } };
 }
 
 // Where you stopped. If you have finished or skipped that subtopic since, the module's next one instead.

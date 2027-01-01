@@ -107,9 +107,30 @@ const setup = createSetup(window.noodle, {
     const mod = modules.find((m) => m.code === code);
     for (const move of carry) progress.carry(mod, move);
     // The page you are studying from stays as it is. Lists are drawn again so they show what's new.
-    if (['menu', 'module'].includes(history[history.length - 1].view)) draw(true);
+    redraw();
   },
 });
+
+// Draws a list again without taking away what is being used on it. A note being typed, a button being pressed or an open
+// answer comes first, and the list is drawn once it is left. A button that had the keyboard keeps it.
+let owed = false;
+let pressing = false;
+function redraw() {
+  owed = false;
+  if (!['menu', 'module'].includes(shown.view) || history[history.length - 1] !== shown) return;
+  const at = root.contains(document.activeElement) ? document.activeElement : null;
+  owed = pressing || !!at?.matches('textarea, input, select') || !!root.querySelector('.question [data-open="true"]');
+  if (owed) return;
+  const name = (el) => `${el.className} ${el.getAttribute('aria-label') || el.textContent}`;
+  const was = at && name(at);
+  draw(true);
+  if (was) [...root.querySelectorAll(at.tagName)].find((el) => name(el) === was)?.focus({ preventScroll: true });
+}
+// After what was pressed has had its turn.
+const settled = () => setTimeout(() => { if (owed) redraw(); });
+addEventListener('pointerdown', () => { pressing = true; }, true);
+for (const over of ['pointerup', 'pointercancel']) addEventListener(over, () => { pressing = false; settled(); }, true);
+addEventListener('focusout', settled);
 
 function go(place, { replace = false } = {}) {
   if (replace) history.pop();

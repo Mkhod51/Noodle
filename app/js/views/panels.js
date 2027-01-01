@@ -94,9 +94,11 @@ export function activityPanel(activity) {
   return { el, update };
 }
 
-export function dayPanel(pick, viewer, progress, openPlace, changed) {
+export function dayPanel(pick, viewer, progress, openPlace, changed, checked) {
   if (!pick) return shelved('day', hint('Tick a subtopic, and a question from it appears here each day.'));
   const { mod, sub, q } = pick;
-  const card = questionCard(viewer, mod, q, progress, { onAnswered: () => { card.sync(); changed(); } });
-  return shelved('day', card.el, h('button', { type: 'button', class: 'soft panel-more', onclick: () => openPlace({ mod, sub }) }, `From ${mod.code}, ${sub.name}`));
+  const card = questionCard(viewer, mod, q, progress, { checked, onAnswered: () => { card.sync(); changed(); } });
+  const el = shelved('day', card.el, h('button', { type: 'button', class: 'soft panel-more', onclick: () => openPlace({ mod, sub }) }, `From ${mod.code}, ${sub.name}`));
+  el.destroy = card.destroy;
+  return el;
 }
