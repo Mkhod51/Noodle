@@ -273,6 +273,7 @@ test('taking a module away waits for its check to stop, and doesn’t leave the 
   await runner.start('M1');
   assert.deepEqual(await gone, { ok: true, busy: false });
   assert.deepEqual([runner.state.paused, memory.paused, saved.mod.topics], [false, false, []]);
+});
 
 test('a payoff-table game is worked out with arithmetic, and is not left unchecked', async () => {
   let question = '';
