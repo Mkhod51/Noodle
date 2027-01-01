@@ -11,7 +11,8 @@ export const hasQuiz = (sub) => sub.notes.length + sub.textbook.length > 0;
 
 export const quizFile = (mod, sub) => `${mod.code}/quiz/${sub.id}.md`;
 
-export const quizText = (mod, sub) => courseText(quizFile(mod, sub), parseQuiz);
+// A quiz whose questions were all taken out is an empty file, not a missing one.
+export const quizText = (mod, sub) => courseText(quizFile(mod, sub), (text) => { const quiz = parseQuiz(text); quiz.emptied = !quiz.length && text.length > 0; return quiz; });
 
 export function parseQuiz(text) {
   const quiz = [];

@@ -23,6 +23,8 @@ const html = (tag, className, text, make = toHtml) => {
 export async function quizDoc(mod, sub, { onAnswered, tutor, checked }) {
   const quiz = await quizText(mod, sub);
   if (!quiz.length) {
+    // Written, but every question failed its check.
+    if (quiz.emptied) return h('div', { class: 'doc empty' }, h('h2', {}, 'No quiz here'), h('p', { class: 'soft' }, 'None of the questions written for this one passed their check, so they were taken out.'));
     return h('div', { class: 'doc empty' }, h('h2', {}, 'No quiz yet'), h('p', { class: 'soft' }, 'Setting up the module with AI writes one for each subtopic.'));
   }
   const id = `${mod.id}/${sub.id}`;
