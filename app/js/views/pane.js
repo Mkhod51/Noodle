@@ -26,7 +26,7 @@ function closePicker() {
 // One side of the study view: a row of tabs and the document under it.
 // `kept` is what state() gave last time, and onChange says there is something new to keep.
 // `at` is a question to open at, instead of where you were.
-export function createPane({ mod, sub, progress, settings, active, file, at, kept = {}, tutor, onFocus, onAnswered, onChange, onOpen, onChat }) {
+export function createPane({ mod, sub, progress, settings, active, file, at, kept = {}, tutor, checked, onFocus, onAnswered, onChange, onOpen, onChat }) {
   const tabs = createTabs(sub ? subtopicTabs(sub) : [], active);
   if (file) tabs.openFile(file, fileName(mod, file));
   for (const f of kept.files || []) if (hasFile(mod, f)) tabs.openFile(f, fileName(mod, f));
@@ -101,8 +101,8 @@ export function createPane({ mod, sub, progress, settings, active, file, at, kep
     scroller.firstElementChild?.destroy?.();
     viewer?.destroy();
     viewer = createViewer(scroller);
-    const doc = tab.kind === 'questions' ? await questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange, tutor })
-      : tab.kind === 'quiz' ? await quizDoc(mod, sub, { onAnswered, tutor })
+    const doc = tab.kind === 'questions' ? await questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange, tutor, checked })
+      : tab.kind === 'quiz' ? await quizDoc(mod, sub, { onAnswered, tutor, checked })
       : tab.kind === 'file' ? await fileDoc(viewer, mod, tab.file, scroller)
         : pagesDoc(viewer, mod, sub[tab.kind], openFile);
     if (mine !== turn) return;

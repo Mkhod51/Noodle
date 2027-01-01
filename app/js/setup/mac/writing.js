@@ -137,7 +137,9 @@ export const askSame = (question, one, two) => ({
 const FINAL = /^[ *_#]*ANSWER[ *_]*:[ *_]*/gm;
 export const finalOf = (answer) => { const at = [...answer.matchAll(FINAL)].at(-1); return at ? answer.slice(at.index + at[0].length).trim() : ''; };
 // As the student sees it: the last line without the word that marked it.
-export const shown = (answer) => answer.replace(FINAL, () => '**Answer:** ');
+const SHOWN = '**Answer:** ';
+export const shown = (answer) => answer.replace(FINAL, () => SHOWN);
+export const finalShown = (answer) => (answer.includes(SHOWN) ? answer.slice(answer.lastIndexOf(SHOWN) + SHOWN.length).trim() : '');
 
 // ---------- Making text safe to keep ----------
 
@@ -153,5 +155,7 @@ export function safe(words) {
   out = out.split('\n').map((l) => (/^\s*(\*\*)?END(\*\*)?\s*:?\s*$/.test(l) || readReply(`REPLY: x\n${l}\nEND`).length > 2 ? l.replace(/[A-Z]{3,}/, (w) => w[0] + w.slice(1).toLowerCase()) : l)).join('\n');
   return out;
 }
+// Words the free model has already read from a scan, maths and all, put back together from the lines they were on.
+export const asRead = (lines) => lines.filter((l) => l !== '·').reduce((text, l) => (!text ? l : `${text}${/^(?:\(?[a-z]{1,4}[.)]|\(?\d{1,2}[.)]|[-*•])\s/i.test(l) ? '\n\n' : ' '}${l}`), '');
 // Text that can't go wrong, for when the maths can't be made to work.
 export const flat = (words) => words.replace(/\\?\$/g, '').replace(/([\\`*_[\]<>~|])/g, '\\$1');

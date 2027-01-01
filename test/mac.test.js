@@ -9,6 +9,7 @@ import { asRanges, chapters, findQuestions, findSolutions, headings, sections } 
 import { alike, decide, lookAgain, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { askCheck, finalOf, flat, mended, passes, quizFault, safe, shown } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
+import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
 
 // A line is its text, with "# " for a big heading and "* " for a bold one.
@@ -115,6 +116,8 @@ function start(answer = () => undefined) {
   addFiles(mod, setup, Object.entries(FILES).map(([file, p]) => ({ file, pages: p.length })));
   const saved = { mod, setup, texts: {} };
   const asked = [];
+  const found = [];
+  const memory = {};
   const awake = [];
   const mac = {
     async ask(body) {
@@ -141,15 +144,16 @@ function start(answer = () => undefined) {
   const page = async (file, n) => FILES[file][n - 1];
   const disk = { read: async () => structuredClone({ mod: saved.mod, setup: saved.setup }), text: async (_c, f) => saved.texts[f] || '', write: async (_c, w) => { Object.assign(saved, { mod: w.mod, setup: w.setup }); Object.assign(saved.texts, w.texts); } };
   const engine = createEngine({ disk, pdf: { page, ink: async (_f, _n, r) => r, starts: async () => [] }, maths: mathsProblems, guide: async () => '' });
-  const runner = createMacRunner({ engine, mac, page, maths: mathsProblems, textOf: async (_c, q) => parseQuestion(saved.texts[`questions/${q.id}.md`]).question });
-  return { saved, runner, asked, awake, mac };
+  const runner = createMacRunner({ engine, mac, page, maths: mathsProblems, textOf: async (_c, f) => saved.texts[f] || '', questionOf: async (_c, q) => parseQuestion(saved.texts[`questions/${q.id}.md`]).question,
+    modules: async () => [structuredClone(saved.mod)], fixed: (what) => found.push(what), remember: (now) => Object.assign(memory, now) });
+  return { saved, runner, asked, awake, mac, found, memory };
 }
 
 test('a whole module is set up, with the unsure questions left for the student', async () => {
   const { saved, runner, asked, awake } = start();
   await runner.start('M1');
   assert.deepEqual([runner.state.why, runner.state.problems, runner.state.done], [null, null, true]);
-  assert.deepEqual(awake, [true, false]);
+  assert.deepEqual(awake, ['setup', null, 'checks', null]);
   const [topic] = saved.mod.topics;
   assert.deepEqual(topic.subtopics.map((s) => [s.name, s.questions.map((q) => q.source)]), [
     ['Kettles', ['Coursework 1, question 1', 'Sheet 1, question 1', 'Sheet 1, question 3']], ['Teapots', ['Coursework 1, question 2', 'Sheet 1, question 2']]]);
@@ -182,7 +186,7 @@ test('bad quiz questions are dropped, and answers that don’t agree are pointed
 
 test('it stops when the model can’t run, and carries on without doing a part twice', async () => {
   let broken = true;
-  const { saved, runner, asked } = start((system) => (broken && system.startsWith('You check') ? { ok: false, why: 'memory' } : undefined));
+  const { saved, runner, asked } = start((system) => (broken && system.startsWith('You write quizzes') ? { ok: false, why: 'memory' } : undefined));
   await runner.start('M1');
   assert.deepEqual([runner.state.why, runner.state.busy, saved.mod.topics.some((t) => !t.basic)], ['memory', false, false]);
   broken = false;
@@ -199,4 +203,53 @@ test('a scan is left for a way that can see it', async (t) => {
   const { saved, runner } = start();
   await runner.start('M1');
   assert.deepEqual([runner.state.why, saved.setup.files[file].read], ['pictures', undefined]);
+});
+
+test('a module can be used before it is checked, and the open subtopic is checked first', async () => {
+  let broken = true;
+  const { saved, runner, found, asked, memory } = start((system) => (broken && system.startsWith('You check') ? { ok: false, why: 'memory' } : undefined));
+  await runner.start('M1');
+  // The first pass is whole. What the free model wrote says that nobody has checked it, and an official answer doesn't.
+  const subs = () => saved.mod.topics[0].subtopics;
+  assert.deepEqual([runner.state.done, runner.state.why, subs().map((s) => s.unchecked), subs().flatMap((s) => s.questions).filter((q) => q.unchecked).map((q) => q.id)], [true, 'memory', [true, true], ['sheet-1-3', 'sheet-1-2']]);
+  assert.equal(parseQuiz(saved.texts['quiz/t01-02.md']).length, 3);
+  broken = false;
+  asked.length = 0;
+  runner.open('M1', 't01-02');
+  await runner.check();
+  assert.deepEqual(found.map((f) => [f.kind, f.sub.id, f.gone, f.changed]), [['quiz', 't01-02', [], false], ['answer', 't01-02', [], false], ['quiz', 't01-01', [], false], ['answer', 't01-01', [], false]]);
+  assert.ok(!subs().some((s) => s.unchecked || s.questions.some((q) => q.unchecked)));
+  assert.equal(asked.filter((a) => a.startsWith('You write quizzes')).length, 0);
+  assert.deepEqual(memory, { code: null, paused: false });
+});
+
+test('a wrong answer is put right when two other tries agree, and a wrong quiz question is replaced', async () => {
+  const { saved, runner, found } = start((system, user, body) => {
+    if (system.startsWith('You write worked')) return { ok: true, text: `Look at it.\nANSWER: ${body.seed ? 5 : 4}` };
+    if (user.includes('FINAL ANSWER')) { const same = /ANSWER 1\n(\d)[\s\S]*ANSWER 2\n(\d)/.exec(user); return { ok: true, letters: same[1] === same[2] ? { Y: 0 } : { N: 0 } }; }
+    if (system.startsWith('You check') && /What is 2\?/.test(user)) return { ok: true, text: 'CORRECT: none' };
+    return undefined;
+  });
+  await runner.start('M1');
+  assert.equal(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, 'Look at it.\n**Answer:** 5');
+  assert.deepEqual(found.filter((f) => f.kind === 'answer').map((f) => f.changed), [true, true]);
+  assert.deepEqual(found.find((f) => f.kind === 'quiz').gone, ['What is 2?']);
+  const quiz = parseQuiz(saved.texts['quiz/t01-01.md']);
+  assert.deepEqual([quiz.length, quiz.some((q) => q.ask === 'What is 2?')], [3, false]);
+});
+
+test('checks can be paused, and go on again when Noodle opens', async () => {
+  let pause = null;
+  const { saved, runner, memory } = start((system) => { if (system.startsWith('You check')) pause?.(); return undefined; });
+  pause = () => { pause = null; runner.stop(); };
+  await runner.start('M1');
+  assert.deepEqual([runner.state.busy, runner.state.paused, runner.state.why, memory.paused, unchecked(saved.mod).length], [false, true, null, true, 4]);
+  await runner.resume(memory);
+  assert.equal(unchecked(saved.mod).length, 4);
+  await runner.check();
+  assert.deepEqual([unchecked(saved.mod).length, memory.paused, runner.state.why], [0, false, null]);
+  // A module that was half set up is finished first.
+  const other = start();
+  await other.runner.resume({ code: 'M1' });
+  assert.deepEqual([other.runner.state.done, unchecked(other.saved.mod).length], [true, 0]);
 });

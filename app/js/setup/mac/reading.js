@@ -1,12 +1,13 @@
 // Reads lectures and problem sheets with plain code, no AI: where each subtopic starts, and where each question
-// starts and ends. A page is { n, width, height, lines: [{ text, rect, size?, bold? }] }, as in pdf.js.
+// starts and ends. A page is { n, width, height, lines: [{ text, rect, size?, bold?, side? }] }, as in pdf.js.
 const bare = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 const letters = (text) => /[A-Za-z]{3}/.test(text);
 const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor((list.length - 1) / 2)];
 const most = (list) => { const n = new Map(); for (const x of list) n.set(x, (n.get(x) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]; };
 const sizeOf = (l) => l.size ?? (l.rect[3] - l.rect[1]) / 1.3;
 
-export const isSlides = (pages) => !!pages.length && middle(pages.map((p) => p.width / p.height)) > 1;
+// An open book is wide too, but it is two pages.
+export const isSlides = (pages) => !!pages.length && middle(pages.map((p) => p.width / p.height / (p.lines.some((l) => l.side) ? 2 : 1))) > 1;
 
 // The same pages without what is on nearly all of them, such as a header, and without bare page numbers.
 // Each line keeps its place in the whole file as `i`, counting from 1.
@@ -216,7 +217,7 @@ export function mainQuestions(all) {
   for (const { kind, rule } of STYLES) {
     const found = pages.flatMap((p, at) => p.lines.flatMap((l) => {
       const m = rule.exec(l.text);
-      return m && !(kind === 'named' && /continue|starts on|overleaf/i.test(l.text)) ? [{ i: l.i, at, y: l.rect[1], x: l.rect[0], number: m[1], last: Number(m[1].split('.').at(-1).replace(/\D/g, '')), text: l.text, bold: !!l.bold }] : [];
+      return m && !(kind === 'named' && /continue|starts on|overleaf/i.test(l.text)) ? [{ i: l.i, at, y: l.rect[1], x: l.rect[0] - (l.side || 0), number: m[1], last: Number(m[1].split('.').at(-1).replace(/\D/g, '')), text: l.text, bold: !!l.bold }] : [];
     }));
     for (const left of new Set(found.map((f) => Math.round(f.x)))) {
       const column = found.filter((f) => Math.abs(f.x - left) <= (/^[\w(]/.test(f.text) ? 9 : 20));

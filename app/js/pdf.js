@@ -1,5 +1,5 @@
 // Draws course PDFs. Two shapes: a run of pages you scroll through, and one cropped question.
-import { inkBox, toLines } from './setup/lines.js';
+import { inkBox, inkOnPaper, toLines } from './setup/lines.js';
 import * as pdfjs from '../../node_modules/pdfjs-dist/build/pdf.min.mjs';
 
 const LIB = new URL('../../node_modules/pdfjs-dist/', import.meta.url).href;
@@ -18,6 +18,13 @@ function open(file) {
   }
   return files.get(file);
 }
+
+// What scanned pages say, which is kept beside the file. main.js says where to find it: readings(file) gives { page: reading }.
+let readings = async () => null;
+export const useReadings = (find) => { readings = find; };
+const readingOf = async (file, number) => (await readings(file).catch(() => null))?.[number] || null;
+// After a page has been read, its lines are looked up again.
+export function forgetLines(file) { for (const key of lineCache.keys()) if (key.startsWith(`${file}#`)) lineCache.delete(key); }
 
 const sharpness = () => Math.min(3, Math.max(2, window.devicePixelRatio || 1));
 
@@ -94,6 +101,8 @@ class Sheet {
     layer.style.setProperty('--scale-factor', scale);
     layer.style.translate = `${-x * scale}px ${-y * scale}px`;
     this.el.append(layer);
+    const scan = await readingOf(this.file, this.number);
+    if (scan) { overScan(layer, scan.lines, scale); return; }
     await new pdfjs.TextLayer({ textContentSource: this.page.streamTextContent(), container: layer, viewport: this.page.getViewport({ scale }) }).render();
     if (this.links && layer.isConnected) this.link(layer);
   }
@@ -132,23 +141,66 @@ class Sheet {
   }
 }
 
+// The same over a scanned page, from what was read on it.
+function overScan(layer, lines, scale) {
+  const spans = lines.map(({ text, rect: [left, top, right, bottom] }) => {
+    const span = document.createElement('span');
+    span.textContent = `${text}\n`;
+    span.style.cssText = `position:absolute;left:${left * scale}px;top:${top * scale}px;font-size:${Math.min(18, bottom - top) * scale * 0.8}px;white-space:pre;transform-origin:0 0`;
+    return { span, wide: (right - left) * scale };
+  });
+  layer.append(...spans.map((s) => s.span));
+  const now = spans.map((s) => s.span.offsetWidth);
+  spans.forEach((s, i) => { if (now[i]) s.span.style.transform = `scaleX(${s.wide / now[i]})`; });
+}
+
 // What a page says, as text, with its lines kept apart. Empty for a page that isn't there.
 export async function pageText(file, number) {
   const doc = await open(file);
   if (number < 1 || number > doc.numPages) return '';
+  const scan = await readingOf(file, number);
+  if (scan) return scan.markdown || scan.lines.map((l) => l.text).join('\n');
   const { items } = await (await doc.getPage(number)).getTextContent();
   return items.map((i) => i.str + (i.hasEOL ? '\n' : '')).join('').trim();
 }
 
-// A page as a JPEG in base64, for the study assistant to look at.
-export async function pagePicture(file, number, width = 1200) {
+// A page as a JPEG in base64, for the study assistant to look at, or only the part between two places across it, in points.
+export async function pagePicture(file, number, width = 1200, [from, to] = []) {
   const page = await (await open(file)).getPage(number);
-  const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+  const whole = page.getViewport({ scale: 1 });
+  const [left, right] = [from ?? 0, to ?? whole.width];
+  const scale = width / (right - left);
+  const viewport = page.getViewport({ scale, offsetX: -left * scale });
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(viewport.width);
-  canvas.height = Math.round(viewport.height);
-  await page.render({ canvas, viewport }).promise;
+  canvas.width = Math.round(width);
+  canvas.height = Math.round(whole.height * scale);
+  // As if for print, because drawing for the screen waits for a window that can be seen.
+  await page.render({ canvas, viewport, intent: 'print' }).promise;
   return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+
+// Whether a page has to be read from its picture: it has no text, or only the hidden text that a scanner's own software
+// puts there, which is often wrong.
+const hidden = new Map();
+export async function isScan(file, number) {
+  const doc = await open(file);
+  const page = await doc.getPage(number);
+  const { items } = await page.getTextContent();
+  if (items.reduce((n, i) => n + i.str.trim().length, 0) < 20) return true;
+  // All of a file is made the same way, so three pages say enough.
+  if (!hidden.has(file)) hidden.set(file, hiddenText(doc));
+  return hidden.get(file);
+}
+async function hiddenText(doc) {
+  let all = 0;
+  const pages = [...new Set([1, Math.ceil(doc.numPages / 2), doc.numPages])];
+  for (const n of pages) {
+    const { fnArray, argsArray } = await (await doc.getPage(n)).getOperatorList();
+    const has = (...names) => names.some((name) => fnArray.includes(pdfjs.OPS[name]));
+    const modes = argsArray.filter((_, i) => fnArray[i] === pdfjs.OPS.setTextRenderingMode).map(([mode]) => mode);
+    if (!has('showText', 'showSpacedText', 'nextLineShowText') || (has('paintImageXObject', 'paintImageMaskXObject', 'paintInlineImageXObject') && modes.length && modes.every((m) => m === 3))) all += 1;
+  }
+  return all === pages.length;
 }
 
 const lineCache = new Map();
@@ -169,6 +221,8 @@ export async function pageLines(file, number) {
 async function readLines(file, number) {
   const page = await (await open(file)).getPage(number);
   const view = page.getViewport({ scale: 1 });
+  const scan = await readingOf(file, number);
+  if (scan) return { width: view.width, height: view.height, lines: scan.lines, scan: true };
   const { items } = await page.getTextContent();
   return { width: view.width, height: view.height, lines: toLines(items, (x, y) => view.convertToViewportPoint(x, y)) };
 }
@@ -177,6 +231,8 @@ async function readLines(file, number) {
 export async function pageLook(file, number) {
   const page = await (await open(file)).getPage(number);
   const view = page.getViewport({ scale: 1 });
+  const scan = await readingOf(file, number);
+  if (scan) return { width: view.width, height: view.height, lines: scan.lines, scan: true };
   const [{ items }] = await Promise.all([page.getTextContent(), page.getOperatorList()]);
   const bold = (name) => { if (!page.commonObjs.has(name)) return false; const font = page.commonObjs.get(name); return !!(font.bold || font.black) || /bold|black|heavy|cmbx/i.test(font.name || ''); };
   return { width: view.width, height: view.height, lines: toLines(items.map((i) => (i.fontName && bold(i.fontName) ? { ...i, bold: true } : i)), (x, y) => view.convertToViewportPoint(x, y)) };
@@ -213,8 +269,8 @@ export async function inkIn(file, number, [left, top, right, bottom]) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(right - left));
   canvas.height = Math.max(1, Math.round(bottom - top));
-  await page.render({ canvas, viewport: page.getViewport({ scale: 1, offsetX: -left, offsetY: -top }) }).promise;
-  const box = inkBox(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height));
+  await page.render({ canvas, viewport: page.getViewport({ scale: 1, offsetX: -left, offsetY: -top }), intent: 'print' }).promise;
+  const box = (await readingOf(file, number) ? inkOnPaper : inkBox)(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height));
   return box && [left + box[0], top + box[1], left + box[2], top + box[3]];
 }
 

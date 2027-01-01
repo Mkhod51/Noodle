@@ -45,3 +45,23 @@ export function inkBox({ data, width, height }) {
   }
   return right < 0 ? null : [left, top, right + 1, bottom + 1];
 }
+
+// The same for a scan, where the paper is never one colour: ink is what is much darker than the paper around it, and a
+// speck on its own is not ink.
+const TILE = 24;
+export function inkOnPaper({ data, width, height }) {
+  const light = (x, y) => { const i = (y * width + x) * 4; return data[i] * 0.3 + data[i + 1] * 0.6 + data[i + 2] * 0.1; };
+  const rows = new Array(height).fill(0);
+  const columns = new Array(width).fill(0);
+  for (let top = 0; top < height; top += TILE) {
+    for (let left = 0; left < width; left += TILE) {
+      const tile = [];
+      for (let y = top; y < Math.min(height, top + TILE); y += 1) for (let x = left; x < Math.min(width, left + TILE); x += 1) tile.push([light(x, y), x, y]);
+      const paper = tile.map((t) => t[0]).sort((a, b) => a - b)[Math.floor(tile.length * 0.75)];
+      for (const [l, x, y] of tile) if (l < paper * 0.75) { rows[y] += 1; columns[x] += 1; }
+    }
+  }
+  const inked = (list) => list.map((n, i) => [n, i]).filter(([n]) => n > 1).map(([, i]) => i);
+  const [down, across] = [inked(rows), inked(columns)];
+  return down.length && across.length ? [across[0], down[0], across.at(-1) + 1, down.at(-1) + 1] : null;
+}

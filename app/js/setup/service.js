@@ -1,17 +1,21 @@
 // Joins the setup engine to the real PDFs, the disk, ChatGPT, Claude and the free model.
 import { mathsProblems, parseQuestion } from '../markdown.js';
-import { inkIn, pageCount, pageLines, pageLook, pagePicture, pageStarts } from '../pdf.js';
+import { forgetLines, inkIn, isScan, pageCount, pageLines, pageLook, pagePicture, pageStarts, useReadings } from '../pdf.js';
 import { createEngine } from './engine.js';
 import { createAnswers } from './claude.js';
+import { createReader, MOSTLY } from './reader.js';
 import { createRunner } from './runner.js';
 import { choose } from './mac/maker.js';
+import { lasting } from './mac/talk.js';
 import { createMacRunner } from './mac/runner.js';
+import { titleOf } from './kinds.js';
 import { addFiles, arrange, emptySetup, progressOf } from './steps.js';
 
 const page = (name) => fetch(new URL(`../../setup/${name}`, import.meta.url)).then((r) => r.text());
 
 // `changed(code, carry)` runs after a module is saved, so the rest of the app can read it again.
-export function createSetup(noodle, { changed }) {
+// `fixed` hears what a check put right, and `saved` keeps what to carry on with after Noodle closes.
+export function createSetup(noodle, { changed, fixed = () => {}, saved }) {
   const disk = {
     read: async (code) => { const got = await noodle.modules.read(code); if (!got.mod) throw new Error(got.error || 'That module could not be read.'); return got; },
     text: (code, file) => noodle.modules.text(code, file),
@@ -20,13 +24,31 @@ export function createSetup(noodle, { changed }) {
   const watchers = new Set();
   const tell = () => watchers.forEach((fn) => fn());
   const guide = () => page('guide.md');
-  const engine = createEngine({ disk, pdf: { page: pageLines, ink: inkIn, starts: pageStarts }, maths: mathsProblems, guide, changed: async (code, carry) => { await changed(code, carry); tell(); } });
+  // Scanned pages are read before anything asks for their lines, so nothing else has to know that they were scanned.
+  const reader = createReader({
+    pdf: { isScan, count: pageCount, size: pageLines, picture: pagePicture, forget: forgetLines },
+    read: (bytes) => noodle.scanRead(bytes),
+    disk: { get: (code, file) => noodle.modules.reading(code, file), keep: (code, file, pages, markdown) => noodle.modules.keepReading(code, file, pages, markdown) },
+  });
+  useReadings(reader.pages);
+  const linesOn = async (file, n) => { await reader.quick(file, n); return pageLines(file, n); };
+  const starts = async (file) => { await reader.all(file); return pageStarts(file); };
+  const engine = createEngine({ disk, pdf: { page: linesOn, ink: inkIn, starts }, maths: mathsProblems, guide, changed: async (code, carry) => { await changed(code, carry); tell(); } });
   const picture = (file, n) => pagePicture(file, n, 1100);
 
   let model = null;
   const runner = createRunner({ engine, picture, ask: (body) => noodle.chatgpt.ask({ model, ...body }) });
   const wordsOf = async (code, id) => parseQuestion(await disk.text(code, `questions/${id}.md`)).question;
-  const onMac = createMacRunner({ engine, mac: noodle.mac, page: pageLook, maths: mathsProblems, textOf: (code, q) => wordsOf(code, q.id) });
+  // The free model reads a scan itself, for its formulas, unless the file only has a few pictures in it.
+  const look = async (file, n, { ask, say, scan }) => {
+    const first = await reader.quick(file, n);
+    if (first && !first.careful && scan) { say(`Reading page ${n} of ${titleOf(file)}`); await reader.careful(file, n, { ask }); }
+    const now = await pageLook(file, n);
+    const { careful, doubt } = (first && await reader.quick(file, n)) || {};
+    return { ...now, doubt, careful: careful && !doubt };
+  };
+  const onMac = createMacRunner({ engine, mac: noodle.mac, page: look, maths: mathsProblems, textOf: disk.text, questionOf: (code, q) => wordsOf(code, q.id),
+    modules: async () => (await noodle.modules.list()).modules || [], kept: lasting('setup'), fixed, remember: (now) => saved.set('onMac', { ...saved.get('onMac'), ...now }) });
   const claude = { code: null, title: null };
   const list = async () => {
     const { modules = [] } = await noodle.modules.list();
@@ -38,9 +60,23 @@ export function createSetup(noodle, { changed }) {
 
   const DAY = 24 * 60 * 60 * 1000;
   const arrived = async (since) => { const got = await noodle.modules.arrived(since); if (!got.ok) throw new Error(got.error); return got.files; };
+  // Reads the scans among some files, and notes which files are scans. It carries on after the files are in.
+  async function readScans(code, files) {
+    const found = new Map();
+    const note = () => engine.edit(code, ({ setup }) => { for (const [file, scans] of found) if (setup.files[file]) setup.files[file].scans = scans; found.clear(); });
+    for (const file of files) {
+      const scans = await reader.all(file).catch(() => 0);
+      found.set(file, scans);
+      // Saving has every screen look again, so files that aren't scans are noted together.
+      if (scans) await note();
+    }
+    if (found.size) await note();
+  }
   // Copies files in, works out what each is, and makes a topic of each lecture file.
-  async function bring(code, paths) {
-    const got = await noodle.modules.bring(code, paths);
+  const bring = async (code, paths) => take(code, await noodle.modules.bring(code, paths));
+  // Pages scanned with the iPhone, as JPEGs in base64, become one more file.
+  const scanned = async (code, name, pictures) => take(code, await noodle.modules.scanned(code, name, pictures));
+  async function take(code, got) {
     if (!got.ok) throw new Error(got.error || 'Those files could not be added.');
     const files = [];
     const bad = [];
@@ -48,19 +84,27 @@ export function createSetup(noodle, { changed }) {
       try { files.push({ ...f, pages: await pageCount(f.file) }); } catch { bad.push(f.file.split('/').at(-1)); }
     }
     if (files.length) await engine.edit(code, ({ mod, setup }) => addFiles(mod, setup, files));
+    readScans(code, files.map((f) => f.file)).catch(() => {});
     return { ...got, added: files, bad };
   }
   noodle.onClaude(createAnswers({ engine, list, picture, bring, arrived: () => arrived(Date.now() - DAY), heard: (code, title) => { Object.assign(claude, { code, title }); tell(); } }));
 
+  // One screen at a time hears the iPhone's scanner.
+  let hearing = null;
+  noodle.onScan((event) => hearing?.(event));
+
   return {
-    engine, runner, onMac, claude, guide, bring, arrived,
+    hearScans(fn) { hearing = fn; },
+    engine, runner, onMac, claude, guide, bring, scanned, arrived, reader,
+    // Files from before Noodle could read scans are looked through when their module's setup page opens.
+    findScans: (code, setup_) => readScans(code, Object.entries(setup_.files).filter(([, f]) => f.scans === undefined).map(([file]) => file)),
     // What to ask an AI that can use the student's browser. The same words for each, but for the last line.
     async fetching({ code, name }, address, who) {
       const END = { claude: `When that is done, use Noodle's add_downloads tool to add the files you downloaded to ${code}. Then stop, and tell me to check them in Noodle.`, chatgpt: 'When that is done, tell me to go back to Noodle, which will show the files so I can add them.' }[who];
       return (await page('fetching.md')).trim().replace('{MODULE}', () => [code, name].filter(Boolean).join(' ')).replace('{PAGE}', () => address || 'ask me for its address first').replace('{END}', () => END);
     },
     downloading: () => page('downloading.md'),
-    watch(fn) { watchers.add(fn); const offs = [runner, onMac].map((r) => r.watch(fn)); return () => { watchers.delete(fn); offs.forEach((off) => off()); }; },
+    watch(fn) { watchers.add(fn); const offs = [runner, onMac, reader].map((r) => r.watch(fn)); return () => { watchers.delete(fn); offs.forEach((off) => off()); }; },
     read: disk.read,
     state: async (code) => { const { mod, setup } = await disk.read(code); return { mod, setup: setup || emptySetup(), progress: progressOf(mod, setup || emptySetup()) }; },
     setFile: (code, file, now) => engine.edit(code, ({ mod, setup }) => { Object.assign(setup.files[file], now); arrange(mod, setup); }),

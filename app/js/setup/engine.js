@@ -27,6 +27,12 @@ export function createEngine({ disk, pdf, maths, guide, changed = () => {} }) {
     const { mod, setup } = await disk.read(code);
     return { mod, setup: setup || emptySetup() };
   };
+  // Part of a question's text, such as its answer, goes into what is there already.
+  const whole = async (code, texts) => {
+    const out = {};
+    for (const [file, text] of Object.entries(texts)) out[file] = typeof text === 'string' ? text : join(await disk.text(code, file), text);
+    return out;
+  };
 
   return {
     next: inTurn(async (code, size = SIZES.connected) => {
@@ -51,17 +57,15 @@ export function createEngine({ disk, pdf, maths, guide, changed = () => {} }) {
       const got = await useReply(step, reply, mod, setup, { ...pdf, maths, fewer });
       if (got.problems) return { ok: false, problems: got.problems, code: step.code };
       also?.(got.mod, got.setup);
-      const texts = {};
-      for (const [file, text] of Object.entries(got.texts)) texts[file] = typeof text === 'string' ? text : join(await disk.text(code, file), text);
-      await disk.write(code, { mod: got.mod, setup: got.setup, texts });
+      await disk.write(code, { mod: got.mod, setup: got.setup, texts: await whole(code, got.texts) });
       await changed(code, got.carry);
       return { ok: true, title: step.title, progress: progressOf(got.mod, got.setup) };
     }),
-    // For anything else that changes a module, such as adding files: `edit` gets { mod, setup } and may change them.
+    // For anything else that changes a module, such as adding files: `edit` gets { mod, setup, texts } and may change them.
     edit: inTurn(async (code, edit) => {
-      const now = await open(code);
+      const now = { ...await open(code), texts: {} };
       await edit(now);
-      await disk.write(code, { ...now, texts: {} });
+      await disk.write(code, { ...now, texts: await whole(code, now.texts) });
       await changed(code, []);
     }),
   };

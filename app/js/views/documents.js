@@ -5,6 +5,7 @@ import { copyText, questionText } from '../questions.js';
 import { toHtml } from '../markdown.js';
 import { hasQuiz } from '../quiz.js';
 import { aboutQuestion } from '../tutor.js';
+import { answerKey } from '../checked.js';
 import { askFold } from './ask.js';
 
 const block = (children) => h('div', { class: 'doc' }, children);
@@ -19,7 +20,7 @@ export function pagesDoc(viewer, mod, ranges, openFile) {
   ])]);
 }
 
-export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange, tutor }) {
+export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, openAnswers, onChange, tutor, checked }) {
   if (!sub.questions.length) {
     return h('div', { class: 'doc empty' }, h('h2', {}, 'No questions for this one'),
       h('p', {}, `Nothing in your files covers ${sub.name}.`),
@@ -33,6 +34,7 @@ export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, ope
   const cards = sub.questions.map((q) => questionCard(viewer, mod, q, progress, {
     onAnswered,
     tutor,
+    checked,
     open: openAnswers.has(q.id),
     onToggle(open) { if (open) openAnswers.add(q.id); else openAnswers.delete(q.id); onChange(); },
   }));
@@ -45,7 +47,7 @@ export async function questionsDoc(viewer, mod, sub, progress, { onAnswered, ope
 }
 
 // One question: its tick, labels, Copy buttons, picture and answer. `ready` waits for an answer that starts open.
-export function questionCard(viewer, mod, q, progress, { onAnswered, onToggle = () => {}, open = false, tutor = null }) {
+export function questionCard(viewer, mod, q, progress, { onAnswered, onToggle = () => {}, open = false, tutor = null, checked = null }) {
   const box = tick(`Done: ${q.source}`, progress.isAnswered(mod, q), () => {
     const now = progress.toggleAnswered(mod, q);
     onAnswered();
@@ -64,13 +66,13 @@ export function questionCard(viewer, mod, q, progress, { onAnswered, onToggle = 
     hints: () => [mod.name, sub?.topic?.name, sub?.name, q.hint],
     about: async () => aboutQuestion(mod, sub, q, await questionText(mod, q)),
   });
-  const fold = answerFold(viewer, mod, q, onToggle, ask);
+  const fold = answerFold(viewer, mod, q, onToggle, ask, checked);
   const el = h('section', { class: 'question' },
     h('header', {}, box, h('strong', {}, q.source), labels, copyButton(mod, q, 'question', 'Copy'), copyButton(mod, q, 'both', 'Copy both')),
     viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), fold.parts);
   const sync = () => { const now = progress.isAnswered(mod, q); box.show(now); labels.show(progress.label(mod, q)); el.dataset.done = String(now); };
   sync();
-  return { el, sync, ready: open ? fold.open() : null, destroy: () => ask?.destroy() };
+  return { el, sync, ready: open ? fold.open() : null, destroy: () => { fold.stop(); ask?.destroy(); } };
 }
 
 // Copies the question, the answer or both as text, with maths as LaTeX, ready to paste into a chat.
@@ -91,15 +93,22 @@ function copyButton(mod, q, what, name) {
   return button;
 }
 
-// The answer drops down under its question. Official answers come first, and are the only ones labelled.
-function answerFold(viewer, mod, q, onToggle, ask) {
+// The answer drops down under its question. Official answers come first, and are the only ones labelled, apart from those
+// that haven't been checked yet. One that a check puts right changes where it is, and says so to someone who had read it.
+function answerFold(viewer, mod, q, onToggle, ask, checked) {
+  const key = answerKey(mod, q);
+  let waiting = !!q.unchecked;
+  const note = h('span', { class: 'unchecked', hidden: !waiting }, 'Not checked yet');
   const inner = h('div', { class: 'answer' });
   const body = reveal(false, inner);
-  const button = h('button', { type: 'button', class: 'fold', 'aria-expanded': 'false' }, icon('right', 14), 'Answer', q.answer && h('span', { class: 'soft' }, 'Official'));
+  const button = h('button', { type: 'button', class: 'fold', 'aria-expanded': 'false' }, icon('right', 14), 'Answer', q.answer && h('span', { class: 'soft' }, 'Official'), note);
   let filled = false;
   const show = async (open) => {
+    if (open && waiting) checked?.saw(key);
     if (open && !filled) {
       filled = true;
+      inner.replaceChildren();
+      if (checked?.wrong(key).length) { inner.append(h('p', { class: 'warn', role: 'status' }, 'This answer had a mistake when you last read it. It’s been put right.')); checked.told(key); }
       if (q.answer) inner.append(...viewer.crops(q.answer));
       const { answer } = await questionText(mod, q);
       if (answer) {
@@ -119,7 +128,15 @@ function answerFold(viewer, mod, q, onToggle, ask) {
     await show(open);
     onToggle(open);
   });
-  return { parts: [h('div', { class: 'fold-row' }, button, copyButton(mod, q, 'answer', 'Copy answer'), ask?.button), ask?.body, body], open: () => show(true) };
+  const stop = checked?.watch((e) => {
+    if (e.key !== key) return;
+    waiting = false;
+    note.hidden = true;
+    if (!e.changed) return;
+    filled = false;
+    if (button.getAttribute('aria-expanded') === 'true') show(true);
+  }) || (() => {});
+  return { stop, parts: [h('div', { class: 'fold-row' }, button, copyButton(mod, q, 'answer', 'Copy answer'), ask?.button), ask?.body, body], open: () => show(true) };
 }
 
 // A whole file. Books also get a bar for jumping around, and links on their contents and index pages.

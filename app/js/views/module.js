@@ -1,6 +1,7 @@
 import { h, icon, iconButton } from '../dom.js';
 import { mark, morph } from '../motion.js';
 import { noodle, percentText } from '../noodle.js';
+import { checksRow } from './checks.js';
 import { progressPop } from './pop.js';
 import { bar, tick, confidenceDots, pinButton, questionCount, reveal, skipButton } from '../widgets.js';
 import { countdown, daysUntil, longDate } from '../dates.js';
@@ -17,7 +18,7 @@ export const readAllLectures = (mods) => mods.forEach(readLectures);
 const LECTURES = ':lectures';
 
 // One module: topics on the right, exam and files on the left.
-export function moduleView({ mod, progress, pins, go, state, settings, from }) {
+export function moduleView({ mod, progress, pins, go, state, settings, from, setup, tutor }) {
   const openTopic = state.topic ?? (progress.next(mod) || mod.subtopics[0])?.topic.id;
   const exam = progress.exam(mod);
   const q = progress.questions(mod);
@@ -55,6 +56,7 @@ export function moduleView({ mod, progress, pins, go, state, settings, from }) {
   const lectureButton = h('button', { type: 'button', onclick: () => showFolder(state.folder === LECTURES ? undefined : LECTURES) },
     h('span', {}, 'Lectures'), lectureCount);
   const lectureRow = reveal(lectures.length > 0, lectureButton);
+  const checking = checksRow(setup, mod, { hasModel: tutor.hasModel });
   const top = h('section', { class: 'mod-hero' },
     h('div', { class: 'mod-hero-text' }, h('span', { class: 'mod-code' }, mod.name ? mod.code : ''), heading),
     percent, strand,
@@ -65,7 +67,7 @@ export function moduleView({ mod, progress, pins, go, state, settings, from }) {
       h('span', { class: 'soft' }, 'Exam'), h('strong', { class: 'num' }, countdown(exam.date)), h('span', { class: 'soft' }, longDate(exam.date)),
       exam.placeholder && h('span', { class: 'placeholder' }, 'Placeholder date'), speed),
     h('nav', { class: 'side-files', 'aria-label': 'Files' }, lectureRow, folderButtons,
-      h('button', { type: 'button', class: 'soft', onclick: () => go({ view: 'setup', mod: mod.id }) }, 'Add files or set up')));
+      h('button', { type: 'button', class: 'soft', onclick: () => go({ view: 'setup', mod: mod.id }) }, 'Add files or set up')), checking);
 
   // Topics and files take turns in the same place, so the rest of the page stays still.
   const topicList = topics();

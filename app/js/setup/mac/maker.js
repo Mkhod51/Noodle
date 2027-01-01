@@ -4,53 +4,23 @@
 import { titleOf } from '../kinds.js';
 import { asRanges, chapters, findQuestions, findSolutions, halves, isSlides, nameFrom, sections } from './reading.js';
 import { alike, best, decide, LOOKING, lookAgain, shared, together, weigh } from './matching.js';
+import { halt } from './talk.js';
 import * as w from './writing.js';
 
 const ROUNDS = 3;
 const line = (s) => String(s).replace(/\s*\n\s*/g, ' ').trim();
 const named = (file) => titleOf(file);
 
-// Something only the student can put right, such as a model that isn't there. The runner says so and stops.
-export const halt = (why) => Object.assign(new Error(why), { why });
-
 export const subtopicsOf = (mod) => mod.topics.filter((t) => !t.basic).flatMap((t, at) => t.subtopics.map((s) => ({ id: s.id, name: s.name, goal: s.goal || '', topic: t.name, at })));
 
-// ask(body) gives { ok, text, letters } or { ok: false, why }. embed(texts) gives { ok, vectors }.
+// This is the first pass, so that the module can be used soon. What it writes is marked `unchecked`, and checks.js looks at it later.
+// `talk` asks the free model, as in talk.js. embed(texts) gives { ok, vectors }.
 // page(file, n) is a page with its lines, sizes and bold. textOf(question) is a saved question's words.
 // say(note) tells the student what is going on.
-export function createMaker({ ask, embed, page, maths, textOf, say = () => {} }) {
+export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }) {
+  const { reply, shaped, written } = talk;
   const vectors = new Map();
 
-  // A stop in the middle of a lecture shouldn't lose an hour, so replies are kept until the part is saved.
-  const kept = new Map();
-  async function reply(body) {
-    const key = JSON.stringify(body);
-    if (!kept.has(key)) {
-      let got = await ask(body);
-      // The Mac was slow, or the model had only just started.
-      if (!got.ok && ['busy', 'cut'].includes(got.why)) got = await ask(body);
-      if (!got.ok && got.why !== 'long') throw halt(got.why);
-      kept.set(key, got);
-    }
-    return kept.get(key);
-  }
-  // A reply in a fixed shape, or null when the model can't manage it.
-  async function shaped(body) {
-    for (const seed of [body.seed, 11]) {
-      const got = await reply({ ...body, ...(seed && { seed }) });
-      if (got.ok) try { return w.mended(JSON.parse(got.text)); } catch { /* Another try. */ }
-    }
-    return null;
-  }
-  // Words with maths in that Noodle can show, or `otherwise` when two tries both went wrong.
-  async function written(body, otherwise) {
-    for (const seed of [undefined, 11]) {
-      const got = await reply({ ...body, ...(seed && { seed }) });
-      const text = got.ok ? w.safe(got.text) : '';
-      if (text && !maths(text).length) return text;
-    }
-    return otherwise;
-  }
   async function vectorsOf(texts) {
     const missing = [...new Set(texts)].filter((t) => !vectors.has(t));
     if (missing.length) {
@@ -65,12 +35,27 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
   const wordsOf = (pages) => pages.map((p) => p.lines.map((l) => l.text).join('\n')).join('\n\n');
   const bareWords = (pages) => pages.reduce((n, p) => n + p.lines.reduce((m, l) => m + l.text.length, 0), 0);
 
-  // A scan has no text in it to go by. Another way can look at the pages, so this part is left for that.
+  // Without anything that can read a scan, there is nothing to go by. Another way can look at the pages, so this part is left for that.
   const readable = (pages) => { if (bareWords(pages) < 40 * pages.length) throw halt('pictures'); };
+  // Pages that two readers made different things of.
+  const doubtful = (pages, name) => {
+    const list = pages.filter((p) => p.doubt).map((p) => p.n);
+    return list.length ? [`CHECK: ${list.length === 1 ? `Page ${list[0]}` : `Pages ${list.join(', ')}`} of ${name} ${list.length === 1 ? 'was' : 'were'} hard to read, so compare what Noodle wrote from ${list.length === 1 ? 'it' : 'them'} with the page.`] : [];
+  };
+
+  const raw = (list, from) => list.map((i) => from[i - 1].text).join('\n');
+  // Some lines of a file as text with its maths written out. A scan was typed out already, when it was read.
+  function typed(what, list, pages) {
+    const from = linesOf(pages);
+    const ready = pages.every((p) => p.careful) ? w.safe(w.asRead(list.map((i) => from[i - 1].text))) : '';
+    if (ready && !maths(ready).length) return ready;
+    const words = raw(list, from);
+    return written(w.askTyped({ what, raw: words.slice(0, what === 'questions' ? 5000 : 6000) }), w.flat(words));
+  }
 
   // ---------- Lectures ----------
 
-  // Questions that another try, without the answer in sight, gets right too. The rest are dropped.
+  // Three questions with nothing plainly wrong with them.
   async function quizFor(sub, pages) {
     const good = [];
     const had = [];
@@ -78,9 +63,7 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
       const got = await shaped(w.askQuiz({ ...sub, pages, had, seed: round ? 20 + round : undefined }));
       for (const q of (got || []).map(w.tidyQuiz)) {
         had.push(q);
-        if (good.length === 3 || w.quizFault(q, maths) || good.some((x) => x.ask === q.ask)) continue;
-        const said = await reply(w.askCheck(q));
-        if (said.ok && w.passes(q, said.text)) good.push(q);
+        if (good.length < 3 && !w.quizFault(q, maths) && !good.some((x) => x.ask === q.ask)) good.push(q);
       }
     }
     return good;
@@ -93,6 +76,7 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
       say(`Reading ${name}`);
       const pages = await look(part.file, part.from, part.to);
       readable(pages);
+      out.push(...doubtful(pages, name));
       const blank = pages.filter((p) => bareWords([p]) < 25);
       if (blank.length > 1) out.push(`CHECK: ${blank.length} pages of ${name} are only pictures, which this way can’t read, so look at where they went.`);
       let close = null;
@@ -130,14 +114,16 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
         out.push(`TOPIC: ${got}`);
         for (const s of c.subs) {
           done += 1;
-          say(`${name}: writing and checking quiz ${done} of ${subs.length}`);
+          say(`${name}: writing quiz ${done} of ${subs.length}`);
           const quiz = await quizFor(s, s.words);
           out.push(`SUBTOPIC: ${s.name}`, `GOAL: ${s.goal}`, `PAGES: ${part.label} ${s.from}-${s.to}`, ...(quiz.length ? ['QUIZ', w.quizText(quiz)] : []));
         }
       }
     }
-    return { body: out.join('\n') };
+    const old = new Set(mod.topics.flatMap((t) => t.subtopics).map((s) => s.id));
+    return { body: out.join('\n'), also: (next) => { for (const s of subtopicsOf(next)) if (!old.has(s.id)) find(next, s.id).unchecked = true; } };
   }
+  const find = (mod, id) => mod.topics.flatMap((t) => t.subtopics).find((s) => s.id === id);
 
   // ---------- Textbooks ----------
 
@@ -214,26 +200,17 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
     return out;
   }
 
-  // A worked answer, and whether a second try ended up in the same place.
+  // A worked answer, or null when two tries gave none that can be shown.
   async function answer(question, { intro = '', name = '' } = {}) {
-    const body = w.askAnswer({ question, intro, name });
-    const [one, two] = [await reply(body), await reply({ ...body, seed: 7 })];
-    const finals = [one, two].map((x) => (x.ok ? w.finalOf(x.text) : ''));
-    const texts = [one, two].map((x) => (x.ok ? w.safe(w.shown(x.text)) : ''));
-    const works = texts.map((t, i) => !!finals[i] && !maths(t).length);
-    const use = works[0] ? 0 : works[1] ? 1 : -1;
-    if (use < 0) return { text: null, agreed: false };
-    let agreed = false;
-    if (finals.every(Boolean)) {
-      const { letters = {} } = await reply(w.askSame(question, ...finals));
-      agreed = (letters.Y ?? -20) > (letters.N ?? -20);
+    for (const seed of [undefined, 11]) {
+      const got = await reply(w.askAnswer({ question, intro, name, seed }));
+      const text = got.ok ? w.safe(w.shown(got.text)) : '';
+      if (text && w.finalOf(got.text) && !maths(text).length) return text;
     }
-    return { text: texts[use], agreed };
+    return null;
   }
   const NONE = 'There is no worked answer for this one yet.';
-  const doubt = (file, number, got) => (got.text
-    ? `CHECK: Question ${number} of ${named(file)}: two tries at its answer didn’t agree, so it may be wrong.`
-    : `CHECK: Question ${number} of ${named(file)}: no answer could be worked out for it.`);
+  const missing = (file, number) => `CHECK: Question ${number} of ${named(file)}: no answer could be worked out for it.`;
 
   // When the numbers on a sheet follow no pattern, the free model points at the lines.
   async function pointed(pages) {
@@ -259,25 +236,24 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
     if (!found.length) return { body: `SKIP: all\nCHECK: No questions were found in ${name}. ` };
 
     const all = linesOf(pages);
-    const raw = (list, from) => list.map((i) => from[i - 1].text).join('\n');
     const numbers = found.map((q) => q.number);
     const inside = back && findSolutions(pages, numbers);
-    const theirs = solutions && linesOf(await look(solutions.file, solutions.from, solutions.to));
-    const outside = solutions && findSolutions(await look(solutions.file, solutions.from, solutions.to), numbers);
+    const answered = solutions && await look(solutions.file, solutions.from, solutions.to);
+    const outside = answered && findSolutions(answered, numbers);
     const intro = raw(Array.from({ length: found[0].lines[0] - 1 }, (_, i) => i + 1), all);
 
     const examples = await examplesFor(mod, setup);
-    const typed = [];
+    const texts = [];
     for (const [i, q] of found.entries()) {
       say(`${name}: typing out question ${i + 1} of ${found.length}`);
-      const words = raw(q.lines, all);
-      typed.push(await written(w.askTyped({ what: 'questions', raw: words.slice(0, 5000) }), w.flat(words)));
+      texts.push(await typed('questions', q.lines, pages));
     }
-    const places = await match(typed, { mod, setup, file: sheet.file, examples });
+    const places = await match(texts, { mod, setup, file: sheet.file, examples });
     const subs = subtopicsOf(mod);
 
-    const out = [];
+    const out = doubtful(pages, name);
     const used = new Set();
+    const fresh = new Set();
     const use = (list) => { for (const i of list) used.add(i); return list; };
     for (const [i, q] of found.entries()) {
       const sub = subs[places[i].top];
@@ -288,16 +264,15 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
         const lines = own || here;
         if (lines?.length) {
           say(`${name}: typing out solution ${i + 1} of ${found.length}`);
-          const words = raw(lines, own ? theirs : all);
           if (here) use(here);
-          out.push(`SOLUTION: ${asRanges(lines, own ? 'S' : 'Q')}`, 'TEXT:', typed[i], 'OFFICIAL:', await written(w.askTyped({ what: 'solutions', raw: words.slice(0, 6000) }), w.flat(words)));
+          out.push(`SOLUTION: ${asRanges(lines, own ? 'S' : 'Q')}`, 'TEXT:', texts[i], 'OFFICIAL:', await typed('solutions', lines, own ? answered : pages));
           continue;
         }
-        say(`${name}: working out answer ${i + 1} of ${found.length}, twice`);
-        const got = await answer(typed[i], { intro, name: sub.name });
-        out.push('SOLUTION: none', 'TEXT:', typed[i], 'ANSWER:', got.text || NONE);
-        if (!got.agreed) out.push(doubt(sheet.file, q.number, got));
-      } else out.push('TEXT:', typed[i]);
+        say(`${name}: working out answer ${i + 1} of ${found.length}`);
+        const got = await answer(texts[i], { intro, name: sub.name });
+        out.push('SOLUTION: none', 'TEXT:', texts[i], 'ANSWER:', got || NONE);
+        if (got) fresh.add(q.number); else out.push(missing(sheet.file, q.number));
+      } else out.push('TEXT:', texts[i]);
     }
     const free = all.map((_, i) => i + 1).filter((i) => i <= sheet.ends && !used.has(i));
     if (free.length) out.push(`SKIP: ${asRanges(free, 'Q')}`);
@@ -307,7 +282,10 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
       // The ones to ask the student about, and the example questions for next time.
       also(next, now) {
         now.examples = { ...now.examples, ...examples };
+        // The checks need the top of the sheet too.
+        if (intro.trim()) now.intros = { ...now.intros, [sheet.file]: intro.slice(0, 1200) };
         const made = new Map(next.topics.flatMap((t) => t.subtopics).flatMap((s) => s.questions).filter((q) => q.question[0].file === sheet.file).map((q) => [q.number, q]));
+        for (const n of fresh) if (made.has(n)) made.get(n).unchecked = true;
         const unsure = found.flatMap((q, i) => (!places[i].sure && made.has(q.number) ? [{ id: made.get(q.number).id, choices: places[i].choices.map((k) => subs[k].id) }] : []));
         now.unsure = [...(now.unsure || []), ...unsure];
       },
@@ -319,7 +297,6 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
   async function solutions(step) {
     const [part] = step.parts;
     const pages = await look(part.file, part.pages[0].n, part.pages.at(-1).n);
-    const all = linesOf(pages);
     const found = findSolutions(pages, step.questions.map((q) => q.number));
     const out = [];
     let i = 0;
@@ -327,8 +304,7 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
       i += 1;
       if (lines[0] > part.ends) continue;
       say(`${named(part.file)}: typing out solution ${i} of ${found.size}`);
-      const words = lines.map((n) => all[n - 1].text).join('\n');
-      out.push(`QUESTION: ${number}`, `SOLUTION: ${asRanges(lines, part.label)}`, 'OFFICIAL:', await written(w.askTyped({ what: 'solutions', raw: words.slice(0, 6000) }), w.flat(words)));
+      out.push(`QUESTION: ${number}`, `SOLUTION: ${asRanges(lines, part.label)}`, 'OFFICIAL:', await typed('solutions', lines, pages));
     }
     return { body: out.join('\n') || 'SKIP: all' };
   }
@@ -336,13 +312,14 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
   async function answers(step, mod) {
     const out = [];
     const subs = mod.topics.flatMap((t) => t.subtopics);
+    const fresh = new Set();
     for (const [i, q] of step.questions.entries()) {
-      say(`Working out answer ${i + 1} of ${step.questions.length}, twice`);
+      say(`Working out answer ${i + 1} of ${step.questions.length}`);
       const got = await answer(await textOf(q), { name: subs.find((s) => s.questions.some((x) => x.id === q.id))?.name });
-      out.push(`QUESTION: ${q.number}`, 'ANSWER:', got.text || NONE);
-      if (!got.agreed) out.push(doubt(q.question[0].file, q.number, got));
+      out.push(`QUESTION: ${q.number}`, 'ANSWER:', got || NONE);
+      if (got) fresh.add(q.id); else out.push(missing(q.question[0].file, q.number));
     }
-    return { body: out.join('\n') };
+    return { body: out.join('\n'), also: (next) => { for (const q of next.topics.flatMap((t) => t.subtopics).flatMap((s) => s.questions)) if (fresh.has(q.id)) q.unchecked = true; } };
   }
 
   const makers = { notes, textbook, questions, solutions, answers };
@@ -352,7 +329,6 @@ export function createMaker({ ask, embed, page, maths, textOf, say = () => {} })
       const { body, also } = await makers[step.type](step, mod, setup);
       return { text: `REPLY: ${step.code}\n${body}\nEND`, also };
     },
-    saved: () => kept.clear(),
   };
 }
 

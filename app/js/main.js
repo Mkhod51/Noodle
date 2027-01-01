@@ -1,6 +1,7 @@
 import { loadModules } from './modules.js';
 import { forget } from './course.js';
 import { createSetup } from './setup/service.js';
+import { createChecked } from './checked.js';
 import { createProgress } from './progress.js';
 import { createActivity } from './activity.js';
 import { createPlaces } from './places.js';
@@ -60,6 +61,7 @@ const tutor = {
   // Whether whoever answers can, not only the model.
   ready() { const who = tutor.who(); return who === 'mac' ? model.ready() : keys[who]; },
   hasKey: (who) => keys[who],
+  hasModel: () => model.ready(),
   async setKey(who, key) {
     const result = await window.noodle.aiKey(who, key);
     if (result.ok) { keys = { ...keys, [who]: !!key.trim() }; changed(); }
@@ -95,7 +97,10 @@ async function update() {
   return result;
 }
 
+const checked = createChecked(saved);
 const setup = createSetup(window.noodle, {
+  saved,
+  fixed: (what) => checked.settle(what),
   async changed(code, carry) {
     forget(code);
     await reload();
@@ -169,10 +174,13 @@ function draw(within = false) {
     mod = modules.find((m) => m.id === place.mod);
   }
   shown = place;
-  const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, openPlace, go, back, folder, update, setup, reload, state: place, from };
+  const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, checked, openPlace, go, back, folder, update, setup, reload, state: place, from };
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
-  else if (place.view === 'study') screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file, question: place.question });
-  else if (place.view === 'lecture') screen = lectureView({ ...common, mod, id: place.lecture });
+  else if (place.view === 'study') {
+    // Its quiz and answers are checked before the rest of the module's.
+    if (place.sub) setup.onMac.open(mod.code, place.sub);
+    screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file, question: place.question });
+  } else if (place.view === 'lecture') screen = lectureView({ ...common, mod, id: place.lecture });
   else if (place.view === 'settings') screen = settingsView(common);
   else if (place.view === 'add') screen = addView(common);
   else if (place.view === 'setup') screen = setupView({ ...common, mod });
@@ -206,3 +214,6 @@ addEventListener('keydown', (e) => {
 });
 
 draw();
+
+// Work on a module that was going on when Noodle closed goes on again, once the app has settled.
+if (model.ready() && model.mac().match?.ready) setTimeout(() => setup.onMac.resume(saved.get('onMac')), 4000);

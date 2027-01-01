@@ -1,0 +1,639 @@
+{
+ "sheet": {
+  "lines": [
+   {
+    "at": [
+     0.10861,
+     0.06258,
+     0.60126,
+     0.09336
+    ],
+    "sure": 1,
+    "tall": 0.02447,
+    "text": "Orchard Counting: Problem Sheet 2"
+   },
+   {
+    "at": [
+     0.11081,
+     0.10504,
+     0.44888,
+     0.12227
+    ],
+    "sure": 1,
+    "tall": 0.01298,
+    "text": "Answer every question. Show your working."
+   },
+   {
+    "at": [
+     0.10888,
+     0.13294,
+     0.90759,
+     0.15307
+    ],
+    "sure": 1,
+    "tall": 0.01534,
+    "text": "1. A farmer plants n rows of apple trees, with k trees in the kth row. Show that the number of trees is"
+   },
+   {
+    "at": [
+     0.10461,
+     0.18222,
+     0.49834,
+     0.20441
+    ],
+    "sure": 1,
+    "tall": 0.01756,
+    "text": "2. Let T (n) = 2T(n/ 2) + n with T (1) = 1."
+   },
+   {
+    "at": [
+     0.1358,
+     0.21221,
+     0.4321,
+     0.23256
+    ],
+    "sure": 1,
+    "tall": 0.02035,
+    "text": "(a) Work out T (2), T (4) and T (8)."
+   },
+   {
+    "at": [
+     0.1358,
+     0.24128,
+     0.68107,
+     0.26163
+    ],
+    "sure": 1,
+    "tall": 0.02035,
+    "text": "(b) Prove that I (n) = n log_ n + n whenever n is a power of two."
+   },
+   {
+    "at": [
+     0.10279,
+     0.26709,
+     0.20997,
+     0.28233
+    ],
+    "sure": 1,
+    "tall": 0.01453,
+    "text": "3. The matrix"
+   },
+   {
+    "at": [
+     0.43827,
+     0.30367,
+     0.56996,
+     0.34157
+    ],
+    "sure": 1,
+    "tall": 0.0379,
+    "text": "4= (3 3)"
+   },
+   {
+    "at": [
+     0.10266,
+     0.35153,
+     0.63816,
+     0.37202
+    ],
+    "sure": 1,
+    "tall": 0.01439,
+    "text": "acts on the plane. Find its eigenvalues, and a basis of each eigenspace."
+   },
+   {
+    "at": [
+     0.10055,
+     0.38014,
+     0.90353,
+     0.4054
+    ],
+    "sure": 1,
+    "tall": 0.01853,
+    "text": "4. Each of 12 baskets is filled with apples independently, and is full with probability p = 0.3. Let X be"
+   },
+   {
+    "at": [
+     0.10055,
+     0.39875,
+     0.30698,
+     0.41438
+    ],
+    "sure": 1,
+    "tall": 0.01232,
+    "text": "the number of full baskets."
+   },
+   {
+    "at": [
+     0.13169,
+     0.42878,
+     0.6214,
+     0.44939
+    ],
+    "sure": 1,
+    "tall": 0.02061,
+    "text": "(a) Name the distribution of X, and give E(X] and Var(X)."
+   },
+   {
+    "at": [
+     0.13169,
+     0.4564,
+     0.51852,
+     0.47386
+    ],
+    "sure": 1,
+    "tall": 0.01746,
+    "text": "(b) Work out P(X ≥ 2) to three decimal places."
+   },
+   {
+    "at": [
+     0.10076,
+     0.48233,
+     0.1873,
+     0.49441
+    ],
+    "sure": 1,
+    "tall": 0.01163,
+    "text": "5. Evaluate"
+   },
+   {
+    "at": [
+     0.36813,
+     0.52718,
+     0.45903,
+     0.54695
+    ],
+    "sure": 0.5,
+    "tall": 0.0189,
+    "text": "ž'e \" dx"
+   },
+   {
+    "at": [
+     0.50412,
+     0.53343,
+     0.54321,
+     0.54797
+    ],
+    "sure": 1,
+    "tall": 0.01453,
+    "text": "and"
+   },
+   {
+    "at": [
+     0.60082,
+     0.5189,
+     0.61523,
+     0.52762
+    ],
+    "sure": 1,
+    "tall": 0.00872,
+    "text": "00"
+   },
+   {
+    "at": [
+     0.6358,
+     0.52471,
+     0.64609,
+     0.53488
+    ],
+    "sure": 1,
+    "tall": 0.01017,
+    "text": "1"
+   },
+   {
+    "at": [
+     0.63169,
+     0.54506,
+     0.64403,
+     0.55669
+    ],
+    "sure": 0.5,
+    "tall": 0.01163,
+    "text": "3"
+   },
+   {
+    "at": [
+     0.44641,
+     0.95314,
+     0.53096,
+     0.96547
+    ],
+    "sure": 1,
+    "tall": 0.01163,
+    "text": "Page 1 of 1"
+   }
+  ],
+  "markdown": "# Orchard Counting: Problem Sheet 2\n\nAnswer every question. Show your working.\n\n1. A farmer plants $n$ rows of apple trees, with $k$ trees in the $k$th row. Show that the number of trees is $\\frac{n(n+1)}{2}$.\n\n2. Let $T(n) = 2T(n/2) + n$ with $T(1) = 1$.\n   (a) Work out $T(2)$, $T(4)$ and $T(8)$.\n   (b) Prove that $T(n) = n \\log_2 n + n$ whenever $n$ is a power of two.\n\n3. The matrix\n   $$\n   A = \\begin{pmatrix} 2 & 1 \\\\ 0 & 3 \\end{pmatrix}\n   $$\n   acts on the plane. Find its eigenvalues, and a basis of each eigenspace.\n\n4. Each of 12 baskets is filled with apples independently, and is full with probability $p = 0.3$. Let $X$ be the number of full baskets.\n   (a) Name the distribution of $X$, and give $E[X]$ and $\\text{Var}(X)$.\n   (b) Work out $P(X \\geq 2)$ to three decimal places.\n\n5. Evaluate\n   $$\n   \\int_0^1 x^2 e^{-x} \\, dx \\quad \\text{and} \\quad \\sum_{i=1}^\\infty \\frac{1}{3^i}.\n   $$\n\nPage 1 of 1"
+ },
+ "book": {
+  "lines": [
+   {
+    "at": [
+     0.05378,
+     0.05955,
+     0.24128,
+     0.08624
+    ],
+    "sure": 1,
+    "tall": 0.02669,
+    "text": "4.2 Storing apples in a heap"
+   },
+   {
+    "at": [
+     0.05511,
+     0.09968,
+     0.45505,
+     0.12145
+    ],
+    "sure": 1,
+    "tall": 0.01497,
+    "text": "A heap is a binary tree in which every parent weighs at least as much as its children. Because the tree is"
+   },
+   {
+    "at": [
+     0.05378,
+     0.12108,
+     0.45494,
+     0.14174
+    ],
+    "sure": 1,
+    "tall": 0.02066,
+    "text": "complete, it can be kept in an array A[1. n] with no pointers at all: the children of position i are at 2i"
+   },
+   {
+    "at": [
+     0.05378,
+     0.14168,
+     0.20349,
+     0.16026
+    ],
+    "sure": 1,
+    "tall": 0.01857,
+    "text": "and 2i + 1, and its parent is at [i/2]."
+   },
+   {
+    "at": [
+     0.05353,
+     0.16397,
+     0.27655,
+     0.19347
+    ],
+    "sure": 1,
+    "tall": 0.01948,
+    "text": "Theorem 4.3. A heap with n apples has height [log, n."
+   },
+   {
+    "at": [
+     0.05219,
+     0.19243,
+     0.45513,
+     0.2219
+    ],
+    "sure": 1,
+    "tall": 0.01991,
+    "text": "Proof. A complete tree of height h has between 2h and 2h+1 - 1 nodes, so 2h ≤ n < 2h+1. Taking"
+   },
+   {
+    "at": [
+     0.05233,
+     0.21766,
+     0.15698,
+     0.23219
+    ],
+    "sure": 1,
+    "tall": 0.01453,
+    "text": "logarithms gives the result."
+   },
+   {
+    "at": [
+     0.05233,
+     0.25641,
+     0.13808,
+     0.27515
+    ],
+    "sure": 1,
+    "tall": 0.01874,
+    "text": "Adding an apple"
+   },
+   {
+    "at": [
+     0.05217,
+     0.28533,
+     0.45362,
+     0.3088
+    ],
+    "sure": 1,
+    "tall": 0.01465,
+    "text": "Put the new apple at the end of the array. While it weighs more than its parent, swap the two. Each swap"
+   },
+   {
+    "at": [
+     0.05087,
+     0.30769,
+     0.26163,
+     0.32649
+    ],
+    "sure": 1,
+    "tall": 0.0188,
+    "text": "moves it up one level, so adding takes O(log n) time."
+   },
+   {
+    "at": [
+     0.17002,
+     0.34061,
+     0.21516,
+     0.35549
+    ],
+    "sure": 1,
+    "tall": 0.01437,
+    "text": "Operation"
+   },
+   {
+    "at": [
+     0.14826,
+     0.36752,
+     0.21948,
+     0.38193
+    ],
+    "sure": 1,
+    "tall": 0.01441,
+    "text": "Find the heaviest"
+   },
+   {
+    "at": [
+     0.14971,
+     0.3963,
+     0.16715,
+     0.41068
+    ],
+    "sure": 1,
+    "tall": 0.01437,
+    "text": "Add"
+   },
+   {
+    "at": [
+     0.14826,
+     0.4271,
+     0.23401,
+     0.43946
+    ],
+    "sure": 1,
+    "tall": 0.01235,
+    "text": "Remove the heaviest"
+   },
+   {
+    "at": [
+     0.26017,
+     0.34497,
+     0.28343,
+     0.35934
+    ],
+    "sure": 1,
+    "tall": 0.01437,
+    "text": "Heap"
+   },
+   {
+    "at": [
+     0.24855,
+     0.36756,
+     0.27471,
+     0.38809
+    ],
+    "sure": 1,
+    "tall": 0.02053,
+    "text": "O(1)"
+   },
+   {
+    "at": [
+     0.24708,
+     0.39828,
+     0.29362,
+     0.41692
+    ],
+    "sure": 0.5,
+    "tall": 0.01848,
+    "text": "O(log n)"
+   },
+   {
+    "at": [
+     0.24709,
+     0.4271,
+     0.2936,
+     0.44764
+    ],
+    "sure": 0.5,
+    "tall": 0.02053,
+    "text": "O(log n)"
+   },
+   {
+    "at": [
+     0.30807,
+     0.34436,
+     0.35618,
+     0.3579
+    ],
+    "sure": 1,
+    "tall": 0.01232,
+    "text": "Sorted list"
+   },
+   {
+    "at": [
+     0.30814,
+     0.36961,
+     0.33576,
+     0.39014
+    ],
+    "sure": 1,
+    "tall": 0.02053,
+    "text": "0(1)"
+   },
+   {
+    "at": [
+     0.30814,
+     0.39836,
+     0.33576,
+     0.41889
+    ],
+    "sure": 0.3,
+    "tall": 0.02053,
+    "text": "O(n)"
+   },
+   {
+    "at": [
+     0.30669,
+     0.4271,
+     0.33576,
+     0.44764
+    ],
+    "sure": 1,
+    "tall": 0.02053,
+    "text": "0(1)"
+   },
+   {
+    "at": [
+     0.55503,
+     0.08316,
+     0.70221,
+     0.10533
+    ],
+    "sure": 1,
+    "tall": 0.01833,
+    "text": "Removing the heaviest apple"
+   },
+   {
+    "at": [
+     0.55366,
+     0.11526,
+     0.95506,
+     0.13759
+    ],
+    "sure": 1,
+    "tall": 0.0152,
+    "text": "The heaviest apple is at the root. Take it out, move the last apple into its place, and let it sink: while it"
+   },
+   {
+    "at": [
+     0.55378,
+     0.13533,
+     0.80523,
+     0.15195
+    ],
+    "sure": 1,
+    "tall": 0.01662,
+    "text": "weighs less than one of its children, swap it with the heavier child."
+   },
+   {
+    "at": [
+     0.55378,
+     0.17454,
+     0.6032,
+     0.18891
+    ],
+    "sure": 1,
+    "tall": 0.01437,
+    "text": "Exercises"
+   },
+   {
+    "at": [
+     0.55233,
+     0.20513,
+     0.7936,
+     0.22177
+    ],
+    "sure": 1,
+    "tall": 0.01664,
+    "text": "1. Draw the heap made by adding 5, 9, 2, 7 and 11 in that order."
+   },
+   {
+    "at": [
+     0.55218,
+     0.22918,
+     0.90274,
+     0.25162
+    ],
+    "sure": 1,
+    "tall": 0.01557,
+    "text": "2. Show that an array sorted from heaviest to lightest is always a heap. Is every heap sorted?"
+   },
+   {
+    "at": [
+     0.55209,
+     0.25498,
+     0.8461,
+     0.28118
+    ],
+    "sure": 1,
+    "tall": 0.01718,
+    "text": "3. A heap is stored in A[1..31]. Which positions can hold the lightest apple?"
+   },
+   {
+    "at": [
+     0.55087,
+     0.28542,
+     0.75872,
+     0.30199
+    ],
+    "sure": 1,
+    "tall": 0.01657,
+    "text": "4. Show that building a heap from n apples takes time"
+   },
+   {
+    "at": [
+     0.69186,
+     0.32033,
+     0.71512,
+     0.33265
+    ],
+    "sure": 1,
+    "tall": 0.01232,
+    "text": "log, n"
+   },
+   {
+    "at": [
+     0.71948,
+     0.349,
+     0.74128,
+     0.36345
+    ],
+    "sure": 0.5,
+    "tall": 0.01445,
+    "text": "2h +1"
+   },
+   {
+    "at": [
+     0.74401,
+     0.33976,
+     0.81413,
+     0.35829
+    ],
+    "sure": 0.5,
+    "tall": 0.01853,
+    "text": "O(h) = O(n)."
+   },
+   {
+    "at": [
+     0.69477,
+     0.36111,
+     0.71221,
+     0.37179
+    ],
+    "sure": 0.5,
+    "tall": 0.01068,
+    "text": "h=0"
+   },
+   {
+    "at": [
+     0.55087,
+     0.38604,
+     0.81395,
+     0.40456
+    ],
+    "sure": 1,
+    "tall": 0.01852,
+    "text": "5. Describe how to merge two heaps of n apples each in O(n) time."
+   },
+   {
+    "at": [
+     0.23547,
+     0.94456,
+     0.25291,
+     0.95688
+    ],
+    "sure": 1,
+    "tall": 0.01232,
+    "text": "112"
+   },
+   {
+    "at": [
+     0.73692,
+     0.95688,
+     0.75291,
+     0.96715
+    ],
+    "sure": 1,
+    "tall": 0.01027,
+    "text": "113"
+   }
+  ],
+  "markdown": "# 4.2 Storing apples in a heap\n\nA *heap* is a binary tree in which every parent weighs at least as much as its children. Because the tree is complete, it can be kept in an array $A[1..n]$ with no pointers at all: the children of position $i$ are at $2i$ and $2i+1$, and its parent is at $\\lfloor i/2 \\rfloor$.\n\n**Theorem 4.3.** A heap with $n$ apples has height $\\lfloor \\log_2 n \\rfloor$.\n\n*Proof.* A complete tree of height $h$ has between $2^h$ and $2^{h+1}-1$ nodes, so $2^h \\le n < 2^{h+1}$. Taking logarithms gives the result.\n\n## Adding an apple\n\nPut the new apple at the end of the array. While it weighs more than its parent, swap the two. Each swap moves it up one level, so adding takes $O(\\log n)$ time.\n\n| Operation | Heap | Sorted list |\n| :--- | :--- | :--- |\n| Find the heaviest | $O(1)$ | $O(1)$ |\n| Add | $O(\\log n)$ | $O(n)$ |\n| Remove the heaviest | $O(\\log n)$ | $O(1)$ |\n\n## Removing the heaviest apple\n\nThe heaviest apple is at the root. Take it out, move the last apple into its place, and let it sink: while it weighs less than one of its children, swap it with the heavier child.\n\n## Exercises\n\n1. Draw the heap made by adding 5, 9, 2, 7 and 11 in that order.\n2. Show that an array sorted from heaviest to lightest is always a heap. Is every heap sorted?\n3. A heap is stored in $A[1..31]$. Which positions can hold the lightest apple?\n4. Show that building a heap from $n$ apples takes time\n$$ \\sum_{h=0}^{\\lfloor \\log_2 n \\rfloor} \\frac{n}{2^{h+1}} O(h) = O(n). $$\n5. Describe how to merge two heaps of $n$ apples each in $O(n)$ time.\n\n112                                                                 113"
+ }
+}

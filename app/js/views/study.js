@@ -1,3 +1,4 @@
+import { answerKey, quizKey } from '../checked.js';
 import { h, icon, iconButton } from '../dom.js';
 import { mark } from '../motion.js';
 import { closePop, progressPop } from './pop.js';
@@ -12,16 +13,21 @@ const LIMIT = (v) => Math.min(75, Math.max(25, v));
 
 // Study: two sides, each with its own tabs. `sub` is a subtopic, or `file` is a single file on its own.
 // `question` is the id of one to open at.
-export function studyView({ mod, sub, file, question, progress, settings, places, recent, pins, tutor, go, back, state }) {
+export function studyView({ mod, sub, file, question, progress, settings, places, recent, pins, tutor, checked, go, back, state }) {
   const place = { mod, sub, file };
   const title = sub ? sub.name : fileName(mod, file);
   const move = (step) => {
     const to = sub && neighbour(mod, sub, step);
     if (to) go({ view: 'study', mod: mod.id, sub: to.id, step }, { replace: true });
   };
+  // What is checked while this is open stays checked when a tab is drawn again.
+  const stopChecks = sub && checked?.watch((e) => {
+    if (e.key === quizKey(mod, sub)) sub.unchecked = false;
+    for (const q of sub.questions) if (e.key === answerKey(mod, q)) q.unchecked = false;
+  });
   let focused = null;
   const panes = [];
-  const common = { mod, sub, progress, settings, tutor, onFocus: (p) => { focused = p; }, onAnswered: () => panes.forEach((p) => p.sync()), onChat: () => panes.forEach((p) => p.placeChat()), onChange: () => keep(), onOpen: (path) => recent.add({ mod, file: path }) };
+  const common = { mod, sub, progress, settings, tutor, checked, onFocus: (p) => { focused = p; }, onAnswered: () => panes.forEach((p) => p.sync()), onChat: () => panes.forEach((p) => p.placeChat()), onChange: () => keep(), onOpen: (path) => recent.add({ mod, file: path }) };
   const where = { sub, file };
   const kept = places.sides(mod, where);
   // A side that isn't on screen keeps what it had.
@@ -120,6 +126,7 @@ export function studyView({ mod, sub, file, question, progress, settings, places
   return {
     el,
     destroy() {
+      stopChecks?.();
       clearTimeout(leaving);
       if (panes.length) keep();
       panes.forEach((p) => p.destroy());

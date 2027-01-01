@@ -1,0 +1,96 @@
+// The second pass over a module, after it can already be used: what the free model wrote is checked, one thing at a time,
+// and put right where it was wrong. Until then it carries `unchecked` in module.json, and the student sees that.
+//
+// To add or change a check, change CHECKS. Each has `left(sub)`, the things in a subtopic it still has to look at, and
+// `run(thing, tools)`, which gives { change(now), gone, fixed }: how to save what it found, which quiz questions went, and
+// whether an answer changed.
+import { parseQuestion } from '../../markdown.js';
+import { parseQuiz } from '../../quiz.js';
+import * as w from './writing.js';
+
+const ROUNDS = 3;
+const subsOf = (mod) => mod.topics.flatMap((t) => t.subtopics);
+const place = (mod, id) => subsOf(mod).find((s) => s.id === id);
+const shapeOf = (q) => ({ ask: q.ask, right: q.choices.find((c) => c.right)?.text || '', wrong: q.choices.filter((c) => !c.right).map((c) => c.text), why: q.why });
+
+// A question is kept when a fresh try, which can't see the answer, picks the right choice and no other. New ones take the
+// place of those that go, and have to pass too.
+const quiz = {
+  left: (sub) => (sub.unchecked ? [{ kind: 'quiz', sub }] : []),
+  async run({ sub }, { talk, maths, textOf, wordsOn, mod, say }) {
+    say(`Checking the quiz on ${sub.name}`);
+    const file = `quiz/${sub.id}.md`;
+    const old = parseQuiz(await textOf(file)).map(shapeOf);
+    const passes = async (q) => { const said = await talk.reply(w.askCheck(q)); return said.ok && w.passes(q, said.text); };
+    const good = [];
+    const gone = [];
+    for (const q of old) if (await passes(q)) good.push(q); else gone.push(q.ask);
+    const had = [...old];
+    const pages = good.length < 3 ? await wordsOn(sub.notes) : '';
+    for (let round = 1; pages && round <= ROUNDS && good.length < 3; round += 1) {
+      say(`Writing another quiz question on ${sub.name}`);
+      const got = await talk.shaped(w.askQuiz({ ...sub, pages, had, seed: 20 + round }));
+      for (const q of (got || []).map(w.tidyQuiz)) {
+        had.push(q);
+        if (good.length < 3 && !w.quizFault(q, maths) && !good.some((x) => x.ask === q.ask) && await passes(q)) good.push(q);
+      }
+    }
+    return {
+      gone,
+      change(now) {
+        const there = place(now.mod, sub.id);
+        if (!there) return;
+        delete there.unchecked;
+        // An empty file is read as a subtopic without a quiz.
+        if (gone.length || good.length !== old.length) now.texts[file] = good.length ? `${w.quizText(good)}\n` : '\n';
+        if (!good.length) now.setup.checks = [...(now.setup.checks || []), { where: mod.code, text: `No quiz question on ${sub.name} passed its check, so it has no quiz.` }];
+      },
+    };
+  },
+};
+
+// A worked answer is worked out again. If the two differ, a third try decides, and if all three differ the student is told.
+const answer = {
+  left: (sub) => sub.questions.filter((q) => q.unchecked).map((q) => ({ kind: 'answer', sub, q })),
+  async run({ sub, q }, { talk, maths, textOf, setup, say }) {
+    const intro = setup.intros?.[q.question[0].file] || '';
+    say(`Checking the answer to ${q.source}`);
+    const file = `questions/${q.id}.md`;
+    const saved = parseQuestion(await textOf(file));
+    const tries = [{ text: saved.answer, final: w.finalShown(saved.answer) }];
+    const again = async (seed) => {
+      const got = await talk.reply({ ...w.askAnswer({ question: saved.question, intro, name: sub.name }), seed });
+      const text = got.ok ? w.safe(w.shown(got.text)) : '';
+      return { text, final: text && !maths(text).length ? w.finalOf(got.text) : '' };
+    };
+    const same = async (a, b) => {
+      if (!a.final || !b.final) return false;
+      const { letters = {} } = await talk.reply(w.askSame(saved.question, a.final, b.final));
+      return (letters.Y ?? -20) > (letters.N ?? -20);
+    };
+    tries.push(await again(7));
+    let use = await same(tries[0], tries[1]) ? 0 : -1;
+    if (use < 0) {
+      tries.push(await again(23));
+      if (await same(tries[0], tries[2])) use = 0; else if (await same(tries[1], tries[2])) use = 1;
+    }
+    return {
+      fixed: use === 1,
+      change(now) {
+        const there = subsOf(now.mod).flatMap((s) => s.questions).find((x) => x.id === q.id);
+        if (!there) return;
+        delete there.unchecked;
+        if (use === 1) now.texts[file] = { answer: tries[1].text };
+        if (use < 0) now.setup.checks = [...(now.setup.checks || []), { where: q.source, text: 'Three tries at its answer didn’t agree, so it may be wrong.' }];
+      },
+    };
+  },
+};
+
+export const CHECKS = { quiz, answer };
+
+// Everything in a module that is still to be checked, with the subtopic the student opened last first.
+export function unchecked(mod, first = null) {
+  const subs = mod.topics.filter((t) => !t.basic).flatMap((t) => t.subtopics);
+  return [...subs.filter((s) => s.id === first), ...subs.filter((s) => s.id !== first)].flatMap((sub) => Object.values(CHECKS).flatMap((c) => c.left(sub)));
+}

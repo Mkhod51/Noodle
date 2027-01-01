@@ -5,7 +5,10 @@ import { KINDS, titleOf } from '../setup/kinds.js';
 import { pairOf } from '../setup/steps.js';
 import { fixPrompt, SIZES } from '../setup/engine.js';
 import { gb } from '../settings.js';
+import { photosIn } from '../scan.js';
+import { MOSTLY } from '../setup/reader.js';
 import { partRow } from './ask.js';
+import { checksRow } from './checks.js';
 
 const button = (name, onclick, primary = false) => h('button', { type: 'button', class: primary ? 'btn primary' : 'btn', onclick }, name);
 const soft = (...text) => h('p', { class: 'soft' }, ...text);
@@ -39,11 +42,12 @@ async function guideParts(setup) {
   }));
 }
 
-// The three ways to get a module's files. The student picks one at the start and can change it later.
+// The ways to get a module's files. The student picks one at the start and can change it later.
 const GET = [
   { id: 'have', name: 'I already have my files', about: 'They’re on this Mac, in a folder, a zip or as PDFs.', short: 'I have them' },
   { id: 'myself', name: 'I’ll download them myself', about: 'Steps for Moodle, Canvas, Blackboard and ordinary web pages.', short: 'Download them myself' },
   { id: 'ai', name: 'I’ll use AI to download them', about: 'Claude or ChatGPT goes through your module’s page in your browser and downloads everything.', short: 'Use AI to download them' },
+  { id: 'scan', name: 'I’ll scan pages from a book or handout', about: 'With your iPhone, or from photos. They become a file like any other.', short: 'Scan pages' },
 ];
 
 // First how, then a name. The rest is on the module's own setup page.
@@ -83,7 +87,7 @@ const WHY = {
 const MAC_WHY = {
   ...WHY, busy: 'The model stopped answering. Everything so far is saved. Close other big apps and carry on.', memory: 'This Mac ran out of memory. Close other big apps and carry on. Everything so far is saved.',
   engine: 'The model couldn’t start. Restart Noodle and try again.', nomodel: 'The model isn’t here any more. Download it again.', cut: 'The model stopped in the middle. Everything so far is saved, so carry on.',
-  pictures: 'This file is only pictures of pages, which this way can’t read yet. Set up this part with Claude or ChatGPT, then carry on here.',
+  pictures: 'Noodle couldn’t read the pages of this file, because they’re only pictures. Set up this part with Claude or ChatGPT, then carry on here.',
   stuck: 'Noodle couldn’t save this part. You can do it with one of the other ways, then carry on here.',
 };
 
@@ -152,6 +156,8 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
     return { el: h('div', { class: 'found' }, h('div', { class: 'key' }, note, look, add), rows), clear() { at = Date.now(); list = []; off.clear(); if (look.hidden) draw(); }, stop() { clearTimeout(timer); } };
   })();
 
+  // Printed pages, from the iPhone's scanner or from photos. They stay here until they are added.
+  const scanning = scanPane();
   const getting = (() => {
     const HAVE = h('div', {}, soft('Drop in everything for this module at once: notes, problem sheets, solutions, past papers and the textbook. Noodle works out which is which.'));
 
@@ -205,7 +211,7 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
       h('label', { class: 'address' }, h('span', {}, 'Your module’s page'), address), problem,
       h('div', { class: 'segments', role: 'radiogroup', 'aria-label': 'Which AI' }, whoPick), whoFolds);
 
-    const bodies = { have: HAVE, myself: MYSELF, ai: AI };
+    const bodies = { have: HAVE, myself: MYSELF, ai: AI, scan: scanning.el };
     let at = state.way || null;
     const folds = GET.map((w) => reveal(w.id === at, h('div', { class: 'get-pane' }, bodies[w.id])));
     const arrivals = reveal(at === 'myself' || at === 'ai', found.el);
@@ -220,11 +226,85 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
     return { el: h('div', { class: 'getting' }, h('div', { class: 'segments', role: 'radiogroup', 'aria-label': 'How to get the files' }, names), folds, arrivals), close: () => show(null) };
   })();
 
+  function scanPane() {
+    let pages = [];
+    let busy = null;
+    let problem = '';
+    const name = h('input', { type: 'text', maxlength: '80', placeholder: 'Textbook chapter 4', 'aria-label': 'What these pages are', autocomplete: 'off' });
+    const shots = h('ul', { class: 'scan-shots' });
+    const told = h('p', { class: 'soft', role: 'status' });
+    const WHY_SCAN = { nophone: 'No iPhone was found. It needs the same Apple Account as this Mac, with Bluetooth and Wi-Fi on, and to be nearby.', unreadable: 'That picture couldn’t be read.', noscan: 'This copy of Noodle can’t scan.', other: 'The scanner didn’t work. Try again.' };
+    const choose = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: () => { photos([...choose.files]); choose.value = ''; } });
+    const scan = button('Scan with iPhone', () => { if (busy) { noodle.scanStop(); busy = null; show(); } else phone(); }, true);
+    const pick = button('Choose photos', () => choose.click());
+    const add = button('Add to the module', async () => {
+      add.disabled = true;
+      try {
+        await setup.scanned(code, name.value.trim() || 'Scanned pages', pages);
+        pages = [];
+        name.value = '';
+        problem = '';
+        say('Added your scan. Check below what it is.');
+        getting.close();
+      } catch (e) { problem = e.message; }
+      show();
+    }, true);
+    const named = h('div', { class: 'key' }, name, add);
+    const show = () => {
+      shots.replaceChildren(...pages.map((p, i) => h('li', {}, h('img', { src: `data:image/jpeg;base64,${p}`, alt: `Page ${i + 1}` }), h('span', { class: 'soft num' }, String(i + 1)),
+        h('button', { type: 'button', 'aria-label': `Take out page ${i + 1}`, title: 'Take out', onclick: () => { pages = pages.filter((_, k) => k !== i); show(); } }, icon('close', 12)))));
+      shots.hidden = !pages.length;
+      named.hidden = !pages.length;
+      add.disabled = !!busy || !pages.length;
+      pick.disabled = !!busy;
+      scan.textContent = busy ? 'Stop' : pages.length ? 'Scan more' : 'Scan with iPhone';
+      told.textContent = busy === 'phone' ? 'Your iPhone’s scanner is opening. Scan each page, then press Save.' : busy ? 'Straightening your photos…' : problem || (pages.length ? `${plural(pages.length, 'page')}. Scan more, or say what ${pages.length === 1 ? 'it is' : 'they are'} and add ${pages.length === 1 ? 'it' : 'them'}.` : '');
+      told.hidden = !told.textContent;
+    };
+    const hear = (event) => {
+      if (busy !== 'phone' || gone) return;
+      if (event.picture) pages = [...pages, event.picture];
+      else if (event.end) { busy = null; problem = event.why && event.why !== 'cancelled' ? WHY_SCAN[event.why] || WHY_SCAN.other : ''; }
+      show();
+    };
+    async function phone() {
+      busy = 'phone';
+      problem = '';
+      show();
+      const started = await noodle.scanPhone().catch(() => ({ ok: false, why: 'other' }));
+      if (!started.ok) { busy = null; problem = WHY_SCAN[started.why] || WHY_SCAN.other; show(); }
+    }
+    async function photos(files) {
+      if (!files.length || busy) return;
+      busy = 'photos';
+      problem = '';
+      show();
+      for (const file of files) {
+        const got = await file.arrayBuffer().then((bytes) => noodle.scanPhoto(new Uint8Array(bytes))).catch(() => ({ ok: false, why: 'unreadable' }));
+        if (got.ok) pages = [...pages, got.picture]; else problem = WHY_SCAN[got.why] || WHY_SCAN.other;
+      }
+      busy = null;
+      if (!gone) show();
+    }
+    const el = h('div', {}, soft('For printed pages: a chapter of a textbook, a handout, a past paper. Noodle reads them and keeps the pages too, so you always see the real thing. Lay the book flat, in good light, and scan a page or an opening at a time.'),
+      h('div', { class: 'key scan-start' }, scan, pick, choose), told, shots, named);
+    el.addEventListener('dragover', (e) => e.preventDefault());
+    el.addEventListener('drop', (e) => { const list = photosIn(e.dataTransfer); if (list.length) { e.preventDefault(); photos(list); } });
+    show();
+    return { el, hear, stop() { if (busy === 'phone') noodle.scanStop(); } };
+  }
+
   const fileList = h('ul', { class: 'setup-files' });
   const select = (label, options, value, pick, disabled) => {
     const el = h('select', { 'aria-label': label, disabled }, options.map((o) => h('option', { value: o.id, selected: o.id === value }, o.name)));
     el.addEventListener('change', () => pick(el.value));
     return el;
+  };
+  // How reading a scanned file is going, or that it is one.
+  const reading = (file, f) => {
+    const run = setup.reader.state[file];
+    if (run) return `, reading the scan: ${run.done} of ${run.total}`;
+    return f.scans >= f.pages * MOSTLY && f.scans > 0 ? ', scanned' : '';
   };
   const drawFiles = () => {
     const files = Object.entries(now.setup.files);
@@ -236,7 +316,7 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
       const started = (f.read || 0) > 0;
       const due = ['sheet', 'paper'].includes(f.kind) && h('label', { class: 'due', title: 'Noodle won’t have answers written for it' },
         tick(`${name} still counts towards my mark`, !!f.due, () => { setup.setFile(code, file, { due: !f.due }); return !f.due; }), h('span', { class: 'soft' }, 'To hand in'));
-      return h('li', {}, h('span', { class: 'setup-name' }, h('span', {}, name), h('span', { class: 'soft num' }, plural(f.pages, 'page'), now.progress.files[file] && ', set up')),
+      return h('li', {}, h('span', { class: 'setup-name' }, h('span', {}, name), h('span', { class: 'soft num' }, plural(f.pages, 'page'), reading(file, f), now.progress.files[file] && ', set up')),
         due,
         f.kind === 'solutions' && select(`${name} are the solutions to`, [{ id: '', name: 'Choose its sheet' }, ...sheets.map((s) => ({ id: s, name: `For ${titleOf(s)}` }))], pairOf(now.setup, file) || '', (of) => setup.setFile(code, file, { of }), started),
         select(`What ${name} is`, KINDS, f.kind, (kind) => setup.setFile(code, file, { kind }), started));
@@ -271,6 +351,8 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
     h('div', { class: 'setup-progress' }, h('div', {}, percent, status), progressBar),
     h('div', { class: 'segments', role: 'radiogroup', 'aria-label': 'How to set it up' }, segments), warning, folds, instructions);
   const ready = h('section', { class: 'setup-done' }, h('h2', {}, 'It’s all set up'), soft('Add new files here as they come out, and only those get set up.'), button(`Open ${code}`, () => go({ view: 'module', mod: mod.id }), true));
+  const checking = checksRow(setup, mod, { hasModel: tutor.hasModel });
+  ready.append(checking);
 
   function guideText() {
     const box = h('pre', { class: 'guide-text' });
@@ -279,25 +361,29 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
   }
 
   function macPane() {
-    const row = (part, idle) => { const el = partRow(tutor, part, { idle }); return { part, el, box: reveal(false, h('div', { class: 'part' }, h('h3', {}, part === 'model' ? 'The model' : 'Matching questions'), el)) }; };
-    const rows = [row('model', (p, free) => `${gb(p.size)}${free ? `, and you have ${gb(free)} free` : ''}.`), row('match', (p) => `${gb(p.size)}. It helps find the subtopic each question belongs to.`)];
+    const row = (part, idle) => { const el = partRow(tutor, part, { idle }); return { part, el, box: reveal(false, h('div', { class: 'part' }, h('h3', {}, { model: 'The model', match: 'Matching questions', pages: 'Reading scanned pages' }[part]), el)) }; };
+    const scans = () => Object.values(now?.setup.files || {}).some((f) => f.scans >= f.pages * MOSTLY && f.scans > 0);
+    const rows = [row('model', (p, free) => `${gb(p.size)}${free ? `, and you have ${gb(free)} free` : ''}.`), row('match', (p) => `${gb(p.size)}. It helps find the subtopic each question belongs to.`), row('pages', (p) => `${gb(p.size)}. It reads the formulas on the pages you scanned.`)];
+    const needed = () => rows.filter((r) => r.part !== 'pages' || scans());
     const box = h('div');
     const draw = () => {
       const mac = tutor.mac();
-      for (const r of rows) { r.box.show(!mac[r.part]?.ready); if (mac[r.part]) r.el.draw(); }
-      const here = rows.every((r) => mac[r.part]?.ready);
+      for (const r of rows) { r.box.show(!mac[r.part]?.ready && needed().includes(r)); if (mac[r.part]) r.el.draw(); }
+      const here = needed().every((r) => mac[r.part]?.ready);
       const run = setup.onMac.state;
       const mine = run.code === code;
       const why = mine && !run.busy && run.why;
+      // Checks going on for another module make way for this.
+      const going = run.busy && !run.checking;
       const other = setup.runner.state.busy;
       box.replaceChildren(
-        h('div', { class: 'key' }, h('span', { class: 'soft num', role: 'status' }, run.busy && mine ? run.note || run.title || 'Starting' : run.busy ? `Working on ${run.code}` : other ? 'ChatGPT is still working.' : 'Keep Noodle open while it works. You can use it for other things.'),
-          run.busy ? button('Stop', () => setup.onMac.stop()) : h('button', { type: 'button', class: 'btn primary', disabled: !here || other, onclick: () => setup.onMac.start(code) }, now?.progress.percent ? 'Carry on' : 'Start')),
+        h('div', { class: 'key' }, h('span', { class: 'soft num', role: 'status' }, going && mine ? run.note || run.title || 'Starting' : going ? `Working on ${run.code}` : other ? 'ChatGPT is still working.' : 'You can use Noodle for other things while it works.'),
+          going ? button('Stop', () => setup.onMac.stop()) : h('button', { type: 'button', class: 'btn primary', disabled: !here || other, onclick: () => setup.onMac.start(code) }, now?.progress.percent ? 'Carry on' : 'Start')),
         h('p', { class: 'key-problem', hidden: !why }, MAC_WHY[why] ?? MAC_WHY.other, why === 'stuck' && h('span', { class: 'soft' }, ` ${run.problems[0]}`)));
     };
     return { draw, el: h('div', {},
-      soft('Free, and nothing leaves this Mac. A whole module can take hours, so plug it in and leave the lid open. It stays awake until it’s done.'),
-      soft('It’s a small model, so it makes more mistakes than Claude or ChatGPT. It checks its own quizzes and answers, and asks you about any question it can’t place.'), rows.map((r) => r.box), box) };
+      soft('Free, and nothing leaves this Mac. A whole module can take hours, so plug it in and leave the lid open. Each part is ready to use as soon as it’s done, and it carries on if you close Noodle and come back.'),
+      soft('It’s a small model, so it makes more mistakes than Claude or ChatGPT. Once the module is ready, it checks its quizzes and answers in the background and puts right what it finds. It asks you about any question it can’t place.'), rows.map((r) => r.box), box) };
   }
 
   function claudePane() {
@@ -446,11 +532,14 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
   });
   const keep = h('button', { type: 'button', class: 'btn', hidden: true, onclick: () => { sure = false; remove.textContent = 'Remove this module'; keep.hidden = true; } }, 'Keep it');
 
+  let looked = false;
   async function draw() {
     const got = await setup.state(code).catch(() => null);
     if (gone || !got) return;
     now = got;
     const any = Object.keys(now.setup.files).length > 0;
+    checking.now(now.mod);
+    if (!looked) { looked = true; setup.findScans(code, now.setup).catch(() => {}); }
     drawFiles();
     percent.textContent = `${now.progress.percent}%`;
     progressBar.set(now.progress.percent);
@@ -472,9 +561,10 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
       h('section', {}, h('h2', {}, 'Remove'), soft('Its folder goes to the Bin, and your ticks are kept in case you put it back.'), h('div', { class: 'key' }, h('span', {}, remove, ' ', keep)))));
   // The first draw needs the files read, so these wait out of sight.
   for (const s of [work, ready, askSection, checkSection]) s.hidden = true;
+  setup.hearScans(scanning.hear);
   let timer = null;
   const stop = setup.watch(() => { clearTimeout(timer); timer = setTimeout(draw, 60); });
   const stopModel = tutor.watch(() => { if (way === 'mac' && !work.hidden) panes.mac.draw(); });
   draw();
-  return { el, destroy() { gone = true; found.stop(); clearTimeout(timer); stop(); stopModel(); } };
+  return { el, destroy() { gone = true; found.stop(); scanning.stop(); setup.hearScans(null); clearTimeout(timer); stop(); stopModel(); } };
 }
