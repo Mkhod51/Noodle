@@ -72,6 +72,8 @@ Main process (`app/main.cjs`):
 5. Set up the protocol and IPC handlers (`asking.cjs` for questions), then the lecture player.
 6. Build the menu and open the window.
 
+`app/js/start.js` loads `main.js`, and shows a message with **Try again** if that fails.
+
 Main page (`app/js/main.js`), top to bottom with top-level `await`:
 
 1. Load `progress.json` through `window.noodle.load()`.
@@ -162,6 +164,7 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | `lectureOpen({ url, title, bounds, about })` | `lecture:open` | page | `bounds` = `{ x, y, width, height }` in CSS px; `about` = `{ name, module, title, topics }` | `{ ok }` or `{ ok: false, why: 'address' \| 'bounds' \| 'window' \| 'sender' }` |
 | `lectureBounds(bounds)` | `lecture:bounds` | page | | `{ ok }` |
 | `lectureClose()` | `lecture:close` | page, card | | `{ ok }` |
+| `lectureHide()` | `lecture:hide` | page | | pauses and hides the lecture until it is opened again |
 | `lectureReload()` | `lecture:reload` | page, card | | `{ ok }` |
 | `lectureCard({ open })` | `lecture:card` | page, card | | `{ ok }` |
 | `lectureDrag(move)` | `lecture:drag` | card | `{ kind: 'move' \| 'resize', edge, dx, dy, end }`, screen px since the pointer went down, `edge` one of `n s e w ne nw se sw` | |
@@ -373,7 +376,7 @@ The module, lecture title and topics go too and are not counted.
 10. The card page is destroyed with the lecture. So after each change `card.js` hands the words of the chat to the main process (`lectureKeep`), which keeps them per lecture, in memory, until Noodle quits.
 11. Closing destroys both views and clears the session's cache, cache storage and service workers. Cookies stay.
 
-Settings is a screen, so opening it closes the lecture. Back opens it again from the start of the page.
+Settings is a screen over the page, so opening it pauses the video and hides the views with `lectureHide()`. Back shows them again, at the same moment and with the card as it was. Going anywhere else closes the lecture.
 
 ### The allowlist
 

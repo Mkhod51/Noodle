@@ -73,6 +73,7 @@ app/main/asking.cjs      who a page may ask: only the main page may ask a compan
 app/card.html, app/js/card.js   the assistant's card over a lecture
 app/js/lecture-context.js       which parts of a transcript go with a question
 app/js/model.js          the free model's state, for both pages
+app/js/start.js          opens main.js, or says why it couldn't
 app/js/main.js           moves between screens
 app/js/views/            one file per screen, lecture.js too; panels.js is the main menu's panels, documents.js draws notes, questions and whole files
 app/js/pdf.js, book.js   draws PDF pages and crops; links page numbers on contents and index pages
