@@ -33,6 +33,7 @@ function buildMenu(send) {
         item('Bigger pages', 'CmdOrCtrl+=', 'zoom-in'),
         item('Smaller pages', 'CmdOrCtrl+-', 'zoom-out'),
         item('Fit pages', 'CmdOrCtrl+0', 'zoom-fit'),
+        item('Switch page colours', 'CmdOrCtrl+Shift+P', 'paper'),
         { type: 'separator' },
         item('One side or two', 'CmdOrCtrl+\\', 'split'),
         { role: 'togglefullscreen' },

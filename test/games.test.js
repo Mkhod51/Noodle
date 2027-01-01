@@ -1,0 +1,57 @@
+// Made-up games with known answers.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mathsProblems } from '../app/js/markdown.js';
+import { copied, deleteDominated, dominatedAnswer, solveGame, solveZeroSum, zeroSumAnswer } from '../app/js/setup/mac/games.js';
+
+const last = (text) => text.split('\n').at(-1);
+const num = ({ n, d }) => Number(n) / Number(d);
+
+test('a zero-sum game gets its exact value and both mixes', () => {
+  assert.equal(last(zeroSumAnswer([[4, 1], [2, 3]])), "**Answer:** The value is $\\frac{5}{2}$. The first player's best mix is $\\left(\\frac{1}{4}, \\frac{3}{4}\\right)$, and the second player's is $\\left(\\frac{1}{2}, \\frac{1}{2}\\right)$.");
+  assert.equal(last(zeroSumAnswer([[5, 2], [7, 3]])), '**Answer:** The value is $3$. The first player always plays row 2, and the second always plays column 2.');
+  assert.equal(num(solveZeroSum([[0.5, -1.5], [-0.5, 1]]).value), -1 / 14);
+  for (const text of [zeroSumAnswer([[-4, 1.5, 3], [2, -3, 0], [0, 1, -2]]), zeroSumAnswer([[0, -1, 1], [1, 0, -1], [-1, 1, 0]])]) assert.deepEqual(mathsProblems(text), []);
+});
+
+test('neither player can do better than the mixes it gives', () => {
+  let state = 7;
+  const next = (n) => { state = (state * 16807) % 2147483647; return state % n; };
+  for (let k = 0; k < 300; k += 1) {
+    const [m, n] = [2 + next(4), 2 + next(4)];
+    const table = Array.from({ length: m }, () => Array.from({ length: n }, () => next(15) - 7));
+    const { value, first, second } = solveZeroSum(table);
+    const [v, x, y] = [num(value), first.map(num), second.map(num)];
+    assert.ok([...x, ...y].every((p) => p >= 0) && [x, y].every((l) => Math.abs(l.reduce((a, b) => a + b) - 1) < 1e-9));
+    assert.ok(table[0].every((_, j) => table.reduce((s, r, i) => s + r[j] * x[i], 0) >= v - 1e-9) && table.every((r) => r.reduce((s, a, j) => s + a * y[j], 0) <= v + 1e-9), JSON.stringify(table));
+  }
+});
+
+test('dominated moves go one at a time, and a game that could end two ways is left alone', () => {
+  const table = [[[1, 0], [1, 2], [0, 1]], [[0, 3], [0, 1], [2, 0]]];
+  assert.deepEqual(deleteDominated(table, { strict: true }).left, [[0], [1]]);
+  assert.equal(last(dominatedAnswer(table, { strict: true })), '**Answer:** Row 1 and column 2 are left, with payoffs $(1, 2)$.');
+  // The order matters here once moves that are only as good can go.
+  const either = [[[1, 1], [0, 0]], [[1, 1], [2, 1]], [[0, 0], [2, 1]]];
+  assert.equal(deleteDominated(either), null);
+  // Nothing goes, so there is no one cell to name.
+  assert.equal(dominatedAnswer([[[3, 3], [0, 5]], [[5, 0], [1, 1]]].map((r) => [...r].reverse()).concat([[[9, 0], [0, 9]]])), null);
+});
+
+test('a table only counts when its numbers are all in the question', async () => {
+  const question = 'A zero-sum game has payoffs to player 1, who picks the row. d1: (4, 1), d2: (2, −3). Find the value.';
+  assert.equal(copied([[4, 1], [2, -3]], question), true);
+  for (const wrong of [[[4, 1], [2, 3]], [[4, 1], [2, 1]], [[4, 1], [2, 4]], [[4, 2], [1, -3]]]) assert.equal(copied(wrong, question), false);
+  let asked = 0;
+  const talk = (task, rows) => ({ shaped: async (b) => { asked += 1; return b.schema.properties.task ? { task } : { rows }; } });
+  const zero = 'zero-sum: value and mixed strategies';
+  const tools = { maths: mathsProblems, talk: talk(zero, [[4, 1], [2, -3]]) };
+  assert.match(await solveGame(question, tools), /The value is \$1\$/);
+  assert.equal(await solveGame(question, { ...tools, talk: talk(zero, [[4, 1], [2, 3]]) }), null);
+  assert.equal(await solveGame(question, { ...tools, talk: talk('other', []) }), null);
+  assert.equal(await solveGame(question, { ...tools, talk: talk(zero, [[4, 1], [2]]) }), null);
+  asked = 0;
+  for (const other of ['Integrate 1, 2, 3 and 4.', `(a) ${question} (b) Explain why.`]) assert.equal(await solveGame(other, tools), null);
+  assert.equal(asked, 0);
+  assert.equal(await solveGame(question.replace('payoffs to player 1', 'losses to player 1'), tools), null);
+});

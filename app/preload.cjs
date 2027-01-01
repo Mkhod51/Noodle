@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('noodle', {
   load: () => ipcRenderer.invoke('store:all'),
   save: (key, value) => ipcRenderer.invoke('store:set', key, value),
   modules: Object.fromEntries(['list', 'add', 'read', 'text', 'write', 'bring', 'arrived', 'remove', 'update', 'show', 'choose', 'scanned', 'reading', 'keepReading'].map((name) => [name, ask(`module:${name}`)])),
+  // How many of the files being added are in, { done, total }.
+  onStep: (fn) => ipcRenderer.on('module:step', (_e, step) => fn(step)),
   // Where a file dropped on the page is on this Mac.
   pathOf: (file) => webUtils.getPathForFile(file),
   chatgpt: Object.fromEntries(['status', 'in', 'cancel', 'out', 'models', 'ask', 'stop'].map((name) => [name, ask(`chatgpt:${name}`)])),

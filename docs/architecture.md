@@ -103,7 +103,7 @@ There is no router. `main.js` keeps `history`, a list of places such as `{ view:
 
 A view returns `{ el, destroy?, commands? }`. The lecture view's `next` and `previous` move between lectures. `el` is the screen. `destroy()` stops timers, watchers and native views. `commands` maps menu command names (`next`, `previous`, `split`, `close-tab`, `zoom`) to functions. The module view returns a bare element, which `draw()` wraps.
 
-Menu items (`app/main/menu.cjs`) send a command name on the `command` channel to the main page. `main.js` handles `zoom-in`, `zoom-out`, `zoom-fit`, `settings`, `menu`, `back` and `assistant` (sent for the card's Settings button) itself and passes the rest to the screen.
+Menu items (`app/main/menu.cjs`) send a command name on the `command` channel to the main page. `main.js` handles `zoom-in`, `zoom-out`, `zoom-fit`, `settings`, `menu`, `back`, `paper` (switches the page colours) and `assistant` (sent for the card's Settings button) itself and passes the rest to the screen.
 
 ### Moving between screens
 
@@ -157,6 +157,7 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | `scanRead(bytes)` | `scan:read` | page | `Uint8Array`, a picture of a printed page | `{ ok, lines: [{ text, at: [left, top, right, bottom], tall, drop }] }` in parts of the page, or `{ ok: false, why }` as above |
 | `scanStop()` | `scan:stop` | send | | gives up on the iPhone |
 | `onScan(fn)` | `scan:event` | to the page | `{ phone }`, `{ picture }` for each page, then once `{ end: true, why }` | |
+| `onStep(fn)` | `module:step` | to the page | `{ done, total }`, as files are added | |
 | `onCommand(fn)` | `command` | to the main page only | command name | |
 | `lectureOpen({ url, title, bounds, about })` | `lecture:open` | page | `bounds` = `{ x, y, width, height }` in CSS px; `about` = `{ name, module, title, topics }` | `{ ok }` or `{ ok: false, why: 'address' \| 'bounds' \| 'window' \| 'sender' }` |
 | `lectureBounds(bounds)` | `lecture:bounds` | page | | `{ ok }` |
@@ -193,6 +194,7 @@ One JSON object in the user data folder (`~/Library/Application Support/Noodle/`
 | `note` | string | `views/panels.js` |
 | `settings` | `{ theme, other, follow, accent, letters, backdrop, motion, sounds, activity, hidden, after, pages, split, two, zoom, chat, chatWidth, assistant? }` | `settings.js` |
 | `onMac` | `{ code, paused }`: the module being set up on this Mac, and whether its checks are paused | `setup/service.js` |
+| `pace` | `{ kind: [times, seconds] }`: how long this Mac takes over each kind of request | `setup/pace.js` |
 | `checked` | `{ seen, wrong }`: quiz questions and answers looked at before they were checked, and those that turned out wrong | `checked.js` |
 | `shade` | the theme's background colour, for the window before the page is drawn | `main.js` |
 | `shelf` | which list the main menu shows | `views/menu.js` |
@@ -263,14 +265,19 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 - `matching.js` chooses a question's subtopic from several clues: how alike it is to the subtopic and to three made-up questions for it (the matching model), shared words, the free model's pick from the whole list, where the rest of the sheet went, and a second look at the best five. On 260 real questions from two modules it put 177 in the right subtopic and 224 in the right topic.
 - When its chance is under 0.7 it asks. The question goes under the best guess and into `setup.json`'s `unsure`, and the setup page offers three subtopics. `choose()` moves it, and keeps its words in `examples` to help with the next sheet.
 - `writing.js` holds every prompt.
+- `games.js` answers questions about payoff tables: the value and mixed strategies of a zero-sum game, or what is left once dominated moves go. The model only says which kind it is and copies the table, whose numbers have to be in the question in the same order. The rest is exact arithmetic, so these answers need no check. Anything else, such as a question in parts or a table of losses, is answered the ordinary way.
 - `maker.js` puts a reply together, and `talk.js` keeps what the model has said until the part is saved, even if Noodle closes, so stopping loses little.
 
 It works in two passes, so a module can be used early. `runner.js` does both:
 
 1. **Setting up.** Every part, one after another, with the Mac kept awake. What the model wrote is marked `unchecked`, and shows as "Not checked yet".
-2. **Checking**, in the background. `checks.js` has one entry in `CHECKS` for each kind of check, and adding a kind means adding an entry. A quiz question stays only if a fresh try, with the right choice hidden, picks that choice and no other. Those that go are written again, so a quiz can end with fewer than three. A worked answer is tried again, and if the two differ a third try decides. When all three differ it goes in the module's `checks`.
+2. **Checking**, in the background. `checks.js` has one entry in `CHECKS` for each kind of check, and adding a kind means adding an entry. A quiz question stays only if three fresh tries, with the right choice hidden and the choices in a different order each time, all pick that choice and no other. Those that go are written again, so a quiz can end with fewer than three. A worked answer is tried again, and if the two differ a third try decides. When all three differ it goes in the module's `checks`.
 
 The subtopic that is open is checked first. The student's own questions go ahead of both passes (`main/background.cjs`), which then repeat the reply they lost. On a Mac, closing the window only hides it until the work is done. `saved.onMac` says what to carry on with when Noodle opens, and Pause lasts until Carry on. A check never changes a quiz question on screen: `checked.js` tells the screen it was wrong, and remembers to say so next time to someone who had answered it or read the answer.
+
+### How long it takes
+
+`js/setup/pace.js` times each kind of request on this Mac and keeps the averages in `saved.pace`. `planOf()` works out how many of each are left from the files and from what earlier files turned into (pages in a subtopic, questions on a page), so the estimate settles as it goes. The percentage on the setup page and the module's page comes from the same sums while this Mac is working. ChatGPT and Claude are timed by how fast the percentage rises. Adding files and reading scans say how many are done (`setup.adding()`).
 
 ### Scanned pages
 

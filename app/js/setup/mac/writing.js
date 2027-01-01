@@ -1,5 +1,5 @@
 // What the free model is asked when it sets up a module, and what is done with its replies before anything is kept.
-// It is a small model, so it only ever gets one small thing to do at a time.
+// It is a small model, so it only ever gets one small thing to do at a time. `kind` is for timing them, see ../pace.js.
 import { readReply } from '../reply.js';
 
 const text = (most) => ({ type: 'string', maxLength: most });
@@ -13,6 +13,7 @@ const line = (s) => String(s).replace(/\s*\n\s*/g, ' ').trim();
 // ---------- Lectures ----------
 
 export const askName = ({ name, headings, pages, taken }) => ({
+  kind: 'name',
   system: 'You name the parts of a lecture for a study app. A name is a noun phrase of 2 to 7 words, such as "Inverse of a matrix", specific to this part. It never starts with a verb such as Define or Understand. A goal is one sentence, under 25 words, that starts with a verb and says what a student can do after this part.',
   messages: say(`PAGES\n${pages.slice(0, 3600)}\n\nHEADINGS\n${[...new Set(headings)].slice(0, 12).map((h) => h.slice(0, 90)).join('\n') || 'None.'}\n\n${name ? `This part is called "${name}". Write its goal.` : `${taken.length ? `These names are for other parts: ${taken.slice(-12).join('; ')}.\n\n` : ''}Name this part by what is new in it, and write its goal.`}`),
   schema: shape({ ...(!name && { name: text(80) }), goal: text(220) }),
@@ -20,6 +21,7 @@ export const askName = ({ name, headings, pages, taken }) => ({
 });
 
 export const askTopic = ({ file, start, names }) => ({
+  kind: 'topic',
   system: 'You name lectures for a study app. A name is 1 to 6 words and says what the lecture is about. Leave out the module’s name, week and lecture numbers, dates and people.',
   messages: say(`FILE: ${file}\n\nHOW IT STARTS\n${start.slice(0, 500)}\n\nITS PARTS\n${names.join('\n')}\n\nName the lecture.`),
   schema: shape({ topic: text(70) }),
@@ -29,6 +31,7 @@ export const askTopic = ({ file, start, names }) => ({
 // ---------- Quizzes ----------
 
 export const askQuiz = ({ name, goal, pages, had = [], seed }) => ({
+  kind: 'quiz',
   system: `You write quizzes for students from lecture pages. ${MATHS}\n\nPAGES\n${pages.slice(0, 4800)}`,
   messages: say(`Write exactly three multiple choice questions on "${name}"${goal ? ` (${goal})` : ''}. Each is about a different idea from the pages. It tests an idea, a condition or a small calculation, makes sense without the pages, and has one right choice and three wrong ones that are real mistakes. Write every choice out in full, never as a letter such as A or B. "why" explains the answer to the student in one or two sentences.${had.length ? `\n\nAsk something different from these:\n${had.map((q) => `- ${q.ask.slice(0, 160)}`).join('\n')}` : ''}`),
   schema: list(shape({ ask: text(500), right: text(220), wrong: list(text(220), 3), why: text(450) }), 3),
@@ -37,20 +40,23 @@ export const askQuiz = ({ name, goal, pages, had = [], seed }) => ({
 });
 
 const LETTERS = 'ABCD';
-// Where the right choice stands when the question is checked. It moves about, so always saying the same letter doesn't pass.
-const place = (q) => [...q.ask].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7) % 4;
-const laidOut = (q) => { const all = [...q.wrong]; all.splice(place(q), 0, q.right); return all; };
+// Where the right choice stands when the question is checked. It moves about from question to question and from try to try,
+// so always saying the same letter doesn't pass.
+const place = (q, seed = 0) => ([...q.ask].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7) + seed) % 4;
+const laidOut = (q, seed = 0) => { const all = q.wrong.map((_, i) => q.wrong[(i + seed) % q.wrong.length]); all.splice(place(q, seed), 0, q.right); return all; };
 
 // Somebody who hasn't seen the answer tries the question, and judges every choice.
-export const askCheck = (q) => ({
+export const askCheck = (q, seed) => ({
+  kind: 'check',
   system: 'You check multiple choice questions for a university quiz. Solve the question yourself first. Then judge every choice in turn: is it a correct answer to the question as written? Use at most 120 words in all. Zero, one or several choices may be correct. The last line must be "CORRECT:" followed by the letters of all correct choices, or "CORRECT: none".',
-  messages: say(`${q.ask}\n\n${laidOut(q).map((c, i) => `${LETTERS[i]}. ${c}`).join('\n')}`),
+  messages: say(`${q.ask}\n\n${laidOut(q, seed).map((c, i) => `${LETTERS[i]}. ${c}`).join('\n')}`),
   most: 700,
+  seed,
 });
 
-export function passes(q, reply) {
+export function passes(q, reply, seed) {
   const said = [...reply.matchAll(/CORRECT:?\**:?\s*([^\n]*)/g)].at(-1)?.[1];
-  return said !== undefined && [...new Set(said.match(/\b[A-D]\b/g) || [])].join('') === LETTERS[place(q)];
+  return said !== undefined && [...new Set(said.match(/\b[A-D]\b/g) || [])].join('') === LETTERS[place(q, seed)];
 }
 
 const PAGE = /\b(in the (?:\w+ ){0,3}(?:example|scenario)|the example|example provided|according to|the text|as described|described above|the lecture|the pages|the notes|the slides?)\b/i;
@@ -82,6 +88,7 @@ export const quizText = (list_) => list_.map((q) => `? ${q.ask}\n+ ${q.right}\n$
 
 // Made-up questions for each subtopic. A real question is easier to match to these than to a name.
 export const askExamples = ({ topic, name, goal }) => ({
+  kind: 'examples',
   messages: say(`A university course has the topic "${topic}" with the subtopic "${name}"${goal ? ` (${goal})` : ''}\n\nWrite 3 short, varied exam questions (each one complete, under 45 words, a different situation each time) that test exactly this subtopic, and list key terms such questions contain.`),
   schema: shape({ questions: list(text(420), 3), terms: text(120) }),
   most: 420,
@@ -95,6 +102,7 @@ export const askStarts = (lines) => ({
 });
 
 export const askTyped = ({ what, raw, seed }) => ({
+  kind: 'typed',
   system: `You type out ${what} for a study app, word for word. ${MATHS} Keep every part and its label, such as (a). Don't solve, shorten or add anything. Reply with only the ${what === 'questions' ? 'question' : 'solution'}.`,
   messages: say(raw),
   most: 1800,
@@ -102,6 +110,7 @@ export const askTyped = ({ what, raw, seed }) => ({
 });
 
 export const askPick = (subs, question) => ({
+  kind: 'pick',
   system: `You file exam questions under the one subtopic whose method solves them. Judge by the technique needed, not by the story or by which distribution is mentioned.\n\nSUBTOPICS\n${listed(subs)}`,
   messages: say(`QUESTION\n${question.slice(0, 2400)}\n\nGive the best and second best subtopic numbers.`),
   schema: shape({ best: { type: 'integer', minimum: 0, maximum: subs.length - 1 }, second: { type: 'integer', minimum: 0, maximum: subs.length - 1 } }),
@@ -114,6 +123,7 @@ function listed(subs) {
 }
 
 export const askAgain = (subs, question) => ({
+  kind: 'again',
   messages: say(`QUESTION\n${question.slice(0, 1200)}\n\nWhich subtopic teaches the method that solves this question? Judge by the step a student must do, not by the story.\n\n${subs.map((s, i) => `${'ABCDEFGH'[i]}. ${s.name} (topic: ${s.topic}). ${s.goal}\n${s.examples.filter((x) => x.length > 25).slice(0, 2).map((x) => `   e.g. ${x.slice(0, 260)}\n`).join('')}`).join('')}\nReply with one letter.`),
   most: 1,
   letters: true,
@@ -122,6 +132,7 @@ export const askAgain = (subs, question) => ({
 // ---------- Answers ----------
 
 export const askAnswer = ({ question, intro, name, seed }) => ({
+  kind: 'answer',
   system: 'You write worked answers for a university student. Show each step briefly. Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line.',
   messages: say(`${intro ? `THE TOP OF THE SHEET, IN CASE THE QUESTION NEEDS IT\n${intro.slice(0, 1200)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}`),
   most: 1700,
@@ -129,6 +140,7 @@ export const askAnswer = ({ question, intro, name, seed }) => ({
 });
 
 export const askSame = (question, one, two) => ({
+  kind: 'same',
   messages: say(`QUESTION\n${question.slice(0, 1500)}\n\nFINAL ANSWER 1\n${one.slice(0, 600)}\n\nFINAL ANSWER 2\n${two.slice(0, 600)}\n\nDo these two say the same thing? A different way of writing the same value counts as the same. A different value, or a different choice for any part, does not. Reply with one letter: Y for yes or N for no.`),
   most: 1,
   letters: true,

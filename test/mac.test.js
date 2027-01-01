@@ -273,4 +273,43 @@ test('taking a module away waits for its check to stop, and doesn’t leave the 
   await runner.start('M1');
   assert.deepEqual(await gone, { ok: true, busy: false });
   assert.deepEqual([runner.state.paused, memory.paused, saved.mod.topics], [false, false, []]);
+
+test('a payoff-table game is worked out with arithmetic, and is not left unchecked', async () => {
+  let question = '';
+  const { saved, runner, asked } = start((system, user, body) => {
+    if (system.startsWith('You type')) question = question || (user.includes('1') ? 'Zero-sum game, payoffs to player 1. d1: (4, 1), d2: (2, 3). Find the value.' : '');
+    if (system.startsWith('You type')) return { ok: true, text: question };
+    if (body.schema?.properties?.task) return { ok: true, text: '{"task":"zero-sum: value and mixed strategies"}' };
+    if (body.schema?.properties?.rows) return { ok: true, text: '{"rows":[[4,1],[2,3]]}' };
+    return undefined;
+  });
+  await runner.start('M1');
+  assert.match(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, /The value is \$\\frac\{5\}\{2\}\$/);
+  assert.equal(asked.filter((a) => a.startsWith('You write worked')).length, 0);
+});
+
+test('a quiz question has to pass every try, with its choices in a different order each time', async () => {
+  const places = new Set();
+  let tries = 0;
+  const { runner, found } = start((system, user) => {
+    if (!system.startsWith('You check') || !/What is 2\?/.test(user)) return undefined;
+    tries += 1;
+    places.add(user);
+    return tries === 3 ? { ok: true, text: 'CORRECT: none' } : undefined;
+  });
+  await runner.start('M1');
+  assert.ok(places.size >= 3);
+  assert.deepEqual(found.find((f) => f.kind === 'quiz').gone, ['What is 2?']);
+});
+
+test('the time left goes down as it works, and the percentage only goes up', async () => {
+  const { runner } = start();
+  const seen = [];
+  runner.watch((s) => { if (s.busy && !s.checking) seen.push([s.percent, s.time]); });
+  await runner.start('M1');
+  const percents = seen.map(([p]) => p);
+  assert.deepEqual(percents, [...percents].sort((a, b) => a - b));
+  assert.ok(new Set(percents).size > 8 && percents.at(-1) === 100, String(percents));
+  const times = seen.map(([, t]) => t).filter((t) => t !== null);
+  assert.ok(times.length > 5 && times.at(-1) === 0);
 });

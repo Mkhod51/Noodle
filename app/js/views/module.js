@@ -56,7 +56,7 @@ export function moduleView({ mod, progress, pins, go, state, settings, from, set
   const lectureButton = h('button', { type: 'button', onclick: () => showFolder(state.folder === LECTURES ? undefined : LECTURES) },
     h('span', {}, 'Lectures'), lectureCount);
   const lectureRow = reveal(lectures.length > 0, lectureButton);
-  const checking = checksRow(setup, mod, { hasModel: tutor.hasModel });
+  const checking = checksRow(setup, mod, { hasModel: tutor.hasModel, setsUp: true });
   const top = h('section', { class: 'mod-hero' },
     h('div', { class: 'mod-hero-text' }, h('span', { class: 'mod-code' }, mod.name ? mod.code : ''), heading),
     percent, strand,

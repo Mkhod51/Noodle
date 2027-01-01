@@ -2,16 +2,18 @@
 // written is checked in the background, one thing at a time, until it is done, paused or stuck.
 import { SIZES } from '../engine.js';
 import { MOSTLY } from '../reader.js';
+import { after, checkingOf, createPace, planOf } from '../pace.js';
 import { CHECKS, unchecked } from './checks.js';
 import { createMaker } from './maker.js';
 import { createTalk, halt } from './talk.js';
 
 // mac: { ask(body), embed(texts), stop(), awake(what) }, from the main process.
 // modules() gives every module. textOf(code, file) is a saved text. kept is where replies wait until they are saved.
-// fixed({ code, kind, sub, q, gone }) hears what a check changed. remember({ code, paused }) is what to carry on with next time.
-export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, modules = async () => [], kept, fixed = () => {}, remember = () => {} }) {
+// fixed({ code, kind, sub, q, gone }) hears what a check changed. pace knows how
+// fast this Mac is, and `time` and `later` in the state are the seconds left of this pass and of the checks after it. remember({ code, paused }) is what to carry on with next time.
+export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, modules = async () => [], kept, fixed = () => {}, remember = () => {}, pace = createPace() }) {
   const watchers = new Set();
-  const state = { code: null, busy: false, checking: false, paused: false, left: 0, title: '', note: '', why: null, problems: null, percent: 0, done: false };
+  const state = { code: null, busy: false, checking: false, paused: false, left: 0, title: '', note: '', why: null, problems: null, percent: 0, done: false, time: null, later: null };
   const tell = (now) => { Object.assign(state, now); watchers.forEach((fn) => fn(state)); };
   let stopped = false;
   let working = Promise.resolve();
@@ -23,22 +25,44 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
   // Whether the free model has to read a file's pages from their pictures.
   const scan = (file) => (files[file]?.scans || 0) >= (files[file]?.pages || 1) * MOSTLY;
   const say = (note) => tell({ note });
-  const ask = go(mac.ask);
-  const look = go((file, n) => page(file, n, { ask, say, scan: scan(file) }));
-  const talk = createTalk({ ask, maths, kept });
+  // What the part being worked on has asked so far, and the module as it was last saved.
+  let asked = {};
+  let plan = null;
+  const ask = go(async (body) => {
+    const from = Date.now();
+    const got = await mac.ask(body);
+    if (got.ok) pace.saw(body.kind, (Date.now() - from) / 1000);
+    return got;
+  });
+  const heard = (kind) => { asked[kind] = (asked[kind] || 0) + 1; estimate(); };
+  const look = go(async (file, n) => { const got = await page(file, n, { ask, say, scan: scan(file) }); if (scan(file) && !state.checking) heard('page'); return got; });
+  const talk = createTalk({ ask, maths, kept, heard });
+
+  // How far along this is and how long is left. It never goes backwards, even when a file turns out longer than it looked.
+  function estimate() {
+    if (!plan) return;
+    const { done, left } = after(plan, asked);
+    if (state.checking) { tell({ time: pace.knows() ? pace.time(left) : null }); return; }
+    const [had, more] = [pace.time(done), pace.time(left)];
+    tell({ percent: Math.max(state.percent, Math.min(99, Math.floor((100 * had) / (had + more || 1)))), time: pace.knows() ? more : null, later: pace.knows() ? pace.time(plan.checks) : null });
+  }
   const maker = createMaker({ talk, embed: go(mac.embed), page: look, maths, textOf: (q) => questionOf(state.code, q), say });
 
   // One part of the first pass. Gives whether there is more.
   async function part(code) {
-    const { step, mod, setup, progress } = await engine.look(code, SIZES.file);
+    const { step, mod, setup } = await engine.look(code, SIZES.file);
     files = setup.files;
-    if (!step) { tell({ done: true, percent: 100, title: '' }); return false; }
-    tell({ title: step.title, percent: progress.percent, note: '' });
+    if (!step) { tell({ done: true, percent: 100, time: 0, title: '' }); return false; }
+    asked = {};
+    plan = planOf(mod, setup, scan);
+    plan.checks = checkingOf([...unchecked(mod), ...Array.from({ length: Math.round(plan.left.name || 0) }, () => ({ kind: 'quiz' })), ...Array.from({ length: Math.round(plan.left.answer || 0) }, () => ({ kind: 'answer' }))]);
+    tell({ title: step.title, note: '' });
+    estimate();
     const { text, also } = await maker.make(step, mod, setup);
     const saved = await engine.save(code, text, SIZES.file, { also, fewer: true });
     if (!saved.ok) throw Object.assign(new Error(saved.problems[0]), { why: 'stuck', problems: saved.problems });
     talk.clear();
-    tell({ percent: saved.progress.percent, done: saved.progress.done });
+    tell({ done: saved.progress.done, ...(saved.progress.done && { percent: 100, time: 0 }) });
     return !saved.progress.done;
   }
 
@@ -53,8 +77,11 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
     const { mod, setup } = await engine.look(code, SIZES.file);
     files = setup.files;
     const list = unchecked(mod, wanted?.code === code ? wanted.sub : null);
+    asked = {};
+    plan = { done: {}, left: checkingOf(list) };
     tell({ code, left: list.length, title: '', note: '' });
     if (!list.length) return false;
+    estimate();
     const [thing] = list;
     const found = await CHECKS[thing.kind].run(thing, { talk, maths, mod, setup, say, wordsOn, textOf: (file) => textOf(code, file) });
     await engine.edit(code, found.change);
@@ -91,6 +118,7 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
         if (e.why !== 'stopped') tell({ why: e.why || 'other', problems: e.problems || [e.message] });
       }
       await Promise.resolve(mac.awake(null)).catch(() => {});
+      plan = null;
       tell({ busy: false, checking: false, note: '' });
     })();
     return working;
@@ -103,7 +131,7 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
     async start(code) {
       if (state.busy && !state.checking) return;
       remember({ code, paused: false });
-      await begin({ code, checking: false, paused: false, note: 'Starting', done: false }, async () => {
+      await begin({ code, checking: false, paused: false, note: 'Starting', done: false, percent: 0, time: null, later: null }, async () => {
         await mac.awake('setup');
         while (!stopped && await part(code)) { /* on to the next */ }
       });

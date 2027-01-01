@@ -11,17 +11,18 @@ const keyOf = (body) => {
   return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}${text.length.toString(36)}`;
 };
 
-// `kept` is somewhere that outlives Noodle closing: { get(key), set(key, value), clear() }.
-export function createTalk({ ask, maths, kept = new Map() }) {
+// `kept` is somewhere that outlives Noodle closing: { get(key), set(key, value), clear() }. heard(kind) hears of each reply.
+export function createTalk({ ask, maths, kept = new Map(), heard = () => {} }) {
   async function reply(body) {
     const key = keyOf(body);
     const had = kept.get(key);
-    if (had) return had;
+    if (had) { heard(body.kind); return had; }
     let got = await ask(body);
     // The Mac was slow, or the model had only just started.
     if (!got.ok && ['busy', 'cut'].includes(got.why)) got = await ask(body);
     if (!got.ok && !['long', 'full'].includes(got.why)) throw halt(got.why);
     kept.set(key, got);
+    heard(body.kind);
     return got;
   }
   return {

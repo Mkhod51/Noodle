@@ -58,17 +58,19 @@
 .sheet.failed { height: auto; padding: 24px; aspect-ratio: auto !important; color: var(--soft); }
 .crop { margin-bottom: 4px; }
 
-/* Dark pages: turn the paper into the panel colour and keep the hues of coloured ink. */
-[data-pages='dark'][data-tone='dark'] .sheet canvas { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
-[data-pages='dark'][data-tone='light'] .sheet canvas { mix-blend-mode: multiply; }
-[data-pages='white'] .sheet:not(.failed) { background: #fff; border-radius: 4px; }
-[data-pages='white'] .crop { outline: 10px solid #fff; border-radius: 0; }
-[data-pages='white'] .question > .crop, [data-pages='white'] .answer > .crop { margin-inline: 10px; max-width: calc(100% - 20px); }
+/* In the theme's colours: turn the paper into the panel colour and keep the hues of coloured ink. */
+[data-pages='theme'][data-tone='dark'] .sheet canvas { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+[data-pages='theme'][data-tone='light'] .sheet canvas { mix-blend-mode: multiply; }
+[data-pages='own'] .sheet:not(.failed) { background: #fff; border-radius: 4px; }
+[data-pages='own'] .crop { outline: 10px solid #fff; border-radius: 0; }
+/* A scan's paper is never quite white, so a white border round a piece of it would show. */
+[data-pages='own'] .crop.from-scan { outline-color: transparent; border-radius: 4px; }
+[data-pages='own'] .question > .crop, [data-pages='own'] .answer > .crop { margin-inline: 10px; max-width: calc(100% - 20px); }
 /* The white border is drawn outside the picture, so everything next to it needs that much more room. */
-[data-pages='white'] .question > header { margin-bottom: 18px; }
-[data-pages='white'] .question > .crop + :is(.fold-row, .hint) { margin-top: 28px; }
-[data-pages='white'] .answer:has(> .crop:first-child) { padding-top: 32px; }
-[data-pages='white'] .answer .crop + .from { margin-top: 34px; }
+[data-pages='own'] .question > header { margin-bottom: 18px; }
+[data-pages='own'] .question > .crop + :is(.fold-row, .hint) { margin-top: 28px; }
+[data-pages='own'] .answer:has(> .crop:first-child) { padding-top: 32px; }
+[data-pages='own'] .answer .crop + .from { margin-top: 34px; }
 
 .textLayer { --scale-round-x: 1px; --scale-round-y: 1px; position: absolute; left: 0; top: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; text-size-adjust: none; caret-color: transparent; z-index: 1; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
 .textLayer :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; }
@@ -76,7 +78,7 @@
 .textLayer .markedContent { display: contents; }
 .textLayer ::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); }
 
-/* The colour is for dark pages, which mix with what is behind them and have nothing to mix with while this fades. */
+/* The colour is for pages in the theme's colours, which mix with what is behind them and have nothing to mix with while this fades. */
 .sheet-area .doc { background: var(--panel); animation: doc 0.3s var(--ease); }
 @keyframes doc { from { opacity: 0; transform: translateY(8px); } }
 .doc-more { margin: 4px 0 26px; }

@@ -100,3 +100,14 @@ test('scanned pages are added beside what is there, and what they say is kept wi
   assert.equal(fs.readFileSync(path.join(dir, 'M1', 'reading', 'Chapter 4 2.md'), 'utf8'), '# Chapter 4');
   for (const bad of ['M1/files/../module.json', 'M2/files/a.pdf', 'M1/files/a.txt']) assert.throws(() => lib.keepReading('M1', bad, {}, ''));
 });
+
+test('adding files says how many are in', async () => {
+  const { lib, dir } = library();
+  lib.add({ code: 'M1', name: '' });
+  const from = path.join(dir, '..', `from-${path.basename(dir)}`);
+  for (const n of ['a', 'b', 'c']) put(path.join(from, `${n}.pdf`), n);
+  const steps = [];
+  await lib.bring('M1', [from], (s) => steps.push(s));
+  assert.deepEqual(steps, [0, 1, 2].map((done) => ({ done, total: 3 })));
+  fs.rmSync(from, { recursive: true });
+});

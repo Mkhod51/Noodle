@@ -229,6 +229,7 @@ function command(name) {
   // From the card over a lecture, which waits behind Settings until Back.
   else if (name === 'assistant') tutor.openSettings();
   else if (name === 'back') back();
+  else if (name === 'paper') settings.set('pages', settings.get('pages') === 'own' ? 'theme' : 'own');
   else screen.commands?.[name]?.();
 }
 
