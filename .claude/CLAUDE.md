@@ -59,7 +59,7 @@ app/main/model.cjs       downloads the free model and looks after its files
 app/main/engine.cjs      runs the free model on the Mac, with llama.cpp's server
 app/main/lectures.cjs    the lecture player: the video view and the card view
 app/main/lecture-*.cjs   allowed sites and links, transcript, card position, reading the video
-app/main/listening.cjs   the microphone: asks for it, runs the speech helper; js/listen.js records
+app/main/listening.cjs   the microphone: asks for it, runs the speech helper; js/listen.js and recorder.js record, and pick course words for it to expect
 native/listen.swift      the speech helper: sound in, text out, with Apple's own speech recognition
 app/main/scanning.cjs    handwriting: runs the scan helper; js/scan.js has the pages read, one after another
 native/scan.swift        the scan helper: opens the iPhone's scanner, or straightens a photo
@@ -75,7 +75,7 @@ app/js/questions.js      a question's text and answers, and the copy buttons; ma
 app/js/quiz.js           reads a subtopic's quiz; views/quiz.js shows it
 app/js/lectures.js       reads a module's lectures.json and groups it by week
 app/js/tutor.js          what the assistant is told: instructions, the question or page, the conversation
-app/js/chat.js           keeps each conversation; views/ask.js shows it
+app/js/chat.js           keeps each conversation; views/ask.js shows it, and stream.js paces a reply as it arrives
 app/js/progress.js       ticks, skips, questions done, question labels, confidence, exam dates
 app/js/activity.js       what was ticked on each day, for the grid on the main menu
 app/js/refs.js, places.js   saved pointers (recent, pins); tabs, scroll, open answers and Continue

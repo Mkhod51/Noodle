@@ -90,7 +90,7 @@ NOODLE_DATA=$(mktemp -d) NOODLE_ASSETS=/path/to/made-up/files \
   env -u NODE_OPTIONS xvfb-run -a node_modules/electron/dist/electron --no-sandbox .
 ```
 
-Without course files the app shows the download screen. Made-up files are enough: a `<CODE>/lectures.json`, `<CODE>/questions/<id>.md` and PDFs at the paths a module names.
+Without modules the app shows a welcome with **Add a module**. Made-up files are enough: a `<CODE>/lectures.json`, `<CODE>/questions/<id>.md` and PDFs at the paths a module names.
 
 **The model on the Mac**, stood in for:
 
@@ -102,7 +102,7 @@ Without course files the app shows the download screen. Made-up files are enough
 
 **The companies**: point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a local server. Saving a key needs the system's encryption. On Linux with no keyring it fails with `lock`, so test connectors in `test/online.test.js` there.
 
-**The microphone**: point `NOODLE_LISTEN` at any executable that reads sound from stdin and prints lines like `{"text":"hello","final":false}` until stdin closes, and start Electron with `--use-fake-device-for-media-stream`.
+**The microphone**: point `NOODLE_LISTEN` at any executable that reads sound from stdin and prints `{"ready":true}` and then lines like `{"text":"hello","final":false}` until stdin closes, and start Electron with `--use-fake-device-for-media-stream`.
 
 **The scanner**: point `NOODLE_SCAN` at any executable that takes `phone` or `photo`, and prints `{"phone":"name"}` and `{"page":"<JPEG in base64>"}` lines or `{"error":"nophone"}`. On a Mac, `node scripts/build-scan.js` makes the real one, in `build/scan`.
 
