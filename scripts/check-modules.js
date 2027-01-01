@@ -28,6 +28,8 @@ const mathsIn = (text, name) => mathsProblems(text).map((p) => `has a mistake in
 // What is wrong with a subtopic's quiz, if anything. text is null when the file is missing.
 export function quizProblems(text) {
   if (text === null) return ['has no quiz'];
+  // Every question written for it was wrong, so they were taken out.
+  if (text === '\n') return [];
   const quiz = parseQuiz(text);
   return quiz.length ? quiz.flatMap((q, i) => {
     const out = [];
@@ -65,6 +67,7 @@ export function problems(mod, pagesOf = () => null, textOf = null) {
   const out = [];
   const say = (where, what) => out.push(`${mod.id}: ${where}: ${what}`);
   const ids = new Set();
+  const asked = new Set();
   const unique = (id, where) => { if (!id || ids.has(id)) say(where, `id "${id}" is missing or used twice`); ids.add(id); };
   const page = (file, n, where) => {
     const total = pagesOf(file);
@@ -85,6 +88,8 @@ export function problems(mod, pagesOf = () => null, textOf = null) {
         if (range.box && !box(range.box)) say(sub.name, 'bad box');
       }
       for (const q of sub.questions) {
+        if (asked.has(q.id)) say(sub.name, `question id "${q.id}" is used twice`);
+        asked.add(q.id);
         if (!q.id || !q.source || !q.question.length) say(sub.name, `question ${q.id} is incomplete`);
         for (const part of [...q.question, ...(q.answer || [])]) {
           page(part.file, part.page, q.source);

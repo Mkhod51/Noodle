@@ -21,6 +21,10 @@ test('the checker notices a missing page and a repeated id', () => {
   const found = problems(mod, () => 1);
   assert.ok(found.some((x) => x.includes('used twice')));
   assert.ok(found.some((x) => x.includes('has no page')));
+  const q = (id) => ({ id, source: 'Sheet 1', question: [{ file: 'BIO101/a.pdf', page: 1, rect: [0, 0, 9, 9] }] });
+  const twice = made();
+  twice.topics.forEach((t) => { t.subtopics[0].questions = [q('s1')]; });
+  assert.deepEqual(problems(twice), ['bio101: One: question id "s1" is used twice']);
 });
 
 test('modules are read again into the same list', async () => {
@@ -48,6 +52,7 @@ test('ticks move to the subtopics that replace an old one, and none are lost', (
   const p = createProgress(saved, () => {});
   p.carry({ id: 'x' }, { from: 'b-1', to: ['t01-01', 't01-02'] });
   assert.ok(p.isDone({ id: 'x' }, { id: 't01-01' }) && p.isDone({ id: 'x' }, { id: 't01-02' }) && p.isDone({ id: 'x' }, { id: 't09-01' }));
-  assert.equal(p.isDone({ id: 'x' }, { id: 'b-1' }), false);
+  // A page still open on the old one shows the tick, but nothing is saved under it any more.
+  assert.deepEqual([p.isDone({ id: 'x' }, { id: 'b-1' }), saved.done], [true, { 'x/t09-01': true, 'x/t01-01': true, 'x/t01-02': true }]);
   assert.equal(p.confidence({ id: 'x' }, { id: 't01-02' }), 2);
 });

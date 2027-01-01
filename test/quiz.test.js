@@ -39,6 +39,7 @@ test('the checker reports quizzes that are missing or incomplete', () => {
   assert.deepEqual(quizProblems(file), []);
   assert.deepEqual(quizProblems(null), ['has no quiz']);
   assert.deepEqual(quizProblems('nothing'), ['has an empty quiz']);
+  assert.deepEqual(quizProblems('\n'), []);
   assert.match(quizProblems('? a\n+ 1\n+ 2\n- 3\n= x')[0], /exactly one/);
   assert.match(quizProblems('? a\n+ 1\n- 1\n- 3\n= x')[0], /twice/);
   assert.match(quizProblems('? a\n+ 1\n- 2\n- 3')[0], /why/);
