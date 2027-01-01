@@ -93,6 +93,9 @@ const MAC_WHY = {
 };
 
 // A module's files, what each is for, and the ways to have an AI set it up.
+// Pages that were scanned but not added yet, by module, so looking at something else doesn't lose them.
+const scannedFor = new Map();
+
 export function setupView({ mod, go, back, setup, saved, reload, state, tutor }) {
   const { noodle } = window;
   const { code } = mod;
@@ -231,10 +234,11 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
   })();
 
   function scanPane() {
-    let pages = [];
+    let { pages = [], called = '' } = scannedFor.get(code) || {};
+    const keepPages = () => { if (pages.length) scannedFor.set(code, { pages, called: name.value }); else scannedFor.delete(code); };
     let busy = null;
     let problem = '';
-    const name = h('input', { type: 'text', maxlength: '80', placeholder: 'Textbook chapter 4', 'aria-label': 'What these pages are', autocomplete: 'off' });
+    const name = h('input', { type: 'text', maxlength: '80', placeholder: 'Textbook chapter 4', 'aria-label': 'What these pages are', autocomplete: 'off', value: called, oninput: () => keepPages() });
     const shots = h('ul', { class: 'scan-shots' });
     const told = h('p', { class: 'soft', role: 'status' });
     const WHY_SCAN = { nophone: 'No iPhone was found. It needs the same Apple Account as this Mac, with Bluetooth and Wi-Fi on, and to be nearby.', unreadable: 'That picture couldn’t be read.', noscan: 'This copy of Noodle can’t scan.', other: 'The scanner didn’t work. Try again.' };
@@ -255,6 +259,7 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
     }, true);
     const named = h('div', { class: 'key' }, name, add);
     const show = () => {
+      keepPages();
       shots.replaceChildren(...pages.map((p, i) => h('li', {}, h('img', { src: `data:image/jpeg;base64,${p}`, alt: `Page ${i + 1}` }), h('span', { class: 'soft num' }, String(i + 1)),
         h('button', { type: 'button', 'aria-label': `Take out page ${i + 1}`, title: 'Take out', onclick: () => { pages = pages.filter((_, k) => k !== i); show(); } }, icon('close', 12)))));
       shots.hidden = !pages.length;
@@ -299,6 +304,7 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
   }
 
   const fileList = h('ul', { class: 'setup-files' });
+  const rows = new Map();
   const select = (label, options, value, pick, disabled) => {
     const el = h('select', { 'aria-label': label, disabled }, options.map((o) => h('option', { value: o.id, selected: o.id === value }, o.name)));
     el.addEventListener('change', () => pick(el.value));
@@ -315,16 +321,25 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
     const sheets = files.filter(([, f]) => ['sheet', 'paper'].includes(f.kind)).map(([file]) => file);
     const order = KINDS.map((k) => k.id);
     files.sort(([a, x], [b, y]) => order.indexOf(x.kind) - order.indexOf(y.kind) || titleOf(a).localeCompare(titleOf(b), 'en', { numeric: true }));
-    fileList.replaceChildren(...files.map(([file, f]) => {
+    // A row is only made again when what can be chosen on it changes. The rest of the time a menu that is open stays open.
+    const shown = files.map(([file, f]) => {
       const name = titleOf(file);
       const started = (f.read || 0) > 0;
+      const facts = [plural(f.pages, 'page'), reading(file, f), now.progress.files[file] && ', set up'].filter(Boolean).join('');
+      const made = JSON.stringify([f.kind, !!f.due, started, f.kind === 'solutions' && [sheets, pairOf(now.setup, file)]]);
+      const old = rows.get(file);
+      if (old?.made === made) { old.facts.textContent = facts; return old.el; }
+      const said = h('span', { class: 'soft num' }, facts);
       const due = ['sheet', 'paper'].includes(f.kind) && h('label', { class: 'due', title: 'Noodle won’t have answers written for it' },
         tick(`${name} still counts towards my mark`, !!f.due, () => { setup.setFile(code, file, { due: !f.due }); return !f.due; }), h('span', { class: 'soft' }, 'To hand in'));
-      return h('li', {}, h('span', { class: 'setup-name' }, h('span', {}, name), h('span', { class: 'soft num' }, plural(f.pages, 'page'), reading(file, f), now.progress.files[file] && ', set up')),
+      const el = h('li', {}, h('span', { class: 'setup-name' }, h('span', {}, name), said),
         due,
         f.kind === 'solutions' && select(`${name} are the solutions to`, [{ id: '', name: 'Choose its sheet' }, ...sheets.map((s) => ({ id: s, name: `For ${titleOf(s)}` }))], pairOf(now.setup, file) || '', (of) => setup.setFile(code, file, { of }), started),
         select(`What ${name} is`, KINDS, f.kind, (kind) => setup.setFile(code, file, { kind }), started));
-    }));
+      rows.set(file, { made, facts: said, el });
+      return el;
+    });
+    if (shown.length !== fileList.children.length || shown.some((el, i) => el !== fileList.children[i])) fileList.replaceChildren(...shown);
     fileList.hidden = !files.length;
     filesNote.hidden = !files.length;
   };

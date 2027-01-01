@@ -102,7 +102,7 @@ export function createReader({ pdf, read, disk }) {
           const said = [];
           for (const picture of pictures) {
             const got = await ask(askPage(picture, seed));
-            if (!got.ok && got.why !== 'long') throw Object.assign(new Error(got.why), { why: got.why });
+            if (!got.ok && !['long', 'full'].includes(got.why)) throw Object.assign(new Error(got.why), { why: got.why });
             said.push(got.ok ? tidyPage(got.text) : '');
           }
           const markdown = said.join('\n\n').trim();
