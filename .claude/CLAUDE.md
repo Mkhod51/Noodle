@@ -54,7 +54,11 @@ app/main/chatgpt.cjs     Sign in with ChatGPT, and asking on the student's plan
 app/main/claude.cjs, app/addon/   the private socket and the extension the Claude app uses to reach it
 app/setup/               guide.md is what an AI is told; downloading.md is the student's download guide; fetching.md is what an AI is asked when it downloads the files
 app/js/setup/            steps.js cuts the work into parts and checks replies, engine.js runs them, crop.js cuts out questions, service.js joins it to the app
-app/js/setup/mac/        sets up a module with the free model: reading, matching, writing (its prompts), maker, runner
+app/js/setup/mac/        sets up a module with the free model: reading, matching, writing (its prompts), maker, runner (two passes: set up, then check in the background), checks
+app/js/setup/reader.js, app/js/scans.js   reads scanned pages and turns them into lines and Markdown
+app/js/checked.js        what was looked at before it was checked, and what turned out wrong
+app/main/background.cjs  lets the student's own questions go ahead of setting up
+app/main/paper.cjs       makes a PDF of scanned pictures
 app/main/online.cjs      talks to Gemini, OpenAI or Claude and keeps the student's keys; connectors/ has what differs
 app/main/model.cjs       downloads the free model and looks after its files
 app/main/engine.cjs      runs the free model on the Mac, with llama.cpp's server
@@ -62,8 +66,8 @@ app/main/lectures.cjs    the lecture player: the video view and the card view
 app/main/lecture-*.cjs   allowed sites and links, transcript, card position, reading the video
 app/main/listening.cjs   the microphone: asks for it, runs the speech helper; js/listen.js records
 native/listen.swift      the speech helper: sound in, text out, with Apple's own speech recognition
-app/main/scanning.cjs    handwriting: runs the scan helper; js/scan.js has the pages read, one after another
-native/scan.swift        the scan helper: opens the iPhone's scanner, or straightens a photo
+app/main/scanning.cjs    runs the scan helper, for handwriting and printed pages; js/scan.js has handwriting read, one page after another
+native/scan.swift        the scan helper: opens the iPhone's scanner, straightens a photo, or reads print
 app/main/asking.cjs      who a page may ask: only the main page may ask a company
 app/card.html, app/js/card.js   the assistant's card over a lecture
 app/js/lecture-context.js       which parts of a transcript go with a question
@@ -97,7 +101,7 @@ scripts/                 new-module, move-modules, page, check-modules, lectures
 - Never overwrite, rename or delete the student's own files. `progress.json` is theirs.
 - Lecture material (transcript, pictures of the video) never goes to an online AI company, is never written to disk, and never goes into this repo. The university is reported to forbid putting recordings into AI platforms. Only the model on the Mac sees it, and `main/asking.cjs` enforces that.
 - What is said to the microphone stays on the Mac and is never written to disk.
-- Scanned pages are never written to disk. They go only to whoever answers. What was read is always shown before it is checked, because handwriting gets misread.
+- Scanned handwriting is never written to disk. It goes only to whoever answers. Printed pages scanned as a file for a module are kept with it, like any other file. What was read is always shown before it is checked, because handwriting gets misread.
 - The lecture video view gets no preload and stays on the allowed sites in `lecture-links.cjs`.
 - API keys belong to the student. Each lives encrypted in `gemini-key`, `openai-key` or `claude-key` beside `progress.json`, never in code, logs, commits or the page, and only ever goes to its own company.
 - To try the assistant without a key, point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a stand-in server. For Sign in with ChatGPT, run `node test/lib/fake-openai.js` and set `NOODLE_CHATGPT` to its address. For the free model, run `node scripts/get-engine.js` on a Mac and set `NOODLE_ENGINE` to `build/engine/llama-server`. For the microphone, run `node scripts/build-listen.js` and set `NOODLE_LISTEN` to `build/listen`. The built app ignores all of these.

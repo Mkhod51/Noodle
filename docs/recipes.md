@@ -104,6 +104,6 @@ Without course files the app shows the download screen. Made-up files are enough
 
 **The microphone**: point `NOODLE_LISTEN` at any executable that reads sound from stdin and prints lines like `{"text":"hello","final":false}` until stdin closes, and start Electron with `--use-fake-device-for-media-stream`.
 
-**The scanner**: point `NOODLE_SCAN` at any executable that takes `phone` or `photo`, and prints `{"phone":"name"}` and `{"page":"<JPEG in base64>"}` lines or `{"error":"nophone"}`. On a Mac, `node scripts/build-scan.js` makes the real one, in `build/scan`.
+**The scanner**: point `NOODLE_SCAN` at any executable that takes `phone`, `photo` or `read`. The first two print `{"phone":"name"}` and `{"page":"<JPEG in base64>"}` lines or `{"error":"nophone"}`. `read` takes a picture on stdin and prints `{"lines":[…]}`, and `test/pages/read.json` has real ones for the two made-up pages beside it. On a Mac, `node scripts/build-scan.js` makes the real one, in `build/scan`.
 
 Not available off a Mac: real speech recognition, `npm run dist`'s signing and zip, and `install.sh`.

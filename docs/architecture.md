@@ -129,10 +129,12 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | `modules.add({ code, name })` | `module:add` | page | | `{ ok, code, id }` or `{ ok: false, why: 'code' \| 'taken' }` |
 | `modules.read(code)`, `text(code, file)`, `write(code, { mod, setup, texts })` | `module:*` | page | | `{ mod, setup }`, text, `{ ok }` |
 | `modules.bring(code, paths)` | `module:bring` | page | files, folders or zips | `{ ok, added: [{ file, from }], same, skipped }` |
+| `modules.scanned(code, name, pictures)` | `module:scanned` | page | JPEGs in base64, one a page | the same as `bring`, for the PDF made of them |
+| `modules.reading(code, file)`, `keepReading(code, file, pages, markdown)` | `module:*` | page | a PDF's path; what its scanned pages say | `{ pages }` or null; `{ ok }` |
 | `modules.arrived(since)` | `module:arrived` | page | time in ms | `{ ok, files: [{ name, path, when, folder }] }`, new in Downloads |
 | `modules.remove(code)`, `update()`, `show(file)`, `choose()` | `module:*` | page | | to the Bin; git pull; show in Finder; a file picker |
 | `chatgpt.status()`, `in()`, `cancel()`, `out()`, `models()`, `ask(body)`, `stop()` | `chatgpt:*` | page | | `{ on, email }`, `{ ok, why? }`, `{ ok, models }`, `{ ok, text }` |
-| `mac.ask(body)`, `embed(texts)`, `stop()`, `awake(on)` | `mac:*` | page | `body` as for `aiAsk`, and `schema?`, `most?`, `seed?`, `letters?` | `{ ok, why?, text, letters? }`, `{ ok, vectors }` |
+| `mac.ask(body)`, `embed(texts)`, `stop()`, `awake(what)` | `mac:*` | page | `body` as for `aiAsk`, and `schema?`, `most?`, `seed?`, `letters?`; `what` is `'setup'`, `'checks'` or null | `{ ok, why?, text, letters? }`, `{ ok, vectors }` |
 | `claude.status()`, `turn(on)`, `install()`, `open(text)` | `claude:*` | page | | `{ on, app }`, `{ ok }` |
 | `onClaude(fn)` | `claude:ask`, `claude:answer` | to the page and back | `fn(tool, args)` | what Claude is told |
 | `aiStatus()` | `ai:status` | to main | | `{ keys: { gemini, openai, claude }, mac }`, `mac` is null with no engine |
@@ -152,6 +154,7 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 | `listenAllow()` | `listen:allow` | send | | opens System Settings at the microphone |
 | `scanPhone()` | `scan:phone` | page | opens the scanner on the iPhone | `{ ok }` or `{ ok: false, why: 'noscan' }` |
 | `scanPhoto(bytes)` | `scan:photo` | page | `Uint8Array`, a photo macOS can open | `{ ok, picture }`, a JPEG in base64, or `{ ok: false, why: 'noscan' \| 'unreadable' \| 'other' }` |
+| `scanRead(bytes)` | `scan:read` | page | `Uint8Array`, a picture of a printed page | `{ ok, lines: [{ text, at: [left, top, right, bottom], tall, drop }] }` in parts of the page, or `{ ok: false, why }` as above |
 | `scanStop()` | `scan:stop` | send | | gives up on the iPhone |
 | `onScan(fn)` | `scan:event` | to the page | `{ phone }`, `{ picture }` for each page, then once `{ end: true, why }` | |
 | `onCommand(fn)` | `command` | to the main page only | command name | |
@@ -189,6 +192,8 @@ One JSON object in the user data folder (`~/Library/Application Support/Noodle/`
 | `daily` | `{ day, mod, q }`, today's question | `views/menu.js` |
 | `note` | string | `views/panels.js` |
 | `settings` | `{ theme, other, follow, accent, letters, backdrop, motion, sounds, activity, hidden, after, pages, split, two, zoom, chat, chatWidth, assistant? }` | `settings.js` |
+| `onMac` | `{ code, paused }`: the module being set up on this Mac, and whether its checks are paused | `setup/service.js` |
+| `checked` | `{ seen, wrong }`: quiz questions and answers looked at before they were checked, and those that turned out wrong | `checked.js` |
 | `shade` | the theme's background colour, for the window before the page is drawn | `main.js` |
 | `shelf` | which list the main menu shows | `views/menu.js` |
 | `window` | `{ width, height }` | `app/main.cjs` |
@@ -216,12 +221,13 @@ The scripts use `scripts/lib/assets.js`, which takes the first that exists and l
 assets/<CODE>/
   module.json              id, code, name, position?, exam { date, placeholder }, topics, files
     topic                  id, name, note?, basic?, subtopics
-      subtopic             id, name, goal, optional?, notes[], textbook[], questions[]
+      subtopic             id, name, goal, optional?, notes[], textbook[], questions[], unchecked? (its quiz)
         range              file, pages [from, to], box?
-        question           id, source, question[] of { file, page, rect }, answer[]?, hint?, number?, unanswered?
+        question           id, source, question[] of { file, page, rect }, answer[]?, hint?, number?, unanswered?, unchecked? (its answer)
     files[]                { name, files: [{ name, file, contents?, index?, offset? }] }
-  setup.json               files { path: { kind, pages, read?, due?, of? } }, checks [{ where, text }], unsure? [{ id, choices }], examples? { subtopic id: [text] }
+  setup.json               files { path: { kind, pages, scans?, read?, due?, of? } }, checks [{ where, text }], unsure? [{ id, choices }], examples? { subtopic id: [text] }
   files/*.pdf              what the student added (modules made by hand may keep theirs anywhere)
+  reading/<file>.json, .md       what the scanned pages of that PDF say: with places for Noodle, as Markdown for anyone
   questions/<question id>.md     # Question, # Official answer, # Answer
   quiz/<subtopic id>.md          ? ask, + right, - wrong, = why
   lectures.json                  lecture recordings
@@ -238,7 +244,7 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 ## Setting up a module
 
 0. The student says how they get the files (`GET` in `views/setup.js`). For downloads, `library.arrived()` lists new PDFs, zips and folders in Downloads, only after they press a button. An AI in their own browser gets `app/setup/fetching.md`; Noodle never opens the university's site or sees a sign-in.
-1. `library.bring()` copies the files in. `addFiles()` in `js/setup/steps.js` guesses each one's kind from its name (`kinds.js`) and makes a basic topic of each lecture file.
+1. `library.bring()` copies the files in, or `library.scanned()` makes a PDF of scanned pages (`main/paper.cjs`). `addFiles()` in `js/setup/steps.js` guesses each one's kind from its name (`kinds.js`) and makes a basic topic of each lecture file.
 2. `nextStep()` works out the next part from what is saved: notes, then textbook, questions, solutions and missing answers. Nothing about a part is kept in memory, so setup can stop and carry on at any time, and with a different AI. New files only add parts.
 3. `promptFor()` puts together that part's sections of `app/setup/guide.md`, the subtopics so far and the text of the pages, with every line of a sheet numbered (Q1, Q2) so an AI can point at lines instead of measuring.
 4. `useReply()` checks the reply. It must carry the part's four letter code and reach END. Every page and every line that looks like a question must be used or skipped, ids must exist, maths must draw in KaTeX, and quizzes must have one right choice. Any problem means nothing is saved, and `fixPrompt()` words what to send back.
@@ -256,9 +262,24 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 - `reading.js` finds where each subtopic starts (headings in notes, title slides in slides, and how alike neighbouring slides are), where each question starts and ends (the way of numbering that counts up over the most of the sheet), and which answer goes with which question.
 - `matching.js` chooses a question's subtopic from several clues: how alike it is to the subtopic and to three made-up questions for it (the matching model), shared words, the free model's pick from the whole list, where the rest of the sheet went, and a second look at the best five. On 260 real questions from two modules it put 177 in the right subtopic and 224 in the right topic.
 - When its chance is under 0.7 it asks. The question goes under the best guess and into `setup.json`'s `unsure`, and the setup page offers three subtopics. `choose()` moves it, and keeps its words in `examples` to help with the next sheet.
-- `writing.js` holds every prompt and check. A quiz question is kept only if a fresh try, with the right choice hidden, picks that choice and no other. A worked answer is tried twice, and goes in `checks` when the two don't agree. Quizzes can have fewer than three questions this way.
-- `maker.js` puts a reply together, and keeps what the model has said until the part is saved, so Stop loses little. `runner.js` goes from part to part and keeps the Mac awake.
-- It can't read scans yet. It stops at one with `pictures`, so another way can do that part.
+- `writing.js` holds every prompt.
+- `maker.js` puts a reply together, and `talk.js` keeps what the model has said until the part is saved, even if Noodle closes, so stopping loses little.
+
+It works in two passes, so a module can be used early. `runner.js` does both:
+
+1. **Setting up.** Every part, one after another, with the Mac kept awake. What the model wrote is marked `unchecked`, and shows as "Not checked yet".
+2. **Checking**, in the background. `checks.js` has one entry in `CHECKS` for each kind of check, and adding a kind means adding an entry. A quiz question stays only if a fresh try, with the right choice hidden, picks that choice and no other. Those that go are written again, so a quiz can end with fewer than three. A worked answer is tried again, and if the two differ a third try decides. When all three differ it goes in the module's `checks`.
+
+The subtopic that is open is checked first. The student's own questions go ahead of both passes (`main/background.cjs`), which then repeat the reply they lost. On a Mac, closing the window only hides it until the work is done. `saved.onMac` says what to carry on with when Noodle opens, and Pause lasts until Carry on. A check never changes a quiz question on screen: `checked.js` tells the screen it was wrong, and remembers to say so next time to someone who had answered it or read the answer.
+
+### Scanned pages
+
+A page with no text of its own, or only the hidden text some scanners add, is read twice. `js/setup/reader.js` does it, and the results go in `reading/`, never in the PDF.
+
+1. Apple's reader (`scan read`) gives each line of print and exactly where it is, in a few seconds. It gets formulas wrong. `layOut()` in `js/scans.js` puts the lines in order, and takes an open book one page after the other.
+2. When a module is set up on this Mac, the free model copies the same page out as Markdown, which gets formulas and tables right but says nothing about where they are. `lineUp()` matches the two word by word and gives each line its formulas. If fewer than 8 in 10 words agree, even on a second try, Apple's text is kept and the page goes in `checks`.
+
+`pdf.js` gives those lines for a scanned page wherever it would give the page's own text, so the rest of Noodle doesn't know the difference: cropping, every way of setting up, the assistant, copying and highlighting. The first reading happens as soon as a file is added. Claude and ChatGPT get it with pictures of the pages.
 
 **Claude.** `makeAddon()` writes `Noodle.mcpb`, an extension with no packages, and opening it makes the Claude app offer to install it. `addon/server.cjs` speaks MCP over stdio and passes each call over `claude.sock`, which only this user can open. It opens Noodle if it is closed.
 
@@ -396,7 +417,7 @@ Not covered: the screens (`app/js/views`), `card.js`, `model.js`, `pdf.js`, `dom
 | `NOODLE_GEMINI`, `NOODLE_OPENAI`, `NOODLE_CLAUDE` | Stand-in server for that company | ignored |
 | `NOODLE_CHATGPT` | Stand-in for OpenAI's sign-in and API (`test/lib/fake-openai.js`) | ignored |
 | `NOODLE_ENGINE` | Path to `llama-server` or a stand-in | ignored |
-| `NOODLE_SCAN` | Path to the scan helper or a stand-in | ignored |
+| `NOODLE_SCAN` | Path to the scan helper or a stand-in (`phone`, `photo`, `read`) | ignored |
 | `NOODLE_LISTEN` | Path to the speech helper or a stand-in | ignored |
 | `NOODLE_MODEL` | JSON file replacing the list of model files | ignored |
 | `NOODLE_ARCH` | Build architecture for `npm run dist` | |

@@ -7,20 +7,21 @@ Everything Noodle does, and how to get your modules into it. To install it, see 
 1. Press **Add a module** and say how you'll get its files. Noodle walks you through each way:
    - **I already have my files**: drop in the folder, zips or PDFs.
    - **I'll download them myself**: steps for Moodle, Canvas, Blackboard and ordinary web pages ([here too](../app/setup/downloading.md)). Noodle can show what's new in your Downloads so you can add it in one press.
+   - **Scan pages**: for a textbook, a handout or a past paper on paper. Scan it with your iPhone or choose photos, a page or an opening at a time, and name it. Noodle makes one PDF of it and reads the print, formulas included if you set up with This Mac. From then on it's like any other file, and you always see the real page.
    - **I'll use AI to download them**: Claude or ChatGPT goes through your module's page in Chrome, where you're signed in, and downloads everything. [This is what it's asked to do](../app/setup/fetching.md). Claude needs a paid plan for this.
 2. Noodle copies the files, works out which are notes, sheets, solutions and past papers, and makes a topic of each lecture. You can study from there without any AI.
 3. To have the topics split up, every question filed under its subtopic, and answers and quizzes written, choose how under **Set up with AI**:
 
 | | How it works | You need |
 | --- | --- | --- |
-| **This Mac** | Press Start and leave it, plugged in. It can take hours. It asks you about any question it can't place. | The free model, and 0.6 GB more |
+| **This Mac** | Press Start and leave it, plugged in. It can take hours. It asks you about any question it can't place. | The free model, and 0.6 GB more. Scanned pages need its 0.7 GB picture part too |
 | **Claude** | Add Noodle to the Claude app once, then ask Claude to set up the module. It works through it by itself. | The Claude app for Mac |
 | **ChatGPT** | Sign in from Noodle and press Start. | ChatGPT Plus or Pro |
 | **Copy and paste** | Copy a prompt into any AI, and paste its reply back. A few rounds for each module. | Any AI chat |
 
 The last three get [the same instructions](../app/setup/guide.md), and Noodle checks every reply before it uses it: missed pages and questions, broken maths and quizzes with two right answers all go back to be put right. It can't check that an answer is true, so look at anything that seems wrong.
 
-With **This Mac**, nothing leaves your Mac. It's a small model, so it makes more mistakes: it checks its own quizzes, works out each answer twice, and lists what didn't agree under **Worth checking**. It can't read scanned pages yet, so it stops there for you to do that part another way.
+With **This Mac**, nothing leaves your Mac. It's a small model, so it makes more mistakes. You can use the module as soon as everything is written. At first its quizzes and answers say **Not checked yet**, and it checks them in the background, starting with the subtopic you have open. It replaces quiz questions it finds wrong, puts answers right, and lists what it couldn't settle under **Worth checking**. If you'd already answered a question that was wrong, it tells you and doesn't count it. Press **Pause** on the module's page if you need your Mac's full speed. It carries on by itself after you close Noodle or your Mac sleeps.
 
 The others send the files you added to that company. Check your university allows it. Work you mark **To hand in** never gets answers.
 

@@ -43,7 +43,7 @@ Type your working, say it, or scan it with your iPhone. The assistant already kn
 
 ### Add any module
 
-Drop in a folder, or let Noodle find what you've just downloaded. It works out which files are notes, problem sheets, solutions and past papers, and makes a topic of each lecture.
+Drop in a folder, or let Noodle find what you've just downloaded. It works out which files are notes, problem sheets, solutions and past papers, and makes a topic of each lecture. Scan pages of a printed textbook with your iPhone and they work like any other file.
 
 <img src="docs/media/add-a-module.webp" width="100%" alt="Adding a module from files in Downloads">
 
