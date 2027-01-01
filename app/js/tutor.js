@@ -189,7 +189,7 @@ export function request(prompt, turns, { small = false, pictures = true } = {}) 
 }
 
 // Makes a reply safe to show while it is still arriving: other ways of marking maths become $,
-// and maths that has started but not finished waits.
+// and maths that has started but not finished waits. A reply that was stopped is never finished.
 export function readable(text, finished = true) {
   if (!finished && '<notes>'.startsWith(text.trim())) return '';
   // Whether it is right goes on a line of its own, however it was written.
@@ -210,7 +210,11 @@ export function readable(text, finished = true) {
     if (open < 0) { open = i; mark = now; } else if (now === mark || mark === '$') open = -1;
     if (now === '$$' && (open === i || mark === '$$')) i += 1;
   }
-  return open < 0 ? tidy : tidy.slice(0, open);
+  const shown = open < 0 ? tidy : tidy.slice(0, open);
+  // Bold that hasn't ended yet would show its stars.
+  const from = Math.max(shown.lastIndexOf('\n\n'), 0);
+  const stars = shown.slice(from).split('**');
+  return stars.length % 2 ? shown : shown.slice(0, from) + stars.slice(0, -1).join('**') + stars.at(-1);
 }
 
 // Copies out a page of handwriting, so it can be checked as text. Marking straight from a photo misses mistakes.

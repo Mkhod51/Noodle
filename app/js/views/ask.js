@@ -299,7 +299,7 @@ export function askBox({ tutor, key, prompt, about, hints, offers = () => true }
       kind.hidden = !kind.textContent;
       return false;
     }
-    const full = readable(turn.text, !live);
+    const full = readable(turn.text, !live && !turn.cut);
     const pace = motion() !== 'none' && last && turn.cut !== 'stopped';
     old.shown = pace ? advance(old.shown, full, dt) : full.length;
     const catchingUp = old.shown < full.length;

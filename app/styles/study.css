@@ -52,6 +52,8 @@
 .sheet-area { flex: 1; min-height: 0; border-radius: 12px; background: var(--panel); overflow: hidden; isolation: isolate; }
 .scroller { container-type: inline-size; height: 100%; overflow: auto; padding: 22px 22px 60px; outline: none; user-select: text; }
 .doc { width: calc(100% * var(--zoom, 1)); max-width: calc(860px * var(--zoom, 1)); margin: 0 auto; }
+/* A quiz is only words, which wrap as they get bigger. */
+.doc.quiz { width: 100%; }
 .sheet { position: relative; width: 100%; margin-bottom: 22px; overflow: clip; }
 .sheet canvas { display: block; width: 100%; height: 100%; animation: ink 0.2s ease-out; }
 @keyframes ink { from { opacity: 0; } }
@@ -98,7 +100,7 @@
 /* With little room the labels go under the name. */
 @container (max-width: 640px) {
   .question > header { flex-wrap: wrap; }
-  .question > header .labels { order: 1; flex-basis: 100%; margin-left: 25px; }
+  .question > header .labels { order: 1; flex: 1 1 calc(100% - 25px); min-width: 0; margin: 0 0 0 25px; }
 }
 
 .copy { flex: none; background: none; color: var(--soft); font-weight: 450; min-width: 86px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
