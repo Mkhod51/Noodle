@@ -22,7 +22,8 @@ export const placeName = ({ mod, sub, file }) => (sub ? sub.name : fileName(mod,
 // A saved list of refs, newest first or in the order added.
 export function createRefs(saved, save, { newestFirst = false, limit = 50 } = {}) {
   let list = Array.isArray(saved) ? saved : [];
-  const keep = (next) => { list = next.slice(0, limit); save(list); };
+  // The oldest goes when there is no more room.
+  const keep = (next) => { list = newestFirst ? next.slice(0, limit) : next.slice(-limit); save(list); };
   return {
     has: (place) => list.some((r) => sameRef(r, refOf(place))),
     add(place) {

@@ -25,6 +25,12 @@ test('pins stay in the order they were added and can be taken off', () => {
   assert.equal(pins.has({ mod, file: 'x.pdf' }), true);
 });
 
+test('a new pin takes the place of the oldest when there is no room', () => {
+  const pins = createRefs([{ mod: 'cs', sub: 'b' }, { mod: 'cs', sub: 'a' }], () => {}, { limit: 2 });
+  pins.add({ mod, file: 'x.pdf' });
+  assert.deepEqual(pins.places([mod]).map((p) => p.sub?.id || p.file), ['a', 'x.pdf']);
+});
+
 test('places that have gone are left out', () => {
   assert.equal(placeOf([mod], { mod: 'gone', sub: 'a' }), null);
   assert.equal(placeOf([mod], { mod: 'cs', sub: 'gone' }), null);
