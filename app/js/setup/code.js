@@ -31,9 +31,12 @@ export function pitches(bits) {
 }
 // The reader takes the room between spread letters for spaces. They go when what is left fits the scrap's width.
 function unspread(str, width, { step, letter }) {
-  const tight = str.replace(/ /g, '');
   const room = Math.round((width - letter) / step) + 1;
-  return tight.length < str.length && str.length > room && Math.abs(tight.length - room) < Math.abs(str.length - room) ? tight : str;
+  if (!str.includes(' ') || str.length <= room) return str;
+  const tight = str.replace(/ /g, '');
+  // Some of its spaces are real. Those around brackets and dots are not.
+  const mixed = str.replace(/ (?=[()[\].,:;])|(?<=[([.]) /g, '');
+  return [tight, mixed, str].sort((a, b) => Math.abs(a.length - room) - Math.abs(b.length - room))[0];
 }
 
 // LaTeX sets code in the letters of the text around it unless it is told not to, each in the middle of a place of its own, so that
@@ -42,18 +45,22 @@ const APART = /(?<!\S)(?:[a-z] ){3,}[a-z](?!\S)/;
 // As in "( 9 )" and "[ 0 ]".
 const MARKS = /^(?=.*[A-Za-z\d])(?=.*[()[\]{}:;,])\S(?: \S){2,}$/;
 export function markSpread(lines, looks) {
-  const places = (b) => (b.to - b.at - b.size * 0.42) / (b.size * 0.6) + 1;
-  const apart = (b) => (APART.test(b.str) || MARKS.test(b.str.trim())) && Math.abs(places(b) - b.str.replace(/ /g, '').length) < 0.8 + b.str.length * 0.02;
-  const fits = (b) => !b.str.trim() || apart(b) || Math.abs(places(b) - b.str.length) < 0.75 || Math.abs(places(b) - b.str.replace(/ /g, '').length) < 0.75;
+  const places = (b) => (b.to - b.at) / (b.size * 0.6);
+  // Capitals are wider than their places.
+  const near = (b, n) => Math.abs(places(b) - n) < 0.8 + 0.02 * n + 0.12 * (b.str.match(/[A-Z<>=+]/g) || []).length;
+  const tight = (b) => b.str.replace(/ /g, '').length;
+  const apart = (b) => (APART.test(b.str) || MARKS.test(b.str.trim())) && near(b, tight(b));
+  const fits = (b) => !b.str.trim() || near(b, tight(b)) || near(b, b.str.length) || (places(b) > tight(b) && places(b) < b.str.length);
   const bare = lines.map((l) => l.bits.filter((b) => b.str.trim() && !(b.mono && looks.has(kindOf(b)))));
   const found = bare.map((bits) => bits.some(apart));
   // Code has words in it. Formulas on lines of their own are set apart as well.
   const said = bare.filter((_, k) => found[k]).map((bits) => bits.map((b) => b.str.replace(/ /g, '')).join(' '));
   if (said.length < 2 || said.filter((t) => /[a-z]{3}/.test(t)).length < said.length * 0.3) return;
+  if (said.some((t) => /[−·×≤≥∈]/.test(t)) && !bare.some((bits) => bits.some((b) => APART.test(b.str)))) return;
   const size = Math.round(Math.max(...bare[found.indexOf(true)].map((b) => b.size)) * 2) / 2;
   // A short line between them, such as "x = 7", has nothing in it that is set apart.
-  const near = (k) => found[k - 1] || found[k + 1];
-  for (let again = 0; again < 3; again += 1) bare.forEach((bits, k) => { if (!found[k] && near(k) && bits.length && bits.some((b) => Math.abs(b.size - size) < 0.6) && bits.every((b) => b.size < size * 0.8 || fits(b))) found[k] = true; });
+  const beside = (k) => found[k - 1] || found[k + 1];
+  for (let again = 0; again < 3; again += 1) bare.forEach((bits, k) => { if (!found[k] && beside(k) && bits.length && bits.some((b) => Math.abs(b.size - size) < 0.6) && bits.every((b) => b.size < size * 0.8 || fits(b))) found[k] = true; });
   bare.forEach((bits, k) => { if (found[k]) for (const b of bits) if (Math.abs(b.size - size) < 0.6) { b.mono = 'spread'; looks.set(kindOf(b), { letter: b.size * 0.42, step: b.size * 0.6, sure: true }); } });
 }
 
@@ -65,8 +72,9 @@ export function codeOf(bits, looks) {
     const look = b.mono && looks.get(kindOf(b));
     const wide = look ? look.step : (b.to - b.at) / b.str.length;
     const text = look ? unspread(b.str.trim(), b.to - b.at, look) : b.str.trim();
-    const word = /^\w+/.exec(text)?.[0].length || 1;
-    return { text, look, wide, to: b.to, at: b.at + (b.str.length - b.str.trimStart().length) * wide - (look ? ((look.step - look.letter) * word) / (word + 1) : 0) };
+    const lead = b.str.length - b.str.trimStart().length;
+    // A word is in the middle of its places.
+    return { text, look, wide, to: b.to, at: b.at + lead * wide - (look ? (text.length * look.step - (b.to - b.at - (b.str.length - b.str.trim().length) * wide)) / 2 : 0) };
   }).sort((a, b) => a.at - b.at);
   const [first, next] = said;
   const number = first && /^\d{1,4}$/.test(first.text) && (!next || next.at - first.to > next.wide * 0.8) ? Number(first.text) : null;
@@ -81,8 +89,8 @@ function laid(bits, wide) {
   const left = bits[0].at;
   let text = '';
   for (const b of bits) text = text.padEnd(Math.round((b.at - left) / wide)) + b.text;
-  // Some LaTeX draws the spaces in a string.
-  return { text: text.replace(/−/g, '-').replace(/␣/g, ' '), left };
+  // Some LaTeX draws the spaces in a string, and curls its quotes.
+  return { text: text.replace(/−/g, '-').replace(/␣/g, ' ').replace(/[‘’]/g, "'").replace(/[“”]/g, '"'), left };
 }
 
 const LOOKS = /[;{}=()[\]<>#:]|^\s*(?:return|else|end|begin|if|for|while|do|then|import|select|from|where)\b/i;
@@ -123,10 +131,10 @@ export function codeOn(found, sizes = []) {
 export const saying = (l) => l.code ?? (l.maths || l.text);
 
 // LaTeX's text minus sits where "=" does in its font, and when that font is drawn as pictures the PDF says "=". It is then the only
-// thing in the font. `drawn(name)` says whether a font is pictures.
+// thing in the font, but for its star. `drawn(name)` says whether a font is pictures.
 export function mendMinus(items, drawn) {
   const only = new Map();
-  for (const i of items) if (i.str?.trim()) only.set(i.fontName, (only.get(i.fontName) ?? true) && /^[=\s]+$/.test(i.str));
+  for (const i of items) if (i.str?.trim()) only.set(i.fontName, (only.get(i.fontName) ?? true) && /^[=*\s]+$/.test(i.str));
   const minus = new Set([...only].filter(([name, yes]) => yes && drawn(name)).map(([name]) => name));
   return minus.size ? items.map((i) => (minus.has(i.fontName) ? { ...i, str: i.str.replace(/=/g, '-') } : i)) : items;
 }
