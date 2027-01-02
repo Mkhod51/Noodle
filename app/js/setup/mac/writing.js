@@ -50,10 +50,11 @@ const place = (q, seed = 0) => ([...q.ask].reduce((n, c) => (n * 31 + c.codePoin
 const laidOut = (q, seed = 0) => { const all = q.wrong.map((_, i) => q.wrong[(i + seed) % q.wrong.length]); all.splice(place(q, seed), 0, q.right); return all; };
 
 // Somebody who hasn't seen the answer tries the question, and judges every choice.
-export const askCheck = (q, seed) => ({
+// `pages` are for a question about what they say, which can't be known without them.
+export const askCheck = (q, seed, pages = '') => ({
   kind: 'check',
-  system: 'You check multiple choice questions for a university quiz. Solve the question yourself first. Then judge every choice in turn: is it a correct answer to the question as written? Use at most 120 words in all. Zero, one or several choices may be correct. The last line must be "CORRECT:" followed by the letters of all correct choices, or "CORRECT: none".',
-  messages: say(`${q.ask}\n\n${laidOut(q, seed).map((c, i) => `${LETTERS[i]}. ${c}`).join('\n')}`),
+  system: 'You check multiple choice questions for a university quiz. ' + (pages ? 'The pages it is about come first: go by them, and never assume that the question is right. ' : '') + 'Solve the question yourself first. Then judge every choice in turn: is it a correct answer to the question as written? Use at most 120 words in all. Zero, one or several choices may be correct. The last line must be "CORRECT:" followed by the letters of all correct choices, or "CORRECT: none".',
+  messages: say(`${pages && `PAGES\n${pages}\n\nQUESTION\n`}${q.ask}\n\n${laidOut(q, seed).map((c, i) => `${LETTERS[i]}. ${c}`).join('\n')}`),
   most: 700,
   seed,
 });
@@ -172,10 +173,10 @@ export const tidyQuiz = (q) => ({ ask: indexed(noChoices(line(q.ask))), right: t
 
 // The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
 // the question often says something false about the other choices.
-export const askWhy = (q) => ({
+export const askWhy = (q, pages = '') => ({
   kind: 'why',
-  system: 'A student has just answered a quiz question. Explain in one or two short sentences why the given answer is right. Give only the reason or the calculation that leads to the answer. Do not mention the other choices, the notes, or any example that is not in the question. Write maths as LaTeX between single dollar signs.',
-  messages: say(`Question: ${q.ask}\n\nRight answer: ${q.right}`),
+  system: 'A student has just answered a quiz question. Explain in one or two short sentences why the given answer is right. Give only the reason or the calculation that leads to the answer.' + (pages ? ' Take the reason from the pages, and tell it as a fact.' : '') + ' Do not mention the other choices, the notes, or any example that is not in the question. Write maths as LaTeX between single dollar signs.',
+  messages: say(`${pages && `PAGES\n${pages}\n\n`}Question: ${q.ask}\n\nRight answer: ${q.right}`),
   most: 250,
 });
 export const quizText = (list_) => list_.map((q) => `? ${q.ask}\n+ ${q.right}\n${q.wrong.map((w) => `- ${w}`).join('\n')}\n= ${q.why}`).join('\n\n');
@@ -267,10 +268,10 @@ export function leansOn(list) {
 export const around = (intro, before) => [intro && `THE TOP OF THE SHEET, IN CASE THE QUESTION NEEDS IT\n${intro.slice(0, 1200)}`, before && `THE EARLIER QUESTION IT REFERS TO. DO NOT ANSWER THIS ONE\n${before}`].filter(Boolean).join('\n\n');
 
 const labels = (parts) => parts.map((p) => `(${p})`).join(', ').replace(/, (?=[^,]*$)/, ' and ');
-export const askAnswer = ({ question, intro, before, name, parts = [], all = true, seed }) => ({
+export const askAnswer = ({ question, intro, before, name, pages, parts = [], all = true, seed }) => ({
   kind: 'answer',
-  system: 'You write worked answers for a university student. Show each step briefly. When it asks you to show, prove or explain something, give one short, complete argument and stop. Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line.' + (/```|\b(?:code|program|programme|python|java(?:script)?|haskell|sql)\b/i.test(question) ? ' Program code goes between lines of ```, with its indents.' : ''),
-  messages: say(`${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}${before ? '\n\nAnswer only this question, not the earlier one.' : ''}`),
+  system: 'You write worked answers for a university student. Show each step briefly. When it asks you to show, prove or explain something, give one short, complete argument and stop.' + (pages ? ' Go by the pages from the course wherever they cover it, and say who or what in them you go by, but never write "the pages" or "the text".' : '') + ' Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line.' + (/```|\b(?:code|program|programme|python|java(?:script)?|haskell|sql)\b/i.test(question) ? ' Program code goes between lines of ```, with its indents.' : ''),
+  messages: say(`${pages ? `PAGES FROM THE COURSE\n${pages}\n\n` : ''}${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}${before ? '\n\nAnswer only this question, not the earlier one.' : ''}`),
   most: parts.length > 2 ? 2400 : 1700,
   seed,
 });

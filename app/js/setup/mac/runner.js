@@ -87,11 +87,12 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
     return !saved.progress.done;
   }
 
-  async function wordsOn(ranges) {
+  async function pagesOn(ranges) {
     const out = [];
     for (const { file, pages: [from, to] } of ranges) for (let n = from; n <= to; n += 1) out.push(withListings((await look(file, n)).lines));
-    return out.join('\n\n');
+    return out;
   }
+  const wordsOn = async (ranges) => (await pagesOn(ranges)).join('\n\n');
 
   // One check. Gives whether there is more to check in the module.
   async function check(code) {
@@ -104,7 +105,7 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
     if (!list.length) return false;
     estimate();
     const [thing] = list;
-    const found = await CHECKS[thing.kind].run(thing, { talk, maths, mod, setup, say, wordsOn, textOf: (file) => textOf(code, file) });
+    const found = await CHECKS[thing.kind].run(thing, { talk, maths, mod, setup, say, wordsOn, pagesOn, textOf: (file) => textOf(code, file) });
     await engine.edit(code, found.change);
     talk.clear();
     fixed({ code, kind: thing.kind, sub: thing.sub, q: thing.q, gone: found.gone || [], changed: !!found.fixed });

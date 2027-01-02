@@ -7,6 +7,7 @@
 import { parseQuestion } from '../../markdown.js';
 import { parseQuiz } from '../../quiz.js';
 import { missingParts, partsOf, workOut } from './answering.js';
+import { nearest, wordy } from './course.js';
 import { wantsCode, withItsCode } from './listings.js';
 import { wrongSums } from './sums.js';
 import * as w from './writing.js';
@@ -23,14 +24,16 @@ const shapeOf = (q) => ({ ask: q.ask, right: q.choices.find((c) => c.right)?.tex
 // place of those that go, and have to pass too.
 const quiz = {
   left: (sub) => (sub.unchecked ? [{ kind: 'quiz', sub }] : []),
-  async run({ sub }, { talk, maths, textOf, wordsOn, mod, say }) {
+  async run({ sub }, { talk, maths, textOf, wordsOn, pagesOn, mod, say }) {
     say(`Checking the quiz on ${sub.name}`);
     const file = `quiz/${sub.id}.md`;
     const was = parseQuiz(await textOf(file)).map(shapeOf);
     const old = was.some((q) => wantsCode(q.ask)) ? await wordsOn(sub.notes).then((pages) => was.map((q) => withItsCode(q, pages))) : was;
+    const beside = async (q) => (wordy([q.ask, q.right, ...q.wrong].join('\n')) ? nearest(await pagesOn(sub.notes), `${q.ask} ${q.right}`) : '');
     const passes = async (q) => {
       if (w.quizFault(q, maths)) return false;
-      for (const seed of TRIES) { const said = await talk.reply(w.askCheck(q, seed)); if (!said.ok || !w.passes(q, said.text, seed)) return false; }
+      const pages = await beside(q);
+      for (const seed of TRIES) { const said = await talk.reply(w.askCheck(q, seed, pages)); if (!said.ok || !w.passes(q, said.text, seed)) return false; }
       return true;
     };
     const good = [];
@@ -52,7 +55,7 @@ const quiz = {
     }
     say(`Explaining the answers in the quiz on ${sub.name}`);
     for (const q of good) {
-      const said = await talk.written(w.askWhy(q), '', (why) => w.quizFault({ ...q, why }, maths));
+      const said = await talk.written(w.askWhy(q, await beside(q)), '', (why) => w.quizFault({ ...q, why }, maths));
       q.why = said ? w.tidyQuiz({ ...q, why: said }).why : w.onlyRight(q);
     }
     return {
@@ -72,14 +75,15 @@ const quiz = {
 // A worked answer is worked out again. If the two differ, a third try decides, and if all three differ the student is told.
 const answer = {
   left: (sub) => sub.questions.filter((q) => q.unchecked).map((q) => ({ kind: 'answer', sub, q })),
-  async run({ sub, q }, { talk, maths, textOf, setup, say }) {
+  async run({ sub, q }, { talk, maths, textOf, pagesOn, setup, say }) {
     const intro = setup.intros?.[q.question[0].file] || '';
     const before = setup.before?.[q.id] || '';
     say(`Checking the answer to ${q.source}`);
     const file = `questions/${q.id}.md`;
     const saved = parseQuestion(await textOf(file));
     const tries = [{ text: saved.answer, final: w.finalShown(saved.answer), slip: wrongSums(saved.answer).length > 0 }];
-    const again = (seed) => workOut({ reply: talk.reply, maths }, { question: saved.question, intro, before, name: sub.name }, seed);
+    const pages = wordy(saved.question) ? nearest(await pagesOn(sub.notes), saved.question) : '';
+    const again = (seed) => workOut({ reply: talk.reply, maths }, { question: saved.question, intro, before, name: sub.name, pages }, seed);
     const same = async (a, b) => {
       if (!a.final || !b.final) return false;
       const number = w.sameFinal(a.final, b.final);

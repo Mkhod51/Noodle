@@ -9,6 +9,7 @@ import { workOut } from './answering.js';
 import { solveGame } from './games.js';
 import { asRanges, chapters, assessedPart, findQuestions, findSolutions, halves, isSlides, mainQuestions, nameFrom, sections, titleFrom } from './reading.js';
 import { alike, best, decide, LOOKING, lookAgain, placeIn, shared, together, weigh } from './matching.js';
+import { nearest, wordy } from './course.js';
 import { halt } from './talk.js';
 import * as w from './writing.js';
 
@@ -230,14 +231,23 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     return out;
   }
 
+  // What the course says about a question of words, from the pages of its subtopic.
+  async function pagesFor(question, sub) {
+    if (!sub?.notes?.length || !question || !wordy(question)) return '';
+    const pages = [];
+    for (const n of sub.notes) pages.push(...await look(n.file, ...n.pages));
+    return nearest(pages.map((p) => wordsOf([p])), question);
+  }
+
   // A worked answer and whether it still has to be checked, or null when two tries gave none that can be shown. What can be
   // worked out with arithmetic is, and needs no check.
-  async function answer(question, { intro = '', before = '', name = '' } = {}) {
+  async function answer(question, { intro = '', before = '', sub } = {}) {
     const solved = await solveGame(question, { talk, maths });
     if (solved) return { text: solved, check: false };
     let kept = null;
+    const [name, pages] = [sub?.name || '', await pagesFor(question, sub)];
     for (const seed of [undefined, 11]) {
-      const { text, final, slip } = await workOut({ reply, maths }, { question, intro, before, name }, seed);
+      const { text, final, slip } = await workOut({ reply, maths }, { question, intro, before, name, pages }, seed);
       if (!text || !final) continue;
       if (!slip) return { text, check: true };
       kept ??= { text, check: true };
@@ -245,10 +255,11 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     return kept;
   }
   // The working for an official answer that has none, or '' when it can't be made to come to the same.
-  async function working(question, official, { intro = '', before = '', name = '' } = {}) {
+  async function working(question, official, { intro = '', before = '', sub } = {}) {
     if (!question || !onlyFinals(official)) return '';
+    const [name, pages] = [sub?.name || '', await pagesFor(question, sub)];
     for (const seed of [undefined, 11, 23]) {
-      const { text, final, slip } = await workOut({ reply, maths }, { question, intro, before, name }, seed);
+      const { text, final, slip } = await workOut({ reply, maths }, { question, intro, before, name, pages }, seed);
       if (!text || !final || slip) continue;
       const number = reaches(final, official);
       if (number === false) continue;
@@ -304,6 +315,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     const out = doubtful(pages, name);
     if (!due && assessedPart(front)) out.push(`CHECK: ${name} has assessed questions as well. They were left out, so that nothing answers work you still have to hand in.`);
     const used = new Set();
+    const whole = (sub) => mod.topics.flatMap((t) => t.subtopics).find((s) => s.id === sub.id);
     const fresh = new Set();
     const use = (list) => { for (const i of list) used.add(i); return list; };
     for (const [i, q] of found.entries()) {
@@ -318,12 +330,12 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
           if (here) use(here);
           const official = await typed('solutions', lines, own ? answered : pages);
           say(`${name}: working out answer ${i + 1} of ${found.length}`);
-          const extra = await working(texts[i], official, { intro, before: before[i], name: sub.name });
+          const extra = await working(texts[i], official, { intro, before: before[i], sub: whole(sub) });
           out.push(`SOLUTION: ${asRanges(lines, own ? 'S' : 'Q')}`, 'TEXT:', texts[i], 'OFFICIAL:', official, ...(extra ? ['ANSWER:', extra] : []));
           continue;
         }
         say(`${name}: working out answer ${i + 1} of ${found.length}`);
-        const got = await answer(texts[i], { intro, before: before[i], name: sub.name });
+        const got = await answer(texts[i], { intro, before: before[i], sub: whole(sub) });
         out.push('SOLUTION: none', 'TEXT:', texts[i], 'ANSWER:', got?.text || NONE);
         if (got?.check) fresh.add(q.number);
         if (!got) out.push(missing(sheet.file, q.number));
@@ -374,7 +386,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     const fresh = new Set();
     for (const [i, q] of step.questions.entries()) {
       say(`Working out answer ${i + 1} of ${step.questions.length}`);
-      const got = await answer(await textOf(q), { intro: setup?.intros?.[q.question[0].file], before: setup?.before?.[q.id], name: subs.find((s) => s.questions.some((x) => x.id === q.id))?.name });
+      const got = await answer(await textOf(q), { intro: setup?.intros?.[q.question[0].file], before: setup?.before?.[q.id], sub: subs.find((s) => s.questions.some((x) => x.id === q.id)) });
       out.push(`QUESTION: ${q.number}`, 'ANSWER:', got?.text || NONE);
       if (got?.check) fresh.add(q.id);
       if (!got) out.push(missing(q.question[0].file, q.number));
