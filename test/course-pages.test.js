@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { courseOn, nearest, quotesPages, stretches, wordy } from '../app/js/setup/mac/course.js';
+import { courseOn, nearest, oddYear, quotesPages, stretches, wordy } from '../app/js/setup/mac/course.js';
 import * as w from '../app/js/setup/mac/writing.js';
 
 test('a question of words is told from a sum, a proof or code', () => {
@@ -29,6 +29,11 @@ test('each page is looked at once, and the others only for a question on a sheet
   await courseOn('When did the mill burn?', sub, pagesOn);
   assert.equal(await courseOn('What is $3 + 4$?', sub, pagesOn, mod), '');
   assert.deepEqual(asked, ['a.pdf 1-2', 'a.pdf 3-3', 'a.pdf 1-2']);
+});
+
+test('a year that is nowhere in the pages is noticed', () => {
+  const from = 'The mill burned in 1349.';
+  assert.deepEqual(['It burned in 1349.', 'It burned in 1348.', 'It cost 1,348 coins, or 1348.5.', 'About 2400 of them.'].map((t) => oddYear(t, from)), [false, true, false, false]);
 });
 
 test('an answer that talks about the pages it was given is noticed', () => {

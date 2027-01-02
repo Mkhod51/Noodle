@@ -72,5 +72,8 @@ export async function courseOn(question, sub, pagesOn, mod = null) {
 }
 const each = ({ file, pages: [from, to] }) => Array.from({ length: to - from + 1 }, (_, i) => `${file}#${from + i}`);
 
+// Whether an answer gives a year that nothing it went by has in it. The free model is often a year or two out.
+export const oddYear = (answer, from) => (answer.match(/(?<![\d.,])(?:1\d|20)\d\d(?![\d.]*\d)/g) || []).some((y) => !from.includes(y));
+
 // An answer that talks about the pages it was given, which the student doesn't see: "the provided text states".
 export const quotesPages = (answer) => /\b(?:provided|given|supplied) (?:text|pages?|passage|material|extracts?)\b|\b(?:the|this) (?:text|pages?|passage|extract|course(?: (?:material|text|pages?|notes?|summary))?) (?:\w+ly )?(?:says?|states?|explains?|notes?|mentions?|describes?|indicates?|highlights?)\b|\b(?:according to|based on|(?:stated|described|noted|mentioned|explained|discussed) in) the (?:text|pages?|passage|extract|course)\b|\bcourse (?:material|pages?|summary|text)\b/i.test(answer);
