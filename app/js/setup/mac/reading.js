@@ -31,6 +31,8 @@ export function withoutFurniture(pages) {
     lines: p.lines.map((l) => { i += 1; return { ...l, i: l.i ?? i }; }).filter((l) => {
       // One question to a page looks like a header too.
       if (/^\W{0,3}(question|exercise|problem|q)\W{0,2}\d/i.test(l.text)) return true;
+      // "3. 12" is an answer and not a page number.
+      if (/^\d+\.\s+-?\d+(?:\.\d+)?$/.test(l.text)) return true;
       if (again(l, p) && p.width < p.height) return false;
       if (both(l, p)) return false;
       const edge = l.rect[1] < p.height * 0.12 || l.rect[3] > p.height * 0.88;

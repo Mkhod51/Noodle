@@ -250,6 +250,19 @@ test('a whole module is set up, with the unsure questions left for the student',
   assert.deepEqual([saved.setup.unsure, saved.setup.examples['t01-02'].at(-1)], [[], 'What is best?']);
 });
 
+test('an official answer with no working gets some, when it comes to the same', async (t) => {
+  const file = Object.keys(FILES).find((f) => /solutions/i.test(f));
+  const was = FILES[file];
+  t.after(() => { FILES[file] = was; });
+  FILES[file] = made([['1. 4', '2. 7']]);
+  const { saved, runner } = start();
+  await runner.start('M1');
+  const text = (id) => parseQuestion(saved.texts[`questions/${id}.md`]);
+  assert.deepEqual([text('sheet-1-1').official, text('sheet-1-1').answer], ['1. 4', 'Look at it.\n**Answer:** $4$']);
+  // The free model's comes to 4, so nothing is said beside a 7.
+  assert.deepEqual([text('sheet-1-2').official, text('sheet-1-2').answer], ['2. 7', '']);
+});
+
 test('bad quiz questions are dropped, and answers that don’t agree are pointed out', async () => {
   const { saved, runner } = start((system, user, body) => {
     if (system.startsWith('You check') && !/What is 1\?/.test(user)) return { ok: true, text: 'CORRECT: none' };

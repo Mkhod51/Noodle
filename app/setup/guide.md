@@ -103,7 +103,7 @@ How to write TEXT:
 
 How to write OFFICIAL:
 - Copy the official solution faithfully, as it is. Describe drawings in words.
-- After it you may add ANSWER with only the reasoning it leaves out. Leave ANSWER out if the solution explains itself.
+- After it you may add ANSWER with only the reasoning it leaves out. When it gives only the final answers, write ANSWER with the working that leads to them. Leave ANSWER out if the solution explains itself.
 - If you are certain the official solution is wrong, start ANSWER with **Differs from the official answer:** and say what and why.
 
 How to write ANSWER when there is no official solution:
@@ -132,7 +132,7 @@ SOLUTION: its lines, such as S30-S41
 OFFICIAL:
 the official solution, typed out
 ANSWER:
-only when the solution leaves out reasoning the student needs
+only when the solution leaves out reasoning the student needs, such as when it gives only the final answers
 
 - Copy the official solution faithfully. Describe drawings in words.
 - If a page is only a picture, write SOLUTION AREA: page 1, 5-30 in place of SOLUTION, meaning from 5% to 30% of the way down the page marked [page 1].
