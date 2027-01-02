@@ -15,7 +15,7 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font:15px/1.6 Georgia,'Libera
 .top{font:12px Helvetica,Arial,sans-serif;color:#666;display:flex;justify-content:space-between;margin-bottom:26pt}
 h1{font:700 27px/1.2 Helvetica,Arial,sans-serif;margin:0 0 14pt}p{margin:0 0 11pt}.f{margin:16pt 0;font-size:19px}
 svg{width:100%;margin:10pt 0;font-family:Helvetica,Arial,sans-serif}.key{margin-top:14pt;padding:11pt 14pt;border-left:3px solid #1d4e89;background:#eef3f8}
-.q{margin:0 0 26pt;padding:4pt 0;display:flex;gap:12pt}.q>b{font-family:Helvetica,Arial,sans-serif}`;
+.q{margin:0 0 26pt;padding:4pt 0;display:flex;gap:12pt}.q>b{white-space:nowrap;font-family:Helvetica,Arial,sans-serif}`;
 
 const iso = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); };
 const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
@@ -65,7 +65,22 @@ app.whenReady().then(async () => {
       notes.push({ name: `Week ${t + 1}`, file: noteFile });
       sheets.push({ name: `Sheet ${t + 1}`, file: sheetFile });
     }
-    write(path.join(dir, 'module.json'), JSON.stringify({ id: mod.code.toLowerCase(), code: mod.code, name: mod.name, position: order, exam: { date: iso(mod.days) }, topics, files: [{ name: 'Problem sheets', files: sheets }, { name: 'Lecture notes', files: notes }] }, null, 2));
+    // Past papers: each question's parts go with the subtopics they are on, counted through the whole module from 1.
+    const papers = [];
+    const every = topics.flatMap((t) => t.subtopics);
+    for (const [k, paper] of (mod.papers || []).entries()) {
+      const file = `${mod.code}/Past papers/${paper.name}.pdf`;
+      const top = `<div class="top"><span>${mod.code} ${mod.name}</span><span>${paper.name}</span></div>`;
+      const boxes = await pdf(path.join(assets, file), `<div class="page">${top}<h1>${mod.name}</h1><p>Time allowed: ${paper.time}.</p><p>Answer ${paper.answer} questions. Each question is worth the same.</p><p>Read each question carefully, and show your working.</p></div>`
+        + paper.questions.map((parts, n) => `<div class="page">${top}${parts.map(([, ask, of], i) => `<div class="q"><b>${i ? '' : `${n + 1}.`} (${'abc'[i]})</b><div>${maths(ask)} <b>[${of} marks]</b></div></div>`).join('')}</div>`).join(''));
+      paper.questions.forEach((parts, n) => parts.forEach(([at, ask, of, answer], i) => {
+        const qid = `P${k + 1}.${n + 1}${'abc'[i]}`;
+        write(path.join(dir, 'questions', `${qid}.md`), `# Question\n\n${ask} [${of} marks]\n\n# Answer\n\n${answer}\n`);
+        every[at - 1].questions.push({ id: qid, source: `${paper.name}, question ${n + 1}(${'abc'[i]}), ${of} marks`, question: [{ file, page: n + 2, rect: boxes.shift() }] });
+      }));
+      papers.push({ name: paper.name, file });
+    }
+    write(path.join(dir, 'module.json'), JSON.stringify({ id: mod.code.toLowerCase(), code: mod.code, name: mod.name, position: order, exam: { date: iso(mod.days) }, topics, files: [{ name: 'Problem sheets', files: sheets }, { name: 'Lecture notes', files: notes }, ...(papers.length ? [{ name: 'Past papers', files: papers }] : [])] }, null, 2));
   }
 
   // A few months of made-up studying, so nothing on screen is empty. The same every time.

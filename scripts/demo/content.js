@@ -57,6 +57,23 @@ so $\theta_c \approx $ **49°**.`]],
         [['You can hear someone round a corner but not see them. Explain why.', 'Sound has a wavelength of around a metre, close to the width of a doorway, so it **diffracts strongly**. Light’s wavelength is about a million times smaller, so it hardly spreads at all.']],
         [['Making a gap narrower makes the wave spread', 'more', 'less', 'the same', R`$\sin\theta = \lambda/a$ grows as $a$ shrinks.`], ['Which spreads most through a doorway?', 'A low note', 'Red light', 'Blue light', 'Its wavelength is closest to the size of the door.']]),
     ]],
+  ], papers: [
+    { name: 'Past paper 1', time: '1 hour 30 minutes', answer: 3, questions: [
+      [[2, R`A wave on a rope has wavelength $0.80$ m and frequency $5.0$ Hz. Find its speed, and how long one crest takes to travel $10$ m.`, 6, R`$v = f\lambda = 5.0 \times 0.80 = $ **4.0 m/s**. The time is $10/4.0 = $ **2.5 s**.`],
+        [3, R`The amplitude is doubled. State how many times as much energy the wave now carries, with a reason.`, 4, R`**Four times** as much, because the energy goes with the **square of the amplitude** and $2^2 = 4$.`]],
+      [[5, R`Light of wavelength $500$ nm passes through two slits $0.25$ mm apart. Find the spacing of the bright fringes on a screen $1.5$ m away.`, 6, R`$$\Delta y = \frac{\lambda L}{d} = \frac{500\times10^{-9} \times 1.5}{0.25\times10^{-3}} = 3.0\times10^{-3} \text{ m}$$
+
+The fringes are **3.0 mm** apart.`],
+        [6, R`A string $0.50$ m long is fixed at both ends and carries waves at $200$ m/s. Find its lowest frequency.`, 4, R`$$f_1 = \frac{v}{2L} = \frac{200}{1.00} = 200 \text{ Hz}$$
+
+The lowest frequency is **200 Hz**.`]],
+      [[7, R`Light goes from air into plastic of refractive index $1.40$ at $30^\circ$ to the normal. Find the angle in the plastic.`, 5, R`$$\sin\theta_2 = \frac{\sin 30^\circ}{1.40} = 0.357$$
+
+so $\theta_2 \approx $ **21°**.`],
+        [8, R`Find the critical angle for light trying to leave the same plastic into air, and say what happens beyond it.`, 5, R`$\sin\theta_c = 1/1.40 = 0.714$, so $\theta_c \approx $ **46°**. Beyond it **no light gets out**, and all of it is reflected back inside.`]],
+      [[9, R`Sound of wavelength $0.90$ m and light of wavelength $500$ nm both reach a doorway $0.90$ m wide. Say which spreads out more on the other side, and explain why.`, 6, R`The **sound** spreads out far more, because its wavelength is **about the width of the doorway**. The light’s is more than a million times smaller, so it hardly spreads.`],
+        [4, R`Two pulses of heights $+5$ cm and $-2$ cm meet on a rope. State the displacement where they fully overlap.`, 4, R`The displacements add, so it is $5 - 2 = $ **+3 cm**.`]],
+    ] },
   ] },
   { code: 'BIO120', name: 'Cells and Genetics', days: 56, topics: [
     ['Inside the cell', [
