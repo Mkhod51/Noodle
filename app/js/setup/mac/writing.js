@@ -118,6 +118,8 @@ export function sameIdea(one, two) {
   // The same made-up story, with the same numbers in it.
   const [n, m] = [numbers(a.ask), numbers(b.ask)];
   if (n.size > 1 && n.size === m.size && [...n].every((d) => m.has(d)) && share >= 0.5) return true;
+  // Nearly the same question, with nearly the same answer.
+  if (x.size >= 4 && share >= 0.65 && within(a.right, b.right) >= 0.5 && Math.min(gist(a.right).size, gist(b.right).size) > 1) return true;
   const longer = Math.min(gist(a.right).size, gist(b.right).size) > 1 && within(a.right, b.right) === 1;
   if (plain(a.right) === plain(b.right) || equal(a.right, b.right) || longer) return share >= 0.5;
   return x.size > 2 && share === 1 && !/\b(following|statements?)\b/i.test(`${a.ask} ${b.ask}`) && !/\d/.test(`${a.right}${b.right}`);
@@ -156,10 +158,10 @@ const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incor
   .replace(/^(.*\d.*?),? (?:which (?:is|was) )?(?:found|calculated|obtained|computed|worked out) (?:by|from|using|as) .{8,}$/, '$1').replace(/^The [a-z ]{3,40} (?:is|are) (?=[-\d$][^,;]{0,40}$)/, '');
 // A name with an index, such as K_4 or a_{ij}, in the middle of a sentence and without its dollars.
 const indexed = (words) => powers(words).split(/(\$\$[^$]*\$\$|\$[^$]*\$|`[^`]*`)/).map((part, k) => (k % 2 ? part : part.replace(/(?<![\w\\{^])([A-Za-z](?:_(?:[A-Za-z\d]|\{[\w, ]{1,8}\}))+)(?![\w{}^(])/g, '$$$1$$'))).join('');
-const tidyChoice = (choice) => indexed(dollars(noReason(line(choice))));
+const tidyChoice = (choice) => indexed(dollars(noReason(line(choice)).replace(/^([-\d.,]*\d)\.$/, '$1')));
 // When the right one is only a number or a formula, a wrong one is too, without the words after it.
 const wordless = (choice) => !/[a-z]{3,}/i.test(choice.replace(/\$[^$]*\$|\\[a-z]+/gi, '').replace(NAMED, ''));
-const noWords = (choice) => choice.replace(/^(\$[^$]+\$|[^\s,;:(]+)\s*(?:[,;:(]|\s[-–—]\s)\s*[a-z]{2,}\s.{8,}$/i, '$1');
+const noWords = (choice) => choice.replace(/^(\$[^$]+\$|[^\s,;:(]+)\s*(?:[,;:(]|\s[-–—]\s|(?=\b(?:because|since)\b))\s*[a-z]{2,}\s.{8,}$/i, '$1');
 // Some write the choices, and even the answer, inside the question as well.
 const noChoices = (ask) => ask.replace(/(\S.{15,}?)\s*\b(?:Choices|Options|(?:Right |Correct )?[Aa]nswers?|Why|Explanation)\s*:.*$/, '$1');
 // A student who reads the reason isn't looking at the text it was written from.

@@ -458,6 +458,8 @@ test('a quiz choice that is only typed maths is shown as maths, and never says w
   const told = tidyQuiz({ ask: 'What is the probability that both lamps are red? Choices: 0.4 0.3 Why: The sum is 0.4.', right: '0.4', wrong: ['0.3, calculated by subtracting the overlap', '$\\frac{1}{2}$ (forgetting the second lamp)', '0.2'], why: 'So.' });
   assert.deepEqual([told.ask, ...told.wrong], ['What is the probability that both lamps are red?', '0.3', '$\\frac{1}{2}$', '0.2']);
   assert.equal(tidyQuiz({ ask: 'Is it connected?', right: 'Yes, because there is a path', wrong: ['No, because it has a cycle in it'], why: '' }).wrong[0], 'No, because it has a cycle in it');
+  const total = tidyQuiz({ ask: 'How many spoons?', right: '7.', wrong: ['6 because one is lost.', '8 since one is borrowed', '9'], why: 'So.' });
+  assert.deepEqual([total.right, ...total.wrong], ['7', '6', '8', '9']);
   const reasons = (...wrong) => tidyQuiz({ ask: 'How many cups?', right: 'There are six cups because every pair shares one.', wrong, why: 'So.' });
   assert.deepEqual(reasons('There are four cups since there are four guests.', 'There are nine cups, because each guest brings one.', 'There are ten cups because some are spare.').wrong, ['There are four cups', 'There are nine cups', 'There are ten cups']);
   assert.equal(reasons('There are six cups because nobody drinks.', 'There are nine cups, because each guest brings one.', 'There are ten cups because some are spare.').right, 'There are six cups because every pair shares one.');
@@ -539,6 +541,7 @@ test('two quiz questions that ask the same are seen, and a reason says nothing a
   assert.equal(sameIdea(q('What marks the change from a cold kettle to a boiling kettle?', 'Bubbles rise'), q('Which event marks the change from a cold kettle to a boiling kettle in a kitchen?', 'Bubbles rise to the top of the water')), true);
   assert.equal(sameIdea(q('Ann boils 0.4 litres and Ben boils 0.7 litres of water. How much is that?', '1.1'), q('Ann boils 0.4 litres and Ben boils 0.7 litres of water. Who boils more?', 'Ben')), true);
   assert.equal(sameIdea(q('Ann boils 0.4 litres and Ben boils 0.7 litres of water. How much is that?', '1.1'), q('Ann boils 0.2 litres and Ben boils 0.7 litres of water. How much is that?', '0.9')), false);
+  assert.equal(sameIdea(q('Which condition must hold for the kettle method to guarantee hot tea?', 'The water is boiling'), q('What must be true about water for the kettle method to guarantee that tea is really hot?', 'The water must be boiling or hotter.')), true);
   assert.equal(onlyRight(q('How hot?', '10', 'Four and six make 10. 12 counts a cup twice. The other options are guesses.')), 'Four and six make 10.');
   assert.equal(onlyRight(q('How hot?', '10', 'The choice is easy.')), 'The choice is easy.');
   assert.equal(tidyQuiz(q('How hot?', '10', 'The text states that water boils at 100.')).why, 'Water boils at 100.');
