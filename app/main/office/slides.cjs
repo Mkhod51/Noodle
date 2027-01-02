@@ -162,7 +162,8 @@ function slidesPage(dir) {
       const id = `tip${part.replace(/\W/g, '')}${marks += 1}`;
       const dash = { dash: '4 3', sysDash: '3 1', sysDot: '1 1', dot: '1 3', lgDash: '8 3', dashDot: '4 3 1 3', lgDashDot: '8 3 1 3' }[line?.dash];
       const wide = line?.wide ?? 1;
-      const gradient = /gradient/.test(fill || '') ? /#[\da-f]{6,8}/i.exec(fill)[0] : fill;
+      const stops = /gradient/.test(fill || '') ? fill.match(/#[\da-f]{6,8}/gi) : [fill];
+      const gradient = stops[Math.floor(stops.length / 2)];
       const tip = line && (line.head || line.tail) ? `<defs><marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="${Math.max(3, 8 / Math.max(1, wide))}" markerHeight="${Math.max(3, 8 / Math.max(1, wide))}" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="${line.ink}"/></marker></defs>` : '';
       return `<svg class="shape" width="${Math.max(b.w, 1)}pt" height="${Math.max(b.h, 1)}pt" viewBox="0 0 ${Math.max(b.w, 1)} ${Math.max(b.h, 1)}">${tip}<path d="${path}" transform="translate(${sx < 0 ? b.w : 0} ${sy < 0 ? b.h : 0}) scale(${sx} ${sy})" fill="${gradient && gradient !== 'none' ? gradient : 'none'}"${line ? ` stroke="${line.ink}" stroke-width="${wide}"${dash ? ` stroke-dasharray="${dash.split(' ').map((d) => d * wide).join(' ')}"` : ''}${line.head ? ` marker-start="url(#${id})"` : ''}${line.tail ? ` marker-end="url(#${id})"` : ''}` : ''}/></svg>`;
     }

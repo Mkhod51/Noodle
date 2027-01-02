@@ -61,8 +61,8 @@ function colour(node, theme = {}, own = null) {
     if (m.name === 'a:lumMod') now = rgb([h, s, one(l * by)]);
     else if (m.name === 'a:lumOff') now = rgb([h, s, one(l + by)]);
     else if (m.name === 'a:satMod') now = rgb([h, one(s * by), l]);
-    else if (m.name === 'a:tint') now = now.map((x) => x * by + 255 * (1 - by));
-    else if (m.name === 'a:shade') now = now.map((x) => x * by);
+    else if (m.name === 'a:tint') now = now.map((x) => 255 * ((x / 255) ** 2.2 * by + 1 - by) ** (1 / 2.2));
+    else if (m.name === 'a:shade') now = now.map((x) => x * by ** (1 / 2.2));
     else if (m.name === 'a:alpha') alpha = by;
   }
   const out = `#${now.map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, '0')).join('')}`;
