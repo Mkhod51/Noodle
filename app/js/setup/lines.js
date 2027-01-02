@@ -1,8 +1,69 @@
 import { gutter } from '../scans.js';
 
+const round = (n) => Math.round(n * 10) / 10;
+
+// A page printed from a web browser gives its formulas after all of its words, which leaves a gap in the line for each.
+// This puts them back where they belong, or returns null when a page isn't like that.
+function refilled(items, place) {
+  const scraps = items.filter((i) => i.str?.trim()).map((item) => {
+    const size = Math.hypot(item.transform[2], item.transform[3]) || item.height || 10;
+    const [left, base] = place(item.transform[4], item.transform[5]);
+    return { item, size, left, base, right: place(item.transform[4] + item.width, item.transform[5])[0] };
+  });
+  for (let k = 5; k < scraps.length - 2; k += 1) {
+    if (scraps[k].base > scraps[k - 1].base - scraps[k].size * 3) continue;
+    const rows = [];
+    for (const s of scraps.slice(0, k)) {
+      const row = rows.at(-1);
+      if (row && Math.abs(row.base - s.base) < 2) row.own.push(s);
+      else rows.push({ base: s.base, size: s.size, own: [s], more: [] });
+    }
+    for (const r of rows) { r.own.sort((a, b) => a.left - b.left); r.end = Math.max(...r.own.map((s) => s.right)); }
+    const late = scraps.slice(k);
+    const loose = [];
+    for (const s of late) {
+      const near = s.size * 0.4;
+      const row = rows.find((r) => Math.abs(r.base - s.base) < r.size * 0.9 && ((s.left > r.end - near && s.left < r.end + near)
+        || (s.left < r.own[0].left && Math.abs(r.base - s.base) < r.size * 0.5) || r.own.some((o, i) => i && o.left - r.own[i - 1].right > r.size * 0.3 && s.left > r.own[i - 1].right - near && s.right < o.left + near)));
+      if (row) { row.more.push(s); row.end = Math.max(row.end, s.right); } else loose.push(s);
+    }
+    if (late.length - loose.length < Math.max(3, late.length * 0.4) || rows.filter((r) => r.more.length).length < 2) continue;
+    // What is over a fraction's line is read before what is under it.
+    const inRow = (r) => {
+      const groups = [];
+      for (const s of [...r.own, ...r.more].sort((a, b) => a.left - b.left)) {
+        const last = groups.at(-1);
+        if (last && s.left < last.right - 1) { last.list.push(s); last.right = Math.max(last.right, s.right); } else groups.push({ right: s.right, list: [s] });
+      }
+      return groups.flatMap((g) => g.list.sort((a, b) => (Math.abs(a.base - b.base) > r.size * 0.5 ? a.base - b.base : a.left - b.left)));
+    };
+    const level = [];
+    for (const s of loose.sort((a, b) => a.base - b.base)) {
+      if (level.length && s.base - level.at(-1).base < 4) level.at(-1).list.push(s);
+      else level.push({ base: s.base, list: [s] });
+    }
+    return [...rows.map((r) => ({ base: r.base, list: inRow(r), size: r.size })), ...level.map((l) => ({ ...l, list: l.list.sort((a, b) => a.left - b.left) }))].sort((a, b) => a.base - b.base);
+  }
+  return null;
+}
+
+function asLine({ list, size }) {
+  let end = null;
+  const text = list.map((s) => {
+    const space = end !== null && (s.left - end > s.size * 0.18 || s.left < end - s.size * 0.3) ? ' ' : '';
+    end = s.right;
+    return space + s.item.str;
+  }).join('').replace(/\s+/g, ' ').trim();
+  const bold = list.filter((s) => s.item.bold).reduce((n, s) => n + s.item.str.length, 0) > text.length / 2;
+  const box = [Math.min(...list.map((s) => s.left)), Math.min(...list.map((s) => s.base - s.size)), Math.max(...list.map((s) => s.right)), Math.max(...list.map((s) => s.base + s.size * 0.3))];
+  return { text, rect: box.map(round), size: round(size ?? Math.max(...list.map((s) => s.size))), ...(bold && { bold: true }) };
+}
+
 // A PDF gives its text in scraps. This joins them into lines, each with where it is on the page.
 // `place` turns a point in the PDF into one measured from the page's top left corner.
 export function toLines(items, place) {
+  const rows = refilled(items, place);
+  if (rows) return rows.map(asLine);
   const lines = [];
   let line = null;
   for (const item of items) {
@@ -27,8 +88,13 @@ export function toLines(items, place) {
       if (size > line.size) { line.size = size; line.base = base; }
     }
   }
-  const round = (n) => Math.round(n * 10) / 10;
   return lines.filter((l) => l.text.trim()).map((l) => ({ text: l.text.replace(/\s+/g, ' ').trim(), rect: [l.left, l.top, l.right, l.bottom].map(round), size: round(l.size), ...(l.thick > l.text.length / 2 && { bold: true }) }));
+}
+
+// The lines that start with a number, at the edge the first of them is at.
+function numbered(lines) {
+  const list = lines.flatMap((l) => { const n = /^\W{0,2}(?:Q|Question |Exercise |Problem )?(\d+)\s*[.):]?(?=\s|$|\()/i.exec(l.text)?.[1]; return n ? [{ n: Number(n), top: l.rect[1], x: l.rect[0] }] : []; });
+  return list.filter((l) => Math.abs(l.x - list[0].x) < 9);
 }
 
 // The lines of a normal page in the order a person reads them: when it has two columns, the left one comes first, and the
@@ -36,8 +102,13 @@ export function toLines(items, place) {
 export function inColumns(lines, width, height) {
   const split = width < height ? gutter(lines.map(({ rect: [left, top, right, bottom] }) => ({ left, top, right, bottom })), width) : null;
   if (!split) return lines;
-  const right = lines.filter((l) => l.rect[0] >= split - 2);
-  return [...lines.filter((l) => !right.includes(l)), ...right.map((l) => ({ ...l, side: Math.round(split * 10) / 10 }))];
+  const right = lines.filter((l) => l.rect[0] >= split - 2).map((l) => ({ ...l, side: round(split) }));
+  const left = lines.filter((l) => l.rect[0] < split - 2);
+  // Questions in a grid, 1 and 2 side by side with 3 and 4 under them, are read across.
+  const [odd, even] = [numbered(left), numbered(right)];
+  if (even.length < 2 || odd.length - even.length > 1 || !even.every((e, i) => odd[i]?.n === e.n - 1 && e.n === even[0].n + 2 * i && Math.abs(odd[i].top - e.top) < 12)) return [...left, ...right];
+  const band = (l) => odd.findLastIndex((o) => l.rect[1] > o.top - 6);
+  return [-1, ...odd.keys()].flatMap((k) => [...left, ...right].filter((l) => band(l) === k));
 }
 
 // The box round everything that isn't the background, from a canvas's pixels.

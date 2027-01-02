@@ -401,3 +401,28 @@ test('the time left goes down as it works, and the percentage only goes up', asy
   const times = seen.map(([, t]) => t).filter((t) => t !== null);
   assert.ok(times.length > 5 && times.at(-1) === 0);
 });
+
+test('a large formula is not part of a subtopic’s name', () => {
+  const name = (...list) => nameFrom({ headings: list.map((text) => ({ text, strong: true, level: 2 })) }, false);
+  assert.equal(name('The chain rule', 'kekx'), 'The chain rule');
+  assert.equal(name('Integration by substitution', 'cos(3x) dx'), 'Integration by substitution');
+  assert.equal(name('2.1 The product rule', '2.2 Stationary points'), 'The product rule and Stationary points');
+  assert.equal(name('mRNA'), 'mRNA');
+});
+
+test('a quiz choice that is only typed maths is shown as maths, and never says why it is wrong', () => {
+  const { right, wrong } = tidyQuiz({ ask: 'Which?', why: 'So.', right: '6x cos(3x^2)', wrong: ['e^(2x) + C', 'x^10', 'my_var', '$2x$ - This squares the exponent first.'] });
+  assert.deepEqual([right, ...wrong], ['$6x \\cos(3x^2)$', '$e^{2x} + C$', '$x^{10}$', 'my_var', '$2x$']);
+});
+
+test('numbered equations, questions in a grid, parts with no number of their own and letters', () => {
+  const page = (...lines) => { const list = lines.map(([x, y, text]) => ({ text, rect: [x, y, x + text.length * 5, y + 12], size: 10 })); return [{ n: 1, width: 600, height: 800, lines: inColumns(list, 600, 800) }]; };
+  const found = (...lines) => findQuestions(page(...lines)).map((q) => q.number).join(' ');
+  assert.equal(found(...[1, 2, 3, 4].flatMap((n) => [[60, n * 80, `${n}. Say where this line goes up, and why it does`], [220, n * 80 + 20, 'f(x) = 2x + 1'], [520, n * 80 + 20, `(${n})`]])), '1 2 3 4');
+  const grid = [1, 2, 3, 4, 5].flatMap((row) => [[50, row * 60, `${2 * row - 1}. Work out the cost of a red kettle`], [62, row * 60 + 16, 'and say if it is worth buying it now'], [315, row * 60, `${2 * row}. Work out the cost of a blue kettle`], [327, row * 60 + 16, 'and say if it is worth buying it now']]);
+  assert.equal(found(...grid), '1 2 3 4 5 6 7 8 9 10');
+  assert.deepEqual(findQuestions(page(...grid))[1].lines, [3, 4]);
+  assert.equal(found([60, 60, '1(a) Boil a kettle.'], [60, 80, '1(b) Explain the steam.'], [60, 100, '2(a) Boil another.'], [60, 120, '2(b) Compare them.'], [60, 140, '3 Describe a kettle.']), '1 2 3');
+  assert.equal(found([60, 60, 'Exercise A'], [60, 80, 'Boil a kettle.'], [60, 100, 'Exercise B'], [60, 120, 'Boil another.']), 'A B');
+  assert.deepEqual(findQuestions(page([60, 60, '1. Boil a kettle.'], [60, 80, '2. Boil another.'], [60, 100, 'References'], [60, 120, '[1] Kettles, 2020.']))[1].lines, [2]);
+});

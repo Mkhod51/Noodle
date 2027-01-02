@@ -146,13 +146,20 @@ export function quizFault(q, maths) {
 
 // Whether there is LaTeX outside the dollars, which would show as it is typed.
 const bare = (words) => /\\[a-z]{2,}/i.test(words.replace(/\$\$[^$]*\$\$|\$[^$]*\$/g, ''));
-// A choice that is only maths often comes without its dollars.
+// A choice that is only maths often comes without its dollars, and with its powers typed, such as 3x^2 cos(x^10).
+const NAMED = /\b(arcsin|arccos|arctan|sin|cos|tan|ln|log|exp)\b/g;
+const POWER = /\^(?:\(([^()]*)\)|(-?[\d.]{2,}|-\w))/g;
 function dollars(choice) {
-  if (choice.includes('$') || !bare(choice)) return choice;
-  const words = choice.replace(/\\text\{[^}]*\}|\\[a-z]+/gi, '');
-  return /[a-z]{3,}/i.test(words) ? choice : `$${choice}$`;
+  const latex = bare(choice);
+  if (choice.includes('$') || !(latex || /[\w)}]\^[\w({-]/.test(choice))) return choice;
+  const words = choice.replace(/\\text\{[^}]*\}|\\[a-z]+/gi, '').replace(NAMED, '');
+  if (/[a-z]{3,}/i.test(words)) return choice;
+  return `$${latex ? choice : choice.replace(NAMED, '\\$1').replace(POWER, (_, a, b) => `^{${a ?? b}}`)}$`;
 }
-export const tidyQuiz = (q) => ({ ask: line(q.ask), right: dollars(line(q.right)), wrong: q.wrong.map((c) => dollars(line(c))), why: line(q.why) });
+// Some models add to a wrong choice the reason it is wrong, which would give the answer away.
+const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incorrect|Wrong)\b.{10,}$/, '');
+const tidyChoice = (choice) => dollars(noReason(line(choice)));
+export const tidyQuiz = (q) => ({ ask: line(q.ask), right: tidyChoice(q.right), wrong: q.wrong.map(tidyChoice), why: line(q.why) });
 
 // The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
 // the question often says something false about the other choices.
