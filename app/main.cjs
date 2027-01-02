@@ -6,6 +6,7 @@ const { pathToFileURL } = require('node:url');
 const { createStore } = require('./main/store.cjs');
 const { createAssets } = require('./main/assets.cjs');
 const { createLibrary } = require('./main/library.cjs');
+const { createOffice, printer } = require('./main/office.cjs');
 const { createChatGPT } = require('./main/chatgpt.cjs');
 const { createClaude, makeAddon } = require('./main/claude.cjs');
 const { createOnline } = require('./main/online.cjs');
@@ -136,7 +137,7 @@ const fromPage = (run) => async (e, ...args) => {
 };
 
 function handleModules() {
-  library = createLibrary({ dir: () => assets.dir(), unzip, trash: (at) => shell.trashItem(at), downloads: () => (app.isPackaged ? '' : process.env.NOODLE_DOWNLOADS) || app.getPath('downloads') });
+  library = createLibrary({ dir: () => assets.dir(), unzip, toPdf: createOffice({ unzip, print: printer(BrowserWindow) }), trash: (at) => shell.trashItem(at), downloads: () => (app.isPackaged ? '' : process.env.NOODLE_DOWNLOADS) || app.getPath('downloads') });
   const handle = (name, run) => ipcMain.handle(`module:${name}`, fromPage(run));
   handle('list', () => ({ ...library.list(), ...assets.status() }));
   handle('add', (what) => library.add(what));
@@ -152,7 +153,7 @@ function handleModules() {
   handle('update', () => assets.update());
   handle('show', (file) => { const at = library.where(file); if (at) shell.showItemInFolder(at); });
   handle('choose', async () => {
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, { message: 'Choose the folder, zips or PDFs you downloaded', buttonLabel: 'Add', properties: ['openFile', 'openDirectory', 'multiSelections'], filters: [{ name: 'PDFs and zips', extensions: ['pdf', 'zip'] }] });
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { message: 'Choose the folder, zips or files you downloaded', buttonLabel: 'Add', properties: ['openFile', 'openDirectory', 'multiSelections'], filters: [{ name: 'PDFs, slides, Word files and zips', extensions: ['pdf', 'zip', 'pptx', 'ppsx', 'pptm', 'ppsm', 'docx', 'docm'] }] });
     return canceled ? [] : filePaths;
   });
 }

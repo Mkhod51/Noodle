@@ -5,7 +5,7 @@ Everything Noodle does, and how to get your modules into it. To install it, see 
 ## Add a module
 
 1. Press **Add a module** and say how you'll get its files. Noodle walks you through each way:
-   - **I already have my files**: drop in the folder, zips or PDFs.
+   - **I already have my files**: drop in the folder, zips, PDFs, PowerPoint or Word files.
    - **I'll download them myself**: steps for Moodle, Canvas, Blackboard and ordinary web pages ([here too](../app/setup/downloading.md)). Noodle can show what's new in your Downloads so you can add it in one press.
    - **Scan pages**: for a textbook, a handout or a past paper on paper. Scan it with your iPhone or choose photos, a page or an opening at a time, and name it. Noodle makes one PDF of it and reads the print, formulas included if you set up with This Mac. From then on it's like any other file, and you always see the real page.
    - **I'll use AI to download them**: Claude or ChatGPT goes through your module's page in Chrome, where you're signed in, and downloads everything. [This is what it's asked to do](../app/setup/fetching.md). Claude needs a paid plan for this.

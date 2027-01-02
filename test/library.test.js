@@ -130,3 +130,17 @@ test('adding files says how many are in', async () => {
   assert.deepEqual(steps, [0, 1, 2].map((done) => ({ done, total: 3 })));
   fs.rmSync(from, { recursive: true });
 });
+
+test('PowerPoint and Word files go in as PDFs, unless the same file is there as a PDF', async () => {
+  const dir = path.join(temp(), 'assets');
+  const toPdf = async (file) => { if (/bad/.test(file)) throw new Error('no'); return { pdf: Buffer.from(`pdf of ${path.basename(file)}`), lost: /sheet/.test(file) ? 2 : 0 }; };
+  const lib = createLibrary({ dir: () => dir, toPdf, downloads: () => path.join(dir, '..', 'Downloads') });
+  lib.add({ code: 'M1', name: '' });
+  const from = path.join(temp(), 'Week 1');
+  for (const name of ['Lecture 1.pptx', 'Lecture 2.PPTX', 'lecture 2.pdf', 'sheet.docx', '~$sheet.docx', 'bad.docx', 'old.ppt']) put(path.join(from, name));
+  const got = await lib.bring('M1', [from]);
+  assert.deepEqual(got.added.map((f) => f.file).sort(), ['M1/files/Lecture 1.pdf', 'M1/files/lecture 2.pdf', 'M1/files/sheet.pdf']);
+  assert.deepEqual([got.skipped.sort(), got.rough], [['Week 1/bad.docx', 'Week 1/old.ppt'], ['sheet.pdf']]);
+  assert.equal((await lib.bring('M1', [from])).same, 3);
+  assert.equal(fs.readFileSync(path.join(from, 'sheet.docx'), 'utf8'), path.join(from, 'sheet.docx'));
+});

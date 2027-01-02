@@ -48,7 +48,7 @@ export function createAnswers({ engine, list, picture, arrived = async () => [],
       const recent = there.slice(0, 60).map((f) => f.name).join(', ') || 'nothing';
       if (!found.length) throw new Error(`None of those are in Downloads from the last day. What is there: ${recent}.`);
       const got = await bring(mod.code, found.map((f) => f.path));
-      const left = got.skipped.length ? ` ${got.skipped.length} could not be used, because Noodle reads only PDFs: ${got.skipped.slice(0, 20).map((s) => s.split('/').at(-1)).join(', ')}.` : '';
+      const left = got.skipped.length ? ` ${got.skipped.length} could not be used, because Noodle reads PDFs, PowerPoint and Word files only: ${got.skipped.slice(0, 20).map((s) => s.split('/').at(-1)).join(', ')}.` : '';
       const shut = [...(got.bad || []).map((n) => `${n} could not be opened.`), ...(got.locked || []).map((n) => `${n} needs a password, so the student has to save it without one.`)].map((t) => ` ${t}`).join('');
       return [text(`Added ${got.added.length} to ${mod.code}, and ${got.same} ${got.same === 1 ? 'was' : 'were'} already there.${left}${shut}${missing.length ? ` Not found in Downloads: ${missing.join(', ')}. What is there: ${recent}.` : ''} Now tell the student to go back to Noodle and check what each file is, especially work they still have to hand in, before setting the module up.`)];
     },

@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { makePdf } = require('./paper.cjs');
+const { TURNS } = require('./office.cjs');
 
 const CODE = /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,23}$/u;
 const TEXT = /^(questions|quiz)\/[a-z0-9][a-zA-Z0-9._-]*\.md$/;
@@ -25,10 +26,13 @@ function writeSafely(file, text) {
   fs.renameSync(temp, file);
 }
 
-// Whether there is a PDF or a zip somewhere near the top of a folder. Safari opens zips into folders by itself.
-const holdsFiles = (at, depth = 0) => entries(at).some((e) => !e.name.startsWith('.') && (e.isFile() ? /\.(pdf|zip)$/i.test(e.name) : e.isDirectory() && depth < 4 && holdsFiles(path.join(at, e.name), depth + 1)));
+// What can be added: PDFs, zips, and the PowerPoint and Word files that can be turned into PDFs.
+const TAKES = (name) => /\.(pdf|zip)$/i.test(name) || TURNS.test(name);
 
-function createLibrary({ dir, unzip, trash, downloads }) {
+// Whether there is a file to add somewhere near the top of a folder. Safari opens zips into folders by itself.
+const holdsFiles = (at, depth = 0) => entries(at).some((e) => !e.name.startsWith('.') && (e.isFile() ? TAKES(e.name) : e.isDirectory() && depth < 4 && holdsFiles(path.join(at, e.name), depth + 1)));
+
+function createLibrary({ dir, unzip, toPdf, trash, downloads }) {
   const folder = (code) => {
     if (!CODE.test(code || '')) throw new Error('That module name can’t be used.');
     return path.join(dir(), code);
@@ -101,12 +105,12 @@ function createLibrary({ dir, unzip, trash, downloads }) {
     const pdfs = [];
     const skipped = [];
     const walk = async (at, from, depth) => {
-      if (pdfs.length + skipped.length >= LIMIT || path.basename(at).startsWith('.') || path.basename(at) === '__MACOSX') return;
+      if (pdfs.length + skipped.length >= LIMIT || /^[.~]/.test(path.basename(at)) || path.basename(at) === '__MACOSX') return;
       const stat = fs.lstatSync(at);
       if (stat.isDirectory()) {
         if (depth < 12) for (const e of entries(at)) await walk(path.join(at, e.name), `${from}/${e.name}`, depth + 1);
       } else if (!stat.isFile()) return;
-      else if (/\.pdf$/i.test(at)) pdfs.push({ at, from });
+      else if (/\.pdf$/i.test(at) || (toPdf && TURNS.test(at))) pdfs.push({ at, from });
       else if (/\.zip$/i.test(at) && depth < 12) {
         const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'noodle-zip-'));
         temps.push(temp);
@@ -115,10 +119,13 @@ function createLibrary({ dir, unzip, trash, downloads }) {
       } else skipped.push(from);
     };
     for (const p of paths) await walk(fs.realpathSync(p), path.basename(p), 0);
-    return { pdfs, skipped };
+    // Lecturers often put up slides both ways. The PDF is the one that is sure to look right.
+    const plain = (from) => from.replace(/\.\w+$/, '').toLowerCase();
+    const ready = new Set(pdfs.filter((p) => !TURNS.test(p.at)).map((p) => plain(p.from)));
+    return { pdfs: pdfs.filter((p) => !TURNS.test(p.at) || !ready.has(plain(p.from))), skipped };
   }
 
-  // Copies PDFs in and leaves the student's own files where they are. The same file twice is only added once, whatever it is
+  // Copies PDFs in, with PowerPoint and Word files turned into PDFs first, and leaves the student's own files where they are. The same file twice is only added once, whatever it is
   // called, because a browser names the second download "Sheet 1 (1)". onStep hears how many are in, { done, total }.
   // `there` is where each one that was there already is.
   async function bring(code, paths, onStep = () => {}) {
@@ -129,6 +136,7 @@ function createLibrary({ dir, unzip, trash, downloads }) {
       const { pdfs, skipped } = await gather(paths, temps);
       const added = [];
       const there = [];
+      const rough = [];
       const names = new Map();
       const sizes = new Map();
       const keep = (name, size) => { names.set(name.toLowerCase(), name); sizes.set(size, [...(sizes.get(size) || []), name]); };
@@ -137,18 +145,21 @@ function createLibrary({ dir, unzip, trash, downloads }) {
         onStep({ done: i, total: pdfs.length });
         // So the rest of Noodle can carry on between files.
         await new Promise(setImmediate);
-        const bytes = fs.readFileSync(pdf.at);
+        const turned = TURNS.test(pdf.at) ? await toPdf(pdf.at).catch(() => null) : { pdf: fs.readFileSync(pdf.at) };
+        if (!turned) { skipped.push(pdf.from); continue; }
+        const bytes = turned.pdf;
         const twin = (sizes.get(bytes.length) || []).find((name) => fs.readFileSync(path.join(at, name)).equals(bytes));
         if (twin) { there.push({ file: `${code}/files/${twin}`, from: pdf.from }); continue; }
-        const base = path.basename(pdf.at).replace(/\.pdf$/i, '').normalize('NFC').replace(/[/\\:]/g, '-').trim() || 'File';
+        const base = path.basename(pdf.at).replace(/\.\w+$/, '').normalize('NFC').replace(/[/\\:]/g, '-').trim() || 'File';
         let name = `${base}.pdf`;
         for (let n = 2; names.has(name.toLowerCase()); n += 1) name = `${base} ${n}.pdf`;
         // "wx" fails if something is there after all, so nothing is ever replaced.
         fs.writeFileSync(path.join(at, name), bytes, { flag: 'wx' });
         keep(name, bytes.length);
+        if (turned.lost) rough.push(name);
         added.push({ file: `${code}/files/${name}`, from: pdf.from });
       }
-      return { ok: true, added, same: there.length, there, skipped };
+      return { ok: true, added, same: there.length, there, skipped, rough };
     } finally {
       for (const t of temps) fs.rmSync(t, { recursive: true, force: true });
     }
@@ -186,7 +197,7 @@ function createLibrary({ dir, unzip, trash, downloads }) {
     const at = downloads();
     // A folder macOS won't let Noodle read is not the same as an empty one.
     const found = fs.readdirSync(at, { withFileTypes: true });
-    return found.filter((e) => !e.name.startsWith('.') && (e.isFile() ? /\.(pdf|zip)$/i.test(e.name) : e.isDirectory())).flatMap((e) => {
+    return found.filter((e) => !e.name.startsWith('.') && (e.isFile() ? TAKES(e.name) : e.isDirectory())).flatMap((e) => {
       const file = path.join(at, e.name);
       const stat = fs.statSync(file, { throwIfNoEntry: false });
       const when = stat && Math.max(stat.birthtimeMs, stat.mtimeMs);

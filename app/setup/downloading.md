@@ -51,7 +51,7 @@ Select the folder or files and choose **Download**. A folder comes as a zip.
 
 ## Slides that aren’t PDFs
 
-Noodle reads PDFs only. Open the file in PowerPoint, Keynote or Word, choose **File**, then **Export** or **Save As**, and pick **PDF**.
+Noodle turns PowerPoint and Word files (.pptx and .docx) into PDFs itself when you add them. If one doesn’t look right, or it is a Keynote file or an older .ppt or .doc, open it, choose **File**, then **Export** or **Save As**, pick **PDF**, and add that.
 
 ## Fair use
 

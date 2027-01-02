@@ -61,6 +61,7 @@ app/js/setup/reader.js, app/js/scans.js   reads scanned pages and turns them int
 app/js/checked.js        what was looked at before it was checked, and what turned out wrong
 app/main/background.cjs  lets the student's own questions go ahead of setting up
 app/main/paper.cjs       makes a PDF of scanned pictures
+app/main/office.cjs      turns PowerPoint and Word files into PDFs, with office/ laying them out as web pages
 app/main/online.cjs      talks to Gemini, OpenAI or Claude and keeps the student's keys; connectors/ has what differs
 app/main/model.cjs       downloads the free model and looks after its files
 app/main/engine.cjs      runs the free model on the Mac, with llama.cpp's server
