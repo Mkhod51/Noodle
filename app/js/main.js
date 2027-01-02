@@ -5,6 +5,7 @@ import { createSetup } from './setup/service.js';
 import { createChecked } from './checked.js';
 import { createProgress } from './progress.js';
 import { createActivity } from './activity.js';
+import { isoDay } from './dates.js';
 import { createPlaces } from './places.js';
 import { createRefs } from './refs.js';
 import { createSettings, assistant } from './settings.js';
@@ -133,6 +134,15 @@ addEventListener('pointerdown', () => { pressing = true; }, true);
 for (const over of ['pointerup', 'pointercancel']) addEventListener(over, () => { pressing = false; settled(); }, true);
 addEventListener('focusout', settled);
 
+// Noodle is often left open overnight. Days to an exam, the question of the day and today's square start again with the day.
+let today = isoDay(new Date());
+function newDay() {
+  const now = isoDay(new Date());
+  if (now !== today) { today = now; redraw(); }
+}
+addEventListener('focus', newDay);
+setInterval(newDay, 60000);
+
 function go(place, { replace = false } = {}) {
   if (replace) history.pop();
   // Once a module is made, Back skips the questions that made it.
@@ -229,7 +239,10 @@ function command(name) {
   // From the card over a lecture, which waits behind Settings until Back.
   else if (name === 'assistant') tutor.openSettings();
   else if (name === 'back') back();
-  else if (name === 'paper') settings.set('pages', settings.get('pages') === 'own' ? 'theme' : 'own');
+  else if (name === 'paper') {
+    settings.set('pages', settings.get('pages') === 'own' ? 'theme' : 'own');
+    if (shown.view === 'settings') draw(true);
+  }
   else screen.commands?.[name]?.();
 }
 
