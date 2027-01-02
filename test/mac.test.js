@@ -9,7 +9,7 @@ import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, placeIn, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
-import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, sameNumber, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
+import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, sameFinal, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
@@ -204,7 +204,7 @@ function start(answer = () => undefined) {
       const own = answer(system, user, body);
       if (own) return own;
       const is = (x) => /teapot/i.test(x);
-      if (body.letters) return user.includes('FINAL ANSWER') ? { ok: true, text: 'Y', letters: { Y: -0.1, N: -3 } } : { ok: true, text: 'A', letters: { A: -1, B: -1 } };
+      if (body.letters) return user.includes('RIGHT ANSWER') ? { ok: true, text: 'Yes', letters: { Yes: -0.1, No: -3 } } : { ok: true, text: 'A', letters: { A: -1, B: -1 } };
       if (system.startsWith('You name the parts')) return { ok: true, text: JSON.stringify({ name: is(user) ? 'Using a teapot' : 'Using a kettle', goal: 'Do it.' }) };
       if (system.startsWith('You name lectures')) return { ok: true, text: '{"topic":"Tea"}' };
       if (system.startsWith('You write quizzes')) return { ok: true, text: JSON.stringify([1, 2, 3].map((n) => ({ ...good, ask: `What is ${body.seed || ''}${n}?` }))) };
@@ -251,10 +251,10 @@ test('a whole module is set up, with the unsure questions left for the student',
 });
 
 test('bad quiz questions are dropped, and answers that don’t agree are pointed out', async () => {
-  const { saved, runner } = start((system, user) => {
+  const { saved, runner } = start((system, user, body) => {
     if (system.startsWith('You check') && !/What is 1\?/.test(user)) return { ok: true, text: 'CORRECT: none' };
-    if (system.startsWith('You write worked')) return { ok: true, text: 'Look at it.\nANSWER: It is hot.' };
-    if (user.includes('FINAL ANSWER')) return { ok: true, text: 'N', letters: { N: -0.1 } };
+    if (system.startsWith('You write worked')) return { ok: true, text: 'Look at it.\nANSWER: It is hot' + 'ter'.repeat(body.seed || 0) };
+    if (user.includes('RIGHT ANSWER')) return { ok: true, text: 'No', letters: { No: -0.1 } };
     return undefined;
   });
   await runner.start('M1');
@@ -308,7 +308,7 @@ test('a module can be used before it is checked, and the open subtopic is checke
 test('a wrong answer is put right when two other tries agree, and a wrong quiz question is replaced', async () => {
   const { saved, runner, found } = start((system, user, body) => {
     if (system.startsWith('You write worked')) return { ok: true, text: `Look at it.\nANSWER: ${body.seed ? 5 : 4}` };
-    if (user.includes('FINAL ANSWER')) { const same = /ANSWER 1\n(\d)[\s\S]*ANSWER 2\n(\d)/.exec(user); return { ok: true, letters: same[1] === same[2] ? { Y: 0 } : { N: 0 } }; }
+    if (user.includes('RIGHT ANSWER')) { const same = /RIGHT ANSWER\n(\d)[\s\S]*STUDENT'S ANSWER\n(\d)/.exec(user); return { ok: true, letters: same[1] === same[2] ? { Yes: 0 } : { No: 0 } }; }
     if (system.startsWith('You check') && /What is 2\?/.test(user)) return { ok: true, text: 'CORRECT: none' };
     return undefined;
   });
@@ -527,6 +527,6 @@ test('a question is turned away when a wrong choice is right too, however it is 
 });
 
 test('final answers that are numbers are compared without asking, and shown as maths', () => {
-  assert.deepEqual([sameNumber('\\frac{15}{28}', '$\\frac{15}{28}$'), sameNumber('$P = 15/28$', '0.536'), sameNumber('$\\frac{4}{7}$', '5/7'), sameNumber('two', '2'), sameNumber('50%', '0.5'), sameNumber('x = 3, y = 4', 'x = 2, y = 4')], [true, true, false, null, true, null]);
+  assert.deepEqual([sameFinal('\\frac{15}{28}', '$\\frac{15}{28}$'), sameFinal('$P = 15/28$', '0.536'), sameFinal('$\\frac{4}{7}$', '5/7'), sameFinal('two', '2'), sameFinal('1.5 m', '15 m'), sameFinal('**Yes**, it is $K_4$.', 'yes it is $K_{4}$'), sameFinal('50%', '0.5'), sameFinal('x = 3, y = 4', 'x = 2, y = 4')], [true, true, false, null, null, true, true, null]);
   assert.equal(shown('So it is.\nANSWER: \\frac{15}{28}'), 'So it is.\n**Answer:** $\\frac{15}{28}$');
 });

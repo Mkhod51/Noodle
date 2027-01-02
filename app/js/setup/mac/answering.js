@@ -23,7 +23,9 @@ async function whole({ reply, maths }, ask, seed) {
   const one = async (only) => {
     const got = await reply(w.askAnswer({ ...ask, parts: only, all: only.length === parts.length, seed }));
     const text = got.ok ? w.safe(w.shown(got.text, ask.question)) : '';
-    return text && !maths(text).length && !w.bare(text) ? { text, final: w.finalOf(got.text) } : { text: '', final: '' };
+    // With an earlier question beside it, some answer that one first and call this one (c).
+    const other = ask.before && !parts.length && missingParts(text, ['a', 'b']).length < 2;
+    return text && !other && !maths(text).length && !w.bare(text) ? { text, final: w.finalOf(got.text) } : { text: '', final: '' };
   };
   const first = await one(parts);
   const left = first.text ? missingParts(first.text, parts) : [];

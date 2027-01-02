@@ -85,8 +85,10 @@ function equal(a, b) {
   const same = (p, q) => !!p && !!q && p.every((v, i) => v !== null && q[i] !== null && Math.abs(v - q[i]) < 1e-9 * Math.max(1, Math.abs(v)));
   return x.length > 1 && y.length > 1 ? same(x[0], y[0]) && same(x.at(-1), y.at(-1)) : same(x.at(-1), y.at(-1));
 }
-// Whether two final answers come to the same number, or null when they aren't both only numbers.
-export function sameNumber(a, b) {
+// Whether two final answers are the same, or null when that can't be told without asking: word for word, or as numbers.
+export function sameFinal(a, b) {
+  const [one, two] = [a, b].map((t) => t.toLowerCase().replace(/\*\*|\\(?:text|mathrm|left|right)\b|\.(?!\d)|[^\p{L}\d.<>=+\-*/^\\]/gu, ''));
+  if (one && one === two) return true;
   // With more than one "=" there is more than one thing to compare.
   const [x, y] = [a, b].map((t) => t.replace(/[*_]{2}/g, '').replace(/\$/g, '').split('=')).map((sides) => (sides.length > 2 ? 'both' : sides.at(-1).trim()));
   const [v, n] = [x, y].map((t) => worth(`$${t}$`));
@@ -258,8 +260,8 @@ export const around = (intro, before) => [intro && `THE TOP OF THE SHEET, IN CAS
 const labels = (parts) => parts.map((p) => `(${p})`).join(', ').replace(/, (?=[^,]*$)/, ' and ');
 export const askAnswer = ({ question, intro, before, name, parts = [], all = true, seed }) => ({
   kind: 'answer',
-  system: 'You write worked answers for a university student. Show each step briefly. When it asks you to show, prove or explain something, give one short, complete argument and stop. Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line.',
-  messages: say(`${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}`),
+  system: 'You write worked answers for a university student. Show each step briefly. When it asks you to show, prove or explain something, give one short, complete argument and stop. Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line.' + (/```|\b(?:code|program|programme|python|java(?:script)?|haskell|sql)\b/i.test(question) ? ' Program code goes between lines of ```, with its indents.' : ''),
+  messages: say(`${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}${before ? '\n\nAnswer only this question, not the earlier one.' : ''}`),
   most: parts.length > 2 ? 2400 : 1700,
   seed,
 });
@@ -273,9 +275,11 @@ export const askTidy = ({ question, answer }) => ({
   most: 1500,
 });
 
+// Whether two final answers say the same. Asked as marking, because asked whether two answers are the same this model says no to
+// nearly everything: 6 of 21 pairs that were, against 18 of 21 this way, with all 20 different ones told apart both ways.
 export const askSame = (question, one, two) => ({
   kind: 'same',
-  messages: say(`QUESTION\n${question.slice(0, 1500)}\n\nFINAL ANSWER 1\n${one.slice(0, 600)}\n\nFINAL ANSWER 2\n${two.slice(0, 600)}\n\nDo these two say the same thing? A different way of writing the same value counts as the same. A different value, or a different choice for any part, does not. Reply with one letter: Y for yes or N for no.`),
+  messages: say(`QUESTION\n${question.slice(0, 1500)}\n\nRIGHT ANSWER\n${one.slice(0, 600)}\n\nA STUDENT'S ANSWER\n${two.slice(0, 600)}\n\nIs the student's answer right? It may be written in another way, such as a fraction for a decimal, or with more or fewer words. It is wrong when a value, a choice or a part differs. Reply with only Yes or No.`),
   most: 1,
   letters: true,
 });
