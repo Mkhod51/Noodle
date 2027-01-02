@@ -68,6 +68,9 @@ export function passes(q, reply, seed) {
 // Leans on something only the pages show. Tables, pages and sections are often what a question is about, as in a database or
 // a law, so those count only when they are pointed at.
 const PAGE = /\b(the|this|our|above|previous|provided|given)\s+([\w'’-]+\s+){0,5}(example|scenario|case study|passage|lecture|notes|slides?)\b|\b(in|from|by|to) the text\b|\b(this|our|above|previous|provided|given) (table|figure|page|text)\b|\bthe (table|figure|page|graph|diagram) (above|below|shown|provided|given)\b|\b(theorem|example|definition|figure|table)\s+\d+\.\d|\b(example|figure)\s+\d|\b(as described|described above|as (shown|defined|discussed) (in|above)|example provided)\b/i;
+// "What is the distance in this graph?", with no graph in the question.
+const THING = /\b(?:this|the (?:given|above|following|shown))\s+(?:\w+\s+)?(graph|network|tree|diagram|matrix|circuit|game|dataset|data|list|array|table)\b/i;
+const unseen = (ask) => { const m = THING.exec(ask); return !!m && !/[\d$`[{]/.test(ask) && !ask.slice(0, m.index).toLowerCase().includes(m[1].toLowerCase()); };
 const THINKING = /\bwait,|\b(let me|let's|correction|re-?calculate|none of the options|but the question asks)\b/i;
 // A formula read out loud, such as "n times n minus 1".
 const SPOKEN = /\b(?!a\b|i\b)[a-z]\s+(times|minus|plus|squared|cubed|divided by)\b|\b(minus|plus|divided by)\s+(?!a\b|i\b)[a-z]\b/i;
@@ -131,7 +134,7 @@ export function quizFault(q, maths) {
   const same = (list_) => new Set(list_).size < list_.length;
   if (!q.ask || !q.why || all.some((c) => !c)) return 'empty';
   if (same(all.map(plain)) || alsoRight(q)) return 'same';
-  if (PAGE.test(parted(q.ask)[0]) || wantsCode(q.ask)) return 'page';
+  if (PAGE.test(parted(q.ask)[0]) || unseen(q.ask) || wantsCode(q.ask)) return 'page';
   if (THINKING.test(`${q.ask} ${q.why}`)) return 'thinking';
   if (wrongOrder(q.why) || wrongSums(q.why).length) return 'sums';
   if ([q.ask, q.why, ...all].some((t) => bare(t) || maths(t).length) || all.some((c) => SPOKEN.test(c))) return 'maths';
@@ -183,12 +186,13 @@ function bareChoices(q) {
 export const tidyQuiz = (given) => tidied(bareChoices(given));
 const tidied = (q) => ({ ask: indexed(noChoices(line(q.ask))), right: tidyChoice(q.right), wrong: q.wrong.map((c) => tidyChoice(wordless(q.right) ? noWords(line(c)) : c)), why: indexed(ownWords(line(q.why))) });
 
-// The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
+// The reason shown after answering, written by someone who sees the question and its right answer but not the other choices. The one written with
 // the question often says something false about the other choices.
-export const askWhy = (q, pages = '') => ({
+// `working` is how a check got to that answer. Left to itself, the model makes up a way for a calculation to come to it.
+export const askWhy = (q, pages = '', working = '') => ({
   kind: 'why',
-  system: 'A student has just answered a quiz question. Explain in one or two short sentences why the given answer is right. Give only the reason or the calculation that leads to the answer.' + (pages ? ' Take the reason from the pages, and tell it as a fact.' : '') + ' Do not mention the other choices, the notes, or any example that is not in the question. Write maths as LaTeX between single dollar signs.',
-  messages: say(`${pages && `PAGES\n${pages}\n\n`}Question: ${q.ask}\n\nRight answer: ${q.right}`),
+  system: 'A student has just answered a quiz question. Explain in one or two short sentences why the given answer is right. Give only the reason or the calculation that leads to the answer.' + (pages ? ' Take the reason from the pages, and tell it as a fact.' : '') + (working ? ' Somebody\'s working comes with it. Go by it where it leads to the right answer, and leave out what it says about other choices and their letters. Say in words where each number comes from.' : '') + ' Do not mention the other choices, the notes, or any example that is not in the question. Write maths as LaTeX between single dollar signs.',
+  messages: say(`${pages && `PAGES\n${pages}\n\n`}Question: ${q.ask}\n\nRight answer: ${q.right}${working && `\n\nWORKING\n${working}`}`),
   most: 250,
 });
 export const quizText = (list_) => list_.map((q) => `? ${q.ask}\n+ ${q.right}\n${q.wrong.map((w) => `- ${w}`).join('\n')}\n= ${q.why}`).join('\n\n');
@@ -294,8 +298,12 @@ export const askAnswer = ({ question, intro, before, name, pages, notes, think, 
   ...(think && { think }),
 });
 
+// Asks for an argument, or for an example, rather than a value.
+export const PROOF = /\b(?:prove|show\s+(?:that|why)|explain\s+why|justify|give\s+(?:a\s+|your\s+)?(?:reasons?|proof))\b/i;
+export const EXAMPLE = /\b(?:give|find|construct)\s+(?:an?\s+)?(?:example|counter-?example)\b/i;
+
 // Thinking out loud, which a worked answer shouldn't have in it.
-export const muses = (answer) => /\bwait\b[,.!]|\bhmm+\b|\b(?:let me|let's|let us)\s+(?:re-?\w+|check|test|try|double)\b|\bre-?(?:evaluate|examine|calculate|read)\b|\bactually,|\bon second thought|\bmore directly,|\b(?:simpler|easier|better|cleaner) (?:argument|way|approach) is\b|\?\s*(?:No|Yes)\b/i.test(answer);
+export const muses = (answer) => /\bwait\b[,.!]|\bhmm+\b|\b(?:let me|let's|let us)\s+(?:re-?\w+|check|test|try|double)\b|\bre-?(?:evaluate|examine|calculate|read)\b|\bactually,|\bon second thought|\bmore directly,|\b(?:simpler|easier|better|cleaner) (?:argument|way|approach)(?: is\b|:)|\bdoes not (?:\w+ )?(?:create|give|yield|lead to|produce) a contradiction|\b(?:must|need to) refine\b|\?\s*(?:No|Yes)\b/i.test(answer);
 export const askTidy = ({ question, answer, pages }) => ({
   kind: 'answer',
   system: `You tidy worked answers for a university student. Write the same answer again as ${pages ? 'one to three short paragraphs that make the point and give the evidence for it' : 'short, clean steps that lead straight to the result'}.` + ' Leave out wrong turns, doubts, questions to yourself, any mention of a text, pages or a course, and anything that is not needed. Keep every result and the final answer exactly as they are. Maths is LaTeX between single dollar signs. The last line must be "ANSWER:" followed by the final answer on that same line.',
@@ -319,12 +327,14 @@ const SHOWN = '**Answer:** ';
 // "Here is the worked solution.", and a heading that only names the question.
 const GREETING = /^(?:here (?:is|are)|below (?:is|are)|sure|certainly|of course)\b[^\n]*\n+/i;
 const TITLE = /^[#*\s]*(?:(?:worked )?(?:solution|answer)s?(?: to| for)?\s*)?(?:problem|question|exercise)\s*[\d.]+\s*:?\s*(?:solution|answer)?[*:\s]*\n+/i;
+// It was given a part of the notes, which the student doesn't see beside it.
+const NOTED = /(\b[Tt]he (?:theorem|lemma|definition|fact|result|formula)) (?:provided|given)(?: in the (?:lecture )?notes)?(?=[,.])/g;
 // `question` is given to leave out a first line that only says the question again.
 export const shown = (answer, question = '') => {
   // A last line that is only maths often comes without its dollars.
-  const text = answer.replace(FINAL, () => SHOWN).replace(/^(\*\*Answer:\*\* )(.+)$/m, (all, mark, final) => (bare(final) ? mark + dollars(final) : all));
+  const text = answer.replace(FINAL, () => SHOWN).replace(/([^\n])\n(?=\*\*Answer:\*\* )/g, '$1\n\n').replace(NOTED, '$1').replace(/^(\*\*Answer:\*\* )(.+)$/m, (all, mark, final) => (bare(final) ? mark + dollars(final) : all));
   const bones = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const greeted = text.trimStart().replace(GREETING, '').replace(TITLE, '');
+  const greeted = text.trimStart().replace(GREETING, '').replace(TITLE, '').replace(/^(?!1[.)])\d+[.)]\s+/, '');
   const [first] = greeted.split('\n');
   return bones(first).length > 12 && bones(question).includes(bones(first)) ? greeted.slice(first.length).trimStart() : greeted;
 };

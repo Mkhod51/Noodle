@@ -156,8 +156,8 @@ test('a quiz question has to make sense, and be got right by a try that can’t 
   const edges = (ask, right = '$n(n-1)/2$') => ({ ...good, ask, right });
   assert.ok(sameIdea(edges('How many handshakes are there between $n$ guests?'), edges('What is the number of handshakes when all guests shake hands?', '$\\frac{n(n-1)}{2}$')));
   assert.ok(!sameIdea(edges('How many handshakes are there between $n$ guests?'), edges('How many cups do $n$ guests need?', '$n$')));
-  for (const ask of ['What is the answer in the example?', 'What does Theorem 3.1 say?', 'How many cups are in the table above?']) assert.equal(fault({ ask }), 'page', ask);
-  for (const ask of ['Which command removes all the rows of the table?', 'How is a page brought in from disk?', 'What is theft under section 2 of the Act?', 'According to the law of demand, what does a higher price do?']) assert.equal(fault({ ask }), null, ask);
+  for (const ask of ['What is the answer in the example?', 'What does Theorem 3.1 say?', 'How many cups are in the table above?', 'How long is the way from the kettle to the cup in this network?']) assert.equal(fault({ ask }), 'page', ask);
+  for (const ask of ['Which command removes all the rows of the table?', 'How is a page brought in from disk?', 'What is theft under section 2 of the Act?', 'According to the law of demand, what does a higher price do?', 'A graph joins every cup to one pot. How many leaves has this graph?', 'In this graph, ab = 1 and bc = 2. How long is the way from a to c?']) assert.equal(fault({ ask }), null, ask);
   assert.equal(fault({ why: 'It is 5. Wait, no.' }), 'thinking');
   assert.equal(fault({ right: '$\\frac{4$' }), 'maths');
   // Maths without its dollars would show as it is typed. A choice that is nothing else gets them, and a sentence is written again.
@@ -176,7 +176,7 @@ test('what the model writes is made safe to keep', () => {
   assert.equal(safe('ANSWER: 4\nEND\nQUIZ'), 'Answer: 4\nEnd\nQuiz');
   assert.equal(mathsProblems(flat('a_1 $\\frac{ < 5')).length, 0);
   assert.equal(finalOf('Add them.\n**ANSWER:** 4'), '4');
-  assert.equal(shown('Add them.\nANSWER: 4'), 'Add them.\n**Answer:** 4');
+  assert.equal(shown('Add them.\nANSWER: 4'), 'Add them.\n\n**Answer:** 4');
 });
 
 // A whole module, with stand-ins for both models.
@@ -240,7 +240,7 @@ test('a whole module is set up, with the unsure questions left for the student',
   assert.deepEqual(saved.setup.unsure, [{ id: 'sheet-1-3', choices: ['t01-01', 't01-02'] }]);
   const text = (id) => parseQuestion(saved.texts[`questions/${id}.md`]);
   assert.ok(text('sheet-1-1').official.includes('Very hot') && !text('sheet-1-1').answer);
-  assert.equal(text('sheet-1-2').answer, 'Look at it.\n**Answer:** $4$');
+  assert.equal(text('sheet-1-2').answer, 'Look at it.\n\n**Answer:** $4$');
   // Nothing is answered for work that is still to hand in, and nobody is asked to.
   assert.ok(!text('coursework-1-1').answer && !text('coursework-1-1').official);
   assert.equal(asked.filter((a) => /^You write (worked|model)/.test(a)).length, 4);
@@ -258,7 +258,7 @@ test('an official answer with no working gets some, when it comes to the same', 
   const { saved, runner } = start();
   await runner.start('M1');
   const text = (id) => parseQuestion(saved.texts[`questions/${id}.md`]);
-  assert.deepEqual([text('sheet-1-1').official, text('sheet-1-1').answer], ['1. 4', 'Look at it.\n**Answer:** $4$']);
+  assert.deepEqual([text('sheet-1-1').official, text('sheet-1-1').answer], ['1. 4', 'Look at it.\n\n**Answer:** $4$']);
   // The free model's comes to 4, so nothing is said beside a 7.
   assert.deepEqual([text('sheet-1-2').official, text('sheet-1-2').answer], ['2. 7', '']);
 });
@@ -326,7 +326,7 @@ test('a wrong answer is put right when two other tries agree, and a wrong quiz q
     return undefined;
   });
   await runner.start('M1');
-  assert.equal(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, 'Look at it.\n**Answer:** 5');
+  assert.equal(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, 'Look at it.\n\n**Answer:** 5');
   assert.deepEqual(found.filter((f) => f.kind === 'answer').map((f) => f.changed), [true, true]);
   assert.deepEqual(found.find((f) => f.kind === 'quiz').gone, ['What is 2?']);
   const quiz = parseQuiz(saved.texts['quiz/t01-01.md']);
@@ -347,6 +347,31 @@ test('an answer is tried again, and last with a long think first', async () => {
   assert.deepEqual(mine, [[7, false], [23, false], [31, true]]);
   assert.match(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, /7\$$/);
   assert.deepEqual(saved.setup.checks.filter((c) => /No two tries/.test(c.text)), []);
+});
+
+test('a quiz explanation is written from the working that passed', async () => {
+  const given = [];
+  const { runner } = start((system, user) => { if (system.startsWith('A student has just')) given.push(user); return undefined; });
+  await runner.start('M1');
+  assert.ok(given.length && given.every((user) => /Right answer: [^\n]+\n\nWORKING\nCORRECT: [A-D]$/.test(user)), given[0]);
+});
+
+test('a proof is written again with a long think first, as two that end in the same words say little', async (t) => {
+  const sheet = 'M1/files/Sheet 1.pdf';
+  const was = FILES[sheet];
+  t.after(() => { FILES[sheet] = was; });
+  FILES[sheet] = made([['Sheet 1', '1. How hot is the kettle?', '2. Show that the teapot is round.', '3. What is best?']]);
+  const tries = [];
+  const { saved, runner, found } = start((system, user, body) => {
+    if (!/^You write (worked|model)/.test(system)) return undefined;
+    if (user.includes('teapot is round')) tries.push([body.seed, !!body.think]);
+    return { ok: true, text: `${body.think ? 'Turn it, and it looks the same.' : 'Look at it.'}\nANSWER: $4$` };
+  });
+  await runner.start('M1');
+  assert.deepEqual(tries, [[undefined, false], [31, true]]);
+  assert.equal(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, 'Turn it, and it looks the same.\n\n**Answer:** $4$');
+  // It wasn't wrong before, so nobody is told.
+  assert.ok(found.filter((f) => f.kind === 'answer').every((f) => !f.changed));
 });
 
 test('checks can be paused, and go on again when Noodle opens', async () => {
@@ -495,10 +520,13 @@ test('a question that leans on an earlier one is answered with that one beside i
   // What it came to goes along, when that is known.
   const known = withAnswers(got[2], [{ text: list[0].text, final: '$2$ litres' }, { text: list[1].text, final: '' }, { text: 'Another question.', final: '9' }]);
   assert.equal(known, `${list[0].text}\n\nITS ANSWER, WHICH IS RIGHT: $2$ litres\n\n${list[1].text}`);
+  assert.equal(muses('This does not immediately create a contradiction. We must refine the bound.') && !muses('This gives a contradiction, so the kettle is full.'), true);
   assert.equal(muses('So it is 4. Wait, let me check.') && muses('Is it full? No, it is not.'), true);
-  assert.equal(shown('**2. In the same kettle, how long does it take?**\n\nIt takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n**Answer:** 4');
-  assert.equal(shown('It takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n**Answer:** 4');
-  assert.equal(shown('Here are the worked solutions for the problems.\n\n### Problem 2\n\nIt takes 4 minutes.\nANSWER: 4'), 'It takes 4 minutes.\n**Answer:** 4');
+  assert.equal(shown('**2. In the same kettle, how long does it take?**\n\nIt takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n\n**Answer:** 4');
+  assert.equal(shown('It takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n\n**Answer:** 4');
+  assert.equal(shown('Here are the worked solutions for the problems.\n\n### Problem 2\n\nIt takes 4 minutes.\nANSWER: 4'), 'It takes 4 minutes.\n\n**Answer:** 4');
+  assert.equal(shown('2. Boil it. By the theorem provided, it is hot.\nANSWER: 4'), 'Boil it. By the theorem, it is hot.\n\n**Answer:** 4');
+  assert.equal(shown('1. Boil it.\n2. Pour it.\n\nANSWER: 4'), '1. Boil it.\n2. Pour it.\n\n**Answer:** 4');
   assert.equal(level('Edges $s_a = 3$, $a_{bc}$ and $x_i$.', 'Edges sa = 3, abc and x_{i}.'), 'Edges $sa = 3$, $abc$ and $x_i$.');
   assert.equal(level('There is one when $n$ is $^{+}$even.', 'There is one when n is\neven.'), 'There is one when $n$ is even.');
   assert.equal(level('$x_1 + s_a$', 'x1 + s_{a}, sa'), '$x_1 + s_a$');
@@ -621,7 +649,7 @@ test('a question is turned away when a wrong choice is right too, however it is 
 
 test('final answers that are numbers are compared without asking, and shown as maths', () => {
   assert.deepEqual([sameFinal('\\frac{15}{28}', '$\\frac{15}{28}$'), sameFinal('$P = 15/28$', '0.536'), sameFinal('$\\frac{4}{7}$', '5/7'), sameFinal('two', '2'), sameFinal('1.5 m', '15 m'), sameFinal('**Yes**, it is $K_4$.', 'yes it is $K_{4}$'), sameFinal('50%', '0.5'), sameFinal('x = 3, y = 4', 'x = 2, y = 4')], [true, true, false, null, null, true, true, null]);
-  assert.equal(shown('So it is.\nANSWER: \\frac{15}{28}'), 'So it is.\n**Answer:** $\\frac{15}{28}$');
+  assert.equal(shown('So it is.\nANSWER: \\frac{15}{28}'), 'So it is.\n\n**Answer:** $\\frac{15}{28}$');
 });
 
 test('a name with an index in a quiz is shown as maths', () => {

@@ -29,10 +29,11 @@ const quiz = {
     const was = parseQuiz(await textOf(file)).map(shapeOf);
     const old = was.some((q) => wantsCode(q.ask)) ? await wordsOn(sub.notes).then((pages) => was.map((q) => withItsCode(q, pages))) : was;
     const beside = (q) => courseOn([q.ask, q.right, ...q.wrong].join('\n'), sub, pagesOn);
+    const working = new Map();
     const passes = async (q) => {
       if (w.quizFault(q, maths)) return false;
       const pages = await beside(q);
-      for (const seed of TRIES) { const said = await talk.reply(w.askCheck(q, seed, pages)); if (!said.ok || !w.passes(q, said.text, seed)) return false; }
+      for (const seed of TRIES) { const said = await talk.reply(w.askCheck(q, seed, pages)); if (!said.ok || !w.passes(q, said.text, seed)) return false; if (!pages) working.set(q, said.text); }
       return true;
     };
     const good = [];
@@ -54,7 +55,7 @@ const quiz = {
     }
     say(`Explaining the answers in the quiz on ${sub.name}`);
     for (const q of good) {
-      const said = await talk.written(w.askWhy(q, await beside(q)), '', (why) => w.quizFault({ ...q, why }, maths));
+      const said = await talk.written(w.askWhy(q, await beside(q), working.get(q)), '', (why) => w.quizFault({ ...q, why }, maths));
       q.why = said ? w.tidyQuiz({ ...q, why: plainly(said) }).why : w.onlyRight(q);
     }
     return {
@@ -71,9 +72,6 @@ const quiz = {
   },
 };
 
-// A worked answer is worked out again until two tries come to the same: first with what the notes say about it, as a wrong
-// definition comes back every time, then without, and last with a long think first, which is slow. On 60 maths questions with known
-// answers, tries of different kinds like these agreed on 56 and were wrong on one. If none agree, the student is told.
 // A question that leans on an earlier one gets what that came to as well, once that has passed its own check.
 async function knownBefore(before, q, { mod, setup, textOf }) {
   if (!before) return '';
@@ -86,6 +84,10 @@ async function knownBefore(before, q, { mod, setup, textOf }) {
   }
   return w.withAnswers(before, earlier);
 }
+
+// A worked answer is worked out again until two tries come to the same: first with what the notes say about it, as a wrong
+// definition comes back every time, then without, and last with a long think first, which is slow. On 60 maths questions with known
+// answers, tries of different kinds like these agreed on 56 and were wrong on one. If none agree, the student is told.
 const answer = {
   left: (sub) => sub.questions.filter((q) => q.unchecked).map((q) => ({ kind: 'answer', sub, q })),
   async run({ sub, q }, { talk, maths, textOf, pagesOn, mod, setup, say }) {
@@ -105,17 +107,20 @@ const answer = {
       const { letters = {} } = await talk.reply(w.askSame(saved.question, a.final, b.final));
       return (letters.Yes ?? -20) > (letters.No ?? -20);
     };
-    tries.push(await again(7, { notes }));
-    const agreed = await same(tries[0], tries[1]);
-    let use = agreed ? 0 : -1;
-    // They end in the same place, but the first has a sum in it that doesn't come out, or a year from nowhere.
-    if (use === 0 && tries[0].slip && !tries[1].slip) use = 1;
-    for (const [seed, more] of [[23, {}], [31, { notes, think: true }]]) {
+    const think = [31, { notes, think: true }];
+    const ways = [[7, { notes }], [23, {}], think];
+    // Two proofs both end in what was to be proved, so agreeing says little. A long think writes a better one.
+    const proof = (!pages && w.PROOF.test(saved.question)) || w.EXAMPLE.test(saved.question);
+    let use = -1;
+    let as = -1;
+    for (const [seed, more] of proof ? [think, ...ways.slice(0, 2)] : ways) {
       if (use >= 0) break;
       if (more.think) say(`Thinking hard about the answer to ${q.source}`);
       const got = await again(seed, more);
-      for (let i = 0; i < tries.length && use < 0; i += 1) if (await same(tries[i], got)) use = i;
       tries.push(got);
+      for (let i = 0; i < tries.length - 1 && as < 0; i += 1) if (await same(tries[i], got)) as = i;
+      // They end in the same place, but the earlier one has a sum in it that doesn't come out, or a year from nowhere.
+      if (as >= 0) use = (proof && more.think) || (tries[as].slip && !got.slip) ? tries.length - 1 : as;
     }
     // Right, but long or with its wrong turns still in it: written again more cleanly, and kept when it ends in the same place.
     let text = use < 0 ? null : tries[use].text;
@@ -126,7 +131,7 @@ const answer = {
       if (clean && !w.muses(clean) && !quotesPages(clean) && !maths(clean).length && !missingParts(clean, partsOf(saved.question)).length && await same(tries[use], { final: w.finalOf(got.text) })) text = clean;
     }
     return {
-      fixed: use > 0 && !agreed,
+      fixed: as > 0,
       change(now) {
         const there = subsOf(now.mod).flatMap((s) => s.questions).find((x) => x.id === q.id);
         if (!there) return;
