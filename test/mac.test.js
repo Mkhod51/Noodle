@@ -8,7 +8,7 @@ import { createEngine } from '../app/js/setup/engine.js';
 import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, shared, together, weigh } from '../app/js/setup/mac/matching.js';
-import { askCheck, finalOf, flat, mended, passes, quizFault, safe, sameIdea, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
+import { askAnswer, askCheck, finalOf, flat, leansOn, mended, muses, passes, quizFault, safe, sameIdea, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
@@ -433,4 +433,15 @@ test('numbered equations, questions in a grid, parts with no number of their own
   assert.equal(found([60, 60, '1(a) Boil a kettle.'], [60, 80, '1(b) Explain the steam.'], [60, 100, '2(a) Boil another.'], [60, 120, '2(b) Compare them.'], [60, 140, '3 Describe a kettle.']), '1 2 3');
   assert.equal(found([60, 60, 'Exercise A'], [60, 80, 'Boil a kettle.'], [60, 100, 'Exercise B'], [60, 120, 'Boil another.']), 'A B');
   assert.deepEqual(findQuestions(page([60, 60, '1. Boil a kettle.'], [60, 80, '2. Boil another.'], [60, 100, 'References'], [60, 120, '[1] Kettles, 2020.']))[1].lines, [2]);
+});
+
+test('a question that leans on an earlier one is answered with that one beside it', () => {
+  const list = [['1', '1. A kettle holds 2 litres.'], ['2', '2. In the same kettle, how long does it take?'], ['3', '3. Repeat this for a pan.'], ['4', '4. Are the two times the same?'], ['5', '5. Use the kettle in Question 1 to make tea.']].map(([number, text]) => ({ number, text }));
+  const got = leansOn(list);
+  assert.deepEqual([got[0], got[1], got[3], got[4]], ['', list[0].text, '', list[0].text]);
+  assert.equal(got[2], `${list[0].text}\n\n${list[1].text}`);
+  const { messages } = askAnswer({ question: list[1].text, intro: '', before: got[1], name: 'Kettles' });
+  assert.match(messages[0].parts[0].text, /^THE EARLIER QUESTION[^\n]*\n1\. A kettle holds/);
+  assert.equal(muses('So it is 4. Wait, let me check.') && muses('Is it full? No, it is not.'), true);
+  assert.equal(muses('Let us wait for 5 minutes. Let $x$ be the time.'), false);
 });

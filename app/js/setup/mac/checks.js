@@ -63,12 +63,13 @@ const answer = {
   left: (sub) => sub.questions.filter((q) => q.unchecked).map((q) => ({ kind: 'answer', sub, q })),
   async run({ sub, q }, { talk, maths, textOf, setup, say }) {
     const intro = setup.intros?.[q.question[0].file] || '';
+    const before = setup.before?.[q.id] || '';
     say(`Checking the answer to ${q.source}`);
     const file = `questions/${q.id}.md`;
     const saved = parseQuestion(await textOf(file));
     const tries = [{ text: saved.answer, final: w.finalShown(saved.answer) }];
     const again = async (seed) => {
-      const got = await talk.reply({ ...w.askAnswer({ question: saved.question, intro, name: sub.name }), seed });
+      const got = await talk.reply({ ...w.askAnswer({ question: saved.question, intro, before, name: sub.name }), seed });
       const text = got.ok ? w.safe(w.shown(got.text)) : '';
       return { text, final: text && !maths(text).length ? w.finalOf(got.text) : '' };
     };
@@ -83,13 +84,21 @@ const answer = {
       tries.push(await again(23));
       if (await same(tries[0], tries[2])) use = 0; else if (await same(tries[1], tries[2])) use = 1;
     }
+    // Right, but long or with its wrong turns still in it: written again more cleanly, and kept when it ends in the same place.
+    let text = use < 0 ? null : tries[use].text;
+    if (text && (w.muses(text) || text.length > 2500)) {
+      say(`Tidying the answer to ${q.source}`);
+      const got = await talk.reply(w.askTidy({ question: saved.question, answer: text }));
+      const clean = got.ok ? w.safe(w.shown(got.text)) : '';
+      if (clean && !w.muses(clean) && !maths(clean).length && await same(tries[use], { final: w.finalOf(got.text) })) text = clean;
+    }
     return {
       fixed: use === 1,
       change(now) {
         const there = subsOf(now.mod).flatMap((s) => s.questions).find((x) => x.id === q.id);
         if (!there) return;
         delete there.unchecked;
-        if (use === 1) now.texts[file] = { answer: tries[1].text };
+        if (text && text !== tries[0].text) now.texts[file] = { answer: text };
         if (use < 0) now.setup.checks = [...(now.setup.checks || []), { where: q.source, text: 'Three tries at its answer didn’t agree, so it may be wrong.' }];
       },
     };

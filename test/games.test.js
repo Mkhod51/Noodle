@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mathsProblems } from '../app/js/markdown.js';
-import { copied, deleteDominated, dominatedAnswer, solveGame, solveZeroSum, zeroSumAnswer } from '../app/js/setup/mac/games.js';
+import { copied, equilibriaAnswer, namesIn, pureEquilibria, deleteDominated, dominatedAnswer, solveGame, solveZeroSum, zeroSumAnswer } from '../app/js/setup/mac/games.js';
 
 const last = (text) => text.split('\n').at(-1);
 const num = ({ n, d }) => Number(n) / Number(d);
@@ -69,4 +69,25 @@ test('taking out moves that are only as good is not used to find equilibria', ()
   assert.ok(dominatedAnswer(weak));
   assert.ok(dominatedAnswer([[[3, 3], [2, 1]], [[1, 2], [0, 0]]], { equilibrium: true }));
   assert.equal(dominatedAnswer(weak, { equilibrium: true }), null);
+});
+
+test('pure equilibria are found cell by cell, and the moves keep the names the question gives them', async () => {
+  const table = [[[2, 1], [0, 0]], [[0, 0], [1, 2]]];
+  assert.deepEqual(pureEquilibria(table), [[0, 0], [1, 1]]);
+  assert.match(last(equilibriaAnswer(table, { pure: true })), /There are 2 equilibria in pure strategies: row 1 with column 1, where the payoffs are \$\(2, 1\)\$; row 2 with column 2/);
+  // There is one with mixing as well.
+  assert.equal(equilibriaAnswer(table), null);
+  assert.match(last(equilibriaAnswer([[[1, 0], [0, 1]], [[0, 1], [1, 0]]], { pure: true })), /no equilibrium in pure/);
+  const question = 'Find every Nash equilibrium in pure strategies of the game with payoffs $(2, 1), (0, 0)$ in the first row and $(0, 0), (1, 2)$ in the second.';
+  const talk = (rows) => ({ shaped: async (b) => (b.schema.properties.task ? { task: 'zero-sum: value and mixed strategies' } : { rows }) });
+  assert.match(await solveGame(question, { maths: mathsProblems, talk: talk(table) }), /There are 2 equilibria/);
+  // Read as one number a cell, a row went missing.
+  assert.equal(await solveGame(question.replace('Nash equilibrium', 'solution'), { maths: mathsProblems, talk: talk([[2, 1], [0, 0], [1, 2]]) }), null);
+  const named = '$$\n\\begin{array}{c|ccc}\n & L & M & R \\\\\n\\hline\nT & (3, 1) & (0, 0) & (5, 0) \\\\\nB & (2, 4) & (1, 1) & (4, 3)\n\\end{array}\n$$';
+  assert.deepEqual(namesIn(named, 2, 3), { rows: ['T', 'B'], columns: ['L', 'M', 'R'] });
+  assert.deepEqual(namesIn('| | Left | Right |\n|---|---|---|\n| Up | 1 | 2 |\n| Down | 3 | 4 |', 2, 2), { rows: ['Up', 'Down'], columns: ['Left', 'Right'] });
+  assert.deepEqual(namesIn('The rows are d1: (4, 1), d2: (2, 3).', 2, 2), { rows: ['d1', 'd2'], columns: null });
+  const text = dominatedAnswer([[[3, 1], [0, 0], [5, 0]], [[2, 4], [1, 1], [4, 3]]], { strict: true, names: namesIn(named, 2, 3) });
+  assert.match(text, /Take out \*\*column M\*\*/);
+  assert.match(last(text), /Row T and column L are left/);
 });

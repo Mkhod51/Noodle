@@ -227,12 +227,38 @@ export const askAgain = (subs, question) => ({
 
 // ---------- Answers ----------
 
-export const askAnswer = ({ question, intro, name, seed }) => ({
+// "In the same network", "the graph in Question 3": a question that can't be answered without an earlier one.
+const BACK = /\b(?:in|for|with|from|using|use|of|on|to|under|as|consider|take)\s+(?:the|this|that|these|those)\s+same\b|\b(?:previous|preceding|last|earlier)\s+(?:question|exercise|problem|part)s?\b|\b(?:as|from|of|in)\s+(?:before|above)\b|^\W*(?:now\s+)?(?:repeat|redo)\b/i;
+const OTHER = /\b(?:question|exercise|problem|q)s?\.?\s*(\d+(?:\.\d+)*)/gi;
+// What to read before each of a sheet's questions, or ''. `list` is [{ number, text }] in order.
+export function leansOn(list) {
+  const out = [];
+  for (const [k, { number, text: words }] of list.entries()) {
+    const own = words.replace(/^\W*(?:(?:question|exercise|problem|q)\.?\s*)?[\d.]+[a-z]?\W*/i, '');
+    const named = [...own.matchAll(OTHER)].map((m) => list.findIndex((x) => String(x.number) === m[1])).filter((i) => i >= 0 && i < k && list[i].number !== number);
+    const from = [...new Set(named.length ? named : k && BACK.test(own) ? [k - 1] : [])];
+    out.push(from.map((i) => [out[i], list[i].text].filter(Boolean).join('\n\n')).join('\n\n').slice(0, 2400));
+  }
+  return out;
+}
+// Everything a question may need that isn't in it.
+export const around = (intro, before) => [intro && `THE TOP OF THE SHEET, IN CASE THE QUESTION NEEDS IT\n${intro.slice(0, 1200)}`, before && `THE EARLIER QUESTION IT REFERS TO. DO NOT ANSWER THIS ONE\n${before}`].filter(Boolean).join('\n\n');
+
+export const askAnswer = ({ question, intro, before, name, seed }) => ({
   kind: 'answer',
   system: 'You write worked answers for a university student. Show each step briefly. Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line.',
-  messages: say(`${intro ? `THE TOP OF THE SHEET, IN CASE THE QUESTION NEEDS IT\n${intro.slice(0, 1200)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}`),
+  messages: say(`${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}`),
   most: 1700,
   seed,
+});
+
+// Thinking out loud, which a worked answer shouldn't have in it.
+export const muses = (answer) => /\bwait\b[,.!]|\bhmm+\b|\b(?:let me|let's|let us)\s+(?:re-?\w+|check|test|try|double)\b|\bre-?(?:evaluate|examine|calculate|read)\b|\bactually,|\bon second thought|\?\s*(?:No|Yes)\b/i.test(answer);
+export const askTidy = ({ question, answer }) => ({
+  kind: 'answer',
+  system: 'You tidy worked answers for a university student. Write the same answer again as short, clean steps that lead straight to the result. Leave out wrong turns, doubts, questions to yourself and anything that is not needed. Keep every result and the final answer exactly as they are. Maths is LaTeX between single dollar signs. The last line must be "ANSWER:" followed by the final answer on that same line.',
+  messages: say(`QUESTION\n${question.slice(0, 3000)}\n\nWORKED ANSWER\n${answer.slice(0, 7000)}`),
+  most: 1500,
 });
 
 export const askSame = (question, one, two) => ({
