@@ -497,6 +497,7 @@ test('a question that leans on an earlier one is answered with that one beside i
   assert.equal(shown('It takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n**Answer:** 4');
   assert.equal(shown('Here are the worked solutions for the problems.\n\n### Problem 2\n\nIt takes 4 minutes.\nANSWER: 4'), 'It takes 4 minutes.\n**Answer:** 4');
   assert.equal(level('Edges $s_a = 3$, $a_{bc}$ and $x_i$.', 'Edges sa = 3, abc and x_{i}.'), 'Edges $sa = 3$, $abc$ and $x_i$.');
+  assert.equal(level('There is one when $n$ is $^{+}$even.', 'There is one when n is\neven.'), 'There is one when $n$ is even.');
   assert.equal(level('$x_1 + s_a$', 'x1 + s_{a}, sa'), '$x_1 + s_a$');
   assert.equal(muses('Let us wait for 5 minutes. Let $x$ be the time.'), false);
 });

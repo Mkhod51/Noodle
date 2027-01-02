@@ -228,8 +228,10 @@ export function invents(typedOut, raw) {
   return said.filter((word) => !had.includes(word)).length > 3 + said.length * 0.15;
 }
 
+// A raised sign with nothing under it, "is $^{+}$even", that the page doesn't have.
+const strays = (typedOut, raw) => typedOut.replace(/\$\^\{?([-+*])\}?\$(?=[A-Za-z])/g, (all, sign) => (raw.includes(`^{${sign}}`) ? all : ''));
 // Two letters side by side, such as the edge sa, that were typed out as s with a small a, though the page has them level.
-export const level = (typedOut, raw) => typedOut.replace(/(?<![\\\w])([A-Za-z])_(?:\{([A-Za-z]{1,2})\}|([A-Za-z]))(?![\w}])/g, (all, a, b, c) => (new RegExp(`(?<![A-Za-z])${a}${b ?? c}(?![A-Za-z])`).test(raw) && !raw.includes(`${a}_{${b ?? c}}`) ? `${a}${b ?? c}` : all));
+export const level = (typedOut, raw) => strays(typedOut, raw).replace(/(?<![\\\w])([A-Za-z])_(?:\{([A-Za-z]{1,2})\}|([A-Za-z]))(?![\w}])/g, (all, a, b, c) => (new RegExp(`(?<![A-Za-z])${a}${b ?? c}(?![A-Za-z])`).test(raw) && !raw.includes(`${a}_{${b ?? c}}`) ? `${a}${b ?? c}` : all));
 
 export const askPick = (subs, question) => ({
   kind: 'pick',
