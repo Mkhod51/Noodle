@@ -9,7 +9,7 @@ import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, assessedPart, chapters, findQuestions, findSolutions, headings, nameFrom, sections, titleFrom } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, placeIn, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
-import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, withAnswers, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, sameFinal, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
+import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, withAnswers, level, mended, muses, onlyRight, passes, quizFault, safe, repeats, sameIdea, sameFinal, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
@@ -158,6 +158,8 @@ test('a quiz question has to make sense, and be got right by a try that can’t 
   assert.ok(!sameIdea(edges('How many handshakes are there between $n$ guests?'), edges('How many cups do $n$ guests need?', '$n$')));
   for (const ask of ['What is the answer in the example?', 'What does Theorem 3.1 say?', 'How many cups are in the table above?', 'How long is the way from the kettle to the cup in this network?']) assert.equal(fault({ ask }), 'page', ask);
   for (const ask of ['Which command removes all the rows of the table?', 'How is a page brought in from disk?', 'What is theft under section 2 of the Act?', 'According to the law of demand, what does a higher price do?', 'A graph joins every cup to one pot. How many leaves has this graph?', 'In this graph, ab = 1 and bc = 2. How long is the way from a to c?']) assert.equal(fault({ ask }), null, ask);
+  const kettle = { ...good, right: 'Steam carries the heat away from the kettle.' };
+  assert.ok(repeats(kettle, 'Steam carries heat away from the kettle') && !repeats(kettle, 'Steam is hot, so as it leaves the kettle it carries heat away.') && !repeats(good, 'Two and two make $4$.'));
   assert.equal(fault({ why: 'It is 5. Wait, no.' }), 'thinking');
   assert.equal(fault({ right: '$\\frac{4$' }), 'maths');
   // Maths without its dollars would show as it is typed. A choice that is nothing else gets them, and a sentence is written again.
@@ -526,6 +528,10 @@ test('a question that leans on an earlier one is answered with that one beside i
   assert.equal(shown('It takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n\n**Answer:** 4');
   assert.equal(shown('Here are the worked solutions for the problems.\n\n### Problem 2\n\nIt takes 4 minutes.\nANSWER: 4'), 'It takes 4 minutes.\n\n**Answer:** 4');
   assert.equal(shown('2. Boil it. By the theorem provided, it is hot.\nANSWER: 4'), 'Boil it. By the theorem, it is hot.\n\n**Answer:** 4');
+  assert.equal(shown('Boil it.\n\nANSWER: (a) \\frac{2m}{n} v, (b) 4'), 'Boil it.\n\n**Answer:** (a) $\\frac{2m}{n} v$, (b) 4');
+  assert.equal(safe("So $m v'_1^2 = v'_{2}^2$, not v'_1."), "So $m {v'_1}^2 = {v'_{2}}^2$, not v'_1.");
+  assert.deepEqual(mathsProblems("$m {v'_1}^2$"), []);
+  assert.deepEqual(tidyQuiz({ ...good, right: '9 4', wrong: ['1 3, because the kettle was first.', '4 4', '9 1, since it is hot today.'] }).wrong, ['1 3', '4 4', '9 1']);
   assert.equal(shown('1. Boil it.\n2. Pour it.\n\nANSWER: 4'), '1. Boil it.\n2. Pour it.\n\n**Answer:** 4');
   assert.equal(level('Edges $s_a = 3$, $a_{bc}$ and $x_i$.', 'Edges sa = 3, abc and x_{i}.'), 'Edges $sa = 3$, $abc$ and $x_i$.');
   assert.equal(level('There is one when $n$ is $^{+}$even.', 'There is one when n is\neven.'), 'There is one when $n$ is even.');
