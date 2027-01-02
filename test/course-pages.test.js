@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { courseOn, nearest, notesOn, oddYear, plainly, quotesPages, stretches, wordy } from '../app/js/setup/mac/course.js';
+import { courseOn, nearest, notesOn, oddYear, plainly, quotesPages, stretches, telling, wordy } from '../app/js/setup/mac/course.js';
 import * as w from '../app/js/setup/mac/writing.js';
 
 test('a question of words is told from a sum, a proof or code', () => {
@@ -31,6 +31,11 @@ test('each page is looked at once, and the others only for a question on a sheet
   assert.match(await notesOn('What is $3 + 4$?', sub, async () => ['Adding is counting on.']), /counting on/);
   assert.equal(await notesOn('When did the mill burn?', sub, async () => ['Adding is counting on.']), '');
   assert.deepEqual(asked, ['a.pdf 1-2', 'a.pdf 3-3', 'a.pdf 1-2']);
+});
+
+test('a question to tell about is known from one to work out', () => {
+  for (const t of ['Question 3 Why did wages rise after 1350 in spite of the law? [10]', 'Write short notes on (a) the mill (b) the famine of 1315 to 1317', '2. What do Sources 1 and 2 agree on?', 'State the law of the 14th century on wool.']) assert.ok(telling(t), t);
+  for (const t of ['Exercise 2.1 Pipes ab, bc and ac carry 5, 3 and 2. What is the most that can flow?', 'In the same network, what happens if the pipe ab carries 0?', 'Find the shortest way to the mill.', 'How many trees are there?']) assert.ok(!telling(t), t);
 });
 
 test('a year that is nowhere in the pages is noticed', () => {
