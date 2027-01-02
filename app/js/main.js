@@ -11,6 +11,8 @@ import { createRefs } from './refs.js';
 import { createSettings, assistant } from './settings.js';
 import { watchModel } from './model.js';
 import { connect, createChats } from './chat.js';
+import { createExams } from './exam.js';
+import { questionText } from './questions.js';
 import { sure } from './sure.js';
 import { readRequest, request, problem, NAMES } from './tutor.js';
 import { createListener } from './listen.js';
@@ -23,6 +25,7 @@ import { moduleView, readAllLectures } from './views/module.js';
 import { addView, setupView } from './views/setup.js';
 import { studyView } from './views/study.js';
 import { lectureView } from './views/lecture.js';
+import { examView } from './views/exam.js';
 import { settingsView } from './views/settings.js';
 
 const root = document.getElementById('app');
@@ -83,6 +86,14 @@ const tutor = {
   }),
   openSettings: () => go({ view: 'settings', focus: 'key' }),
 };
+
+// One question to whoever answers, outside any conversation. The whole reply comes at the end.
+function askOnce(body) {
+  let text = '';
+  const running = connected(tutor.who(), body, (more) => { text += more; });
+  return { stop: running.stop, done: running.done.then((result) => ({ ...result, text })) };
+}
+const exams = createExams({ saved, ask: askOnce, textOf: questionText });
 
 const history = [{ view: 'menu' }];
 const visited = new Map();
@@ -210,13 +221,14 @@ function draw(within = false) {
   // A lecture waits behind Settings. Going anywhere else from there closes it.
   if (from?.view === 'settings' && !['settings', 'lecture'].includes(place.view)) window.noodle.lectureClose();
   shown = place;
-  const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, checked, openPlace, go, back, folder, update, setup, reload, state: place, from };
+  const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, checked, exams, openPlace, go, back, folder, update, setup, reload, state: place, from };
   // What you have open is checked before the rest: a subtopic's quiz and answers, or the whole module's.
   if (['module', 'study'].includes(place.view)) setup.onMac.open(mod.code, place.sub);
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
   else if (place.view === 'study') {
     screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file, question: place.question });
   } else if (place.view === 'lecture') screen = lectureView({ ...common, mod, id: place.lecture });
+  else if (place.view === 'exam') screen = examView({ ...common, mod });
   else if (place.view === 'settings') screen = settingsView(common);
   else if (place.view === 'add') screen = addView(common);
   else if (place.view === 'setup') screen = setupView({ ...common, mod });

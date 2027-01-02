@@ -8,6 +8,8 @@ import { countdown, daysUntil, longDate } from '../dates.js';
 import { pace } from '../suggest.js';
 import { byWeek, loadLectures, shortDate } from '../lectures.js';
 import { toInlineHtml } from '../markdown.js';
+import { papersOf } from '../paper.js';
+import { span } from '../exam.js';
 
 // What has been read so far. Each module is read as the app starts, so its page is drawn whole the first time.
 const known = new Map();
@@ -18,7 +20,7 @@ export const readAllLectures = (mods) => mods.forEach(readLectures);
 const LECTURES = ':lectures';
 
 // One module: topics on the right, exam and files on the left.
-export function moduleView({ mod, progress, pins, go, state, settings, from, setup, tutor }) {
+export function moduleView({ mod, progress, pins, go, state, settings, from, setup, tutor, exams }) {
   const openTopic = state.topic ?? (progress.next(mod) || mod.subtopics[0])?.topic.id;
   const exam = progress.exam(mod);
   const q = progress.questions(mod);
@@ -61,11 +63,16 @@ export function moduleView({ mod, progress, pins, go, state, settings, from, set
     h('div', { class: 'mod-hero-text' }, h('span', { class: 'mod-code' }, mod.name ? mod.code : ''), heading),
     percent, strand,
     h('div', { class: 'mod-facts soft num' }, ticked, q.total > 0 && h('span', {}, questionCount(q)), c && h('span', {}, `Confidence ${c.average.toFixed(1)} of 4`)));
+  const papers = papersOf(mod);
+  const sat = exams.sitting()?.mod === mod.id ? exams.sitting() : null;
+  const sit = papers.length > 0 && h('button', { type: 'button', class: 'side-sit', onclick: () => go({ view: 'exam', mod: mod.id }) },
+    h('span', {}, sat ? `Carry on with ${sat.name}` : 'Sit a past paper'), h('span', { class: 'soft num' }, sat ? `${span(Math.max(0, Math.ceil(sat.minutes - sat.used / 60)))} left` : `${papers.length} to choose from`));
   const side = h('aside', { class: 'side' },
     skippedLine,
     h('button', { type: 'button', class: 'side-exam', title: 'Change the exam date', onclick: () => go({ view: 'settings', focus: mod.id }) },
       h('span', { class: 'soft' }, 'Exam'), h('strong', { class: 'num' }, countdown(exam.date)), h('span', { class: 'soft' }, longDate(exam.date)),
       exam.placeholder && h('span', { class: 'placeholder' }, 'Placeholder date'), speed),
+    sit,
     h('nav', { class: 'side-files', 'aria-label': 'Files' }, lectureRow, folderButtons,
       h('button', { type: 'button', class: 'soft', onclick: () => go({ view: 'setup', mod: mod.id }) }, 'Add files or set up')), checking);
 
