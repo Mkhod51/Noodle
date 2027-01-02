@@ -294,7 +294,14 @@ export function mainQuestions(all) {
       return m && !(kind === 'named' && /continue|starts on|overleaf/i.test(l.text)) && !ofEquation(l, p.lines) ? [{ i: l.i, at, y: l.rect[1], x: l.rect[0] - (l.side ? across[at] || l.side : 0), number: kind === 'letter' ? m[1] : numberOf(m[1]), last: place(kind === 'letter' ? m[1] : numberOf(m[1])), text: l.text, bold: !!l.bold }] : [];
     }));
     for (const left of new Set(found.map((f) => Math.round(f.x)))) {
-      const column = found.filter((f) => Math.abs(f.x - left) <= (/^[\w(]/.test(f.text) ? 9 : 20));
+      const column = [];
+      for (const f of found) {
+        const off = Math.abs(f.x - left);
+        const [before] = column.slice(-1);
+        // A question that starts a paragraph is often indented when one after a picture or some code isn't. A step in a list has
+        // the one before it just above it.
+        if (off <= (/^[\w(]/.test(f.text) ? 9 : 20) || (off < 26 && before?.last === f.last - 1 && !found.some((g) => g.i > before.i && g.i < f.i && g.last === f.last - 1 && Math.abs(g.x - f.x) < 5))) column.push(f);
+      }
       let runs = [];
       let run = [];
       for (const f of column) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toLines } from '../app/js/setup/lines.js';
-import { keepsCode, noCode, saying, withCode, withoutCode } from '../app/js/setup/code.js';
+import { keepsCode, mendMinus, noCode, saying, withCode, withoutCode } from '../app/js/setup/code.js';
 import { mathsProblems } from '../app/js/markdown.js';
 import { bare } from '../app/js/setup/mac/writing.js';
 
@@ -10,7 +10,7 @@ const WIDE = 6;
 function page(rows) {
   const items = [];
   rows.forEach(([x, text, number], k) => {
-    const put = (str, at, mono) => items.push({ str, width: str.length * WIDE, transform: [10, 0, 0, 10, at, 700 - k * 14], mono });
+    const put = (str, at, mono) => items.push({ str, width: str.length * WIDE, transform: [10, 0, 0, 10, at, 700 - k * 14], mono: mono && 'mono' });
     if (number !== undefined) put(String(number), 40, false);
     // Each word is a scrap of its own, as LaTeX writes it.
     if (typeof x === 'string') { let at = 60; for (const [word] of x.matchAll(/\S+|\s+/g)) { if (word.trim()) put(word, at, true); at += word.length * WIDE; } } else if (text) put(text, x, false);
@@ -40,4 +40,24 @@ test('code goes back where it was, and is never taken for maths', () => {
   assert.deepEqual(mathsProblems(back), []);
   assert.equal(bare('```\nprintf("\\nhot");\n```'), false);
   assert.equal(noCode('Use `x = $1` twice.').includes('$'), false);
+});
+
+test('code set in ordinary letters with room around each is put back together', () => {
+  const size = 10;
+  const items = [];
+  // Each word in the middle of as many places as it has letters, read with a space between them.
+  const row = (k, indent, words, apart = true) => {
+    let at = 60 + indent * 6;
+    for (const word of words.split(' ')) { items.push({ str: apart ? [...word].join(' ') : word, width: word.length * 6 - 1.8, transform: [size, 0, 0, size, at + 0.9, 700 - k * 14] }); at += (word.length + 1) * 6; }
+    items.push({ str: '', hasEOL: true });
+  };
+  row(0, 0, 'total = 0'); row(1, 0, 'for i in range(4):'); row(2, 4, 'x = 7'); row(3, 4, 'print(total)');
+  const { blocks } = withoutCode(toLines(items, (x, y) => [x, 800 - y]));
+  assert.deepEqual(blocks, ['total = 0\nfor i in range(4):\n    x = 7\n    print(total)']);
+});
+
+test('a minus that a PDF calls "=" is put right', () => {
+  const items = [{ str: 'a = 2', fontName: 'f1' }, { str: '=', fontName: 'f2' }];
+  assert.deepEqual(mendMinus(items, (f) => f === 'f2').map((i) => i.str), ['a = 2', '-']);
+  assert.deepEqual(mendMinus(items, () => false).map((i) => i.str), ['a = 2', '=']);
 });

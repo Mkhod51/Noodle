@@ -1,5 +1,5 @@
 import { gutter } from '../scans.js';
-import { codeOf, codeOn } from './code.js';
+import { codeOf, codeOn, markSpread, pitches } from './code.js';
 
 const round = (n) => Math.round(n * 10) / 10;
 
@@ -95,7 +95,9 @@ function asLine({ list, size }) {
 }
 // Program code is kept as it is laid out, and has no powers in it.
 function coded(lines) {
-  const code = codeOn(lines.map((l) => (l.bits.some((b) => b.mono) || /^\d+$/.test(l.text) ? codeOf(l.bits) : null)));
+  const looks = pitches(lines.flatMap((l) => l.bits));
+  markSpread(lines, looks);
+  const code = codeOn(lines.map((l) => (looks.size && l.bits.some((b) => b.mono) || (looks.size && /^\d+$/.test(l.text)) ? codeOf(l.bits, looks) : null)), lines.map((l) => l.size));
   return lines.map(({ bits, maths, ...l }, k) => ({ ...l, ...(code[k] !== null ? { code: code[k] } : maths && { maths }) }));
 }
 

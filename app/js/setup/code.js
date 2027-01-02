@@ -1,37 +1,101 @@
 // Keeps program code in a file laid out as code: its lines, its indents and nothing else. A PDF only says where each scrap is
 // and whether its letters are all as wide as each other.
 
-// A line's scraps as code, { text, left, wide, number }, or null when they aren't. `bits` are { str, at, to, mono }. `number` is the
-// line's own number in the margin.
-export function codeOf(bits) {
-  const said = bits.filter((b) => b.str.trim()).map(({ str, at, to, mono }) => { const wide = (to - at) / str.length; return { text: str.trim(), at: at + (str.length - str.trimStart().length) * wide, to, wide, mono }; }).sort((a, b) => a.at - b.at);
+// How far apart the letters of each kind of code on a page are, and how wide one is: a Map of a font and its size to
+// { step, letter }. LaTeX often spreads each word over more room than its letters need, with as much space before and after it
+// as between them. A font that only says its letters are all as wide as each other is left out.
+const kindOf = (b) => `${b.mono} ${Math.round(b.size * 2)}`;
+export function pitches(bits) {
+  const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
+  const kinds = new Map();
+  for (const b of bits) if (b.mono && /^\S+$/.test(b.str || '')) { if (!kinds.has(kindOf(b))) kinds.set(kindOf(b), []); kinds.get(kindOf(b)).push({ n: b.str.length, w: b.to - b.at }); }
+  // Whole lines of it, each as wide as its number of letters says.
+  const even = (kind, step) => { const long = bits.filter((b) => b.mono && b.str?.length > 3 && kindOf(b) === kind); return long.length > 1 && long.every((b) => Math.abs((b.to - b.at) / b.str.length - step) < step * 0.015); };
+  const out = new Map();
+  for (const [kind, all] of kinds) {
+    const many = all.filter((b) => b.n > 1);
+    const letter = middle(all.filter((b) => b.n === 1).map((b) => b.w)) || middle(many.map((b) => b.w / b.n));
+    const steps = many.map(({ n, w }) => letter + ((w - n * letter) * (n + 1)) / ((n - 1) * n));
+    const step = middle([...steps]) || letter;
+    if (letter > 0 && step > letter * 0.97 && steps.filter((x) => Math.abs(x - step) < step * 0.04).length >= steps.length * 0.7) out.set(kind, { letter, step, sure: many.length > 2 || even(kind, step) });
+  }
+  // Comments and keywords are often in a slanted or bold one, with too little of it on the page to tell by itself.
+  const sizeOf = (kind) => kind.split(' ').at(-1);
+  const sure = new Map([...out].filter(([, look]) => look.sure).map(([kind, look]) => [sizeOf(kind), look]));
+  for (const kind of new Set(bits.filter((b) => b.mono).map(kindOf))) {
+    const look = sure.get(sizeOf(kind));
+    const mine = bits.filter((b) => b.mono && b.str.trim() && kindOf(b) === kind);
+    if (!out.get(kind)?.sure && look && mine.filter((b) => Math.abs((b.to - b.at - look.letter) / look.step + 1 - b.str.length) < Math.max(0.3, b.str.length * 0.04)).length >= mine.length * 0.7) out.set(kind, look);
+  }
+  return out;
+}
+// The reader takes the room between spread letters for spaces. They go when what is left fits the scrap's width.
+function unspread(str, width, { step, letter }) {
+  const tight = str.replace(/ /g, '');
+  const room = Math.round((width - letter) / step) + 1;
+  return tight.length < str.length && str.length > room && Math.abs(tight.length - room) < Math.abs(str.length - room) ? tight : str;
+}
+
+// LaTeX sets code in the letters of the text around it unless it is told not to, each in the middle of a place of its own, so that
+// "print" is read as "p r i n t". Marks the scraps of such lines as code, and adds how far apart their letters are to `looks`.
+const APART = /(?<!\S)(?:[a-z] ){3,}[a-z](?!\S)/;
+// As in "( 9 )" and "[ 0 ]".
+const MARKS = /^(?=.*[A-Za-z\d])(?=.*[()[\]{}:;,])\S(?: \S){2,}$/;
+export function markSpread(lines, looks) {
+  const places = (b) => (b.to - b.at - b.size * 0.42) / (b.size * 0.6) + 1;
+  const apart = (b) => (APART.test(b.str) || MARKS.test(b.str.trim())) && Math.abs(places(b) - b.str.replace(/ /g, '').length) < 0.8 + b.str.length * 0.02;
+  const fits = (b) => !b.str.trim() || apart(b) || Math.abs(places(b) - b.str.length) < 0.75 || Math.abs(places(b) - b.str.replace(/ /g, '').length) < 0.75;
+  const bare = lines.map((l) => l.bits.filter((b) => b.str.trim() && !(b.mono && looks.has(kindOf(b)))));
+  const found = bare.map((bits) => bits.some(apart));
+  // Code has words in it. Formulas on lines of their own are set apart as well.
+  const said = bare.filter((_, k) => found[k]).map((bits) => bits.map((b) => b.str.replace(/ /g, '')).join(' '));
+  if (said.length < 2 || said.filter((t) => /[a-z]{3}/.test(t)).length < said.length * 0.3) return;
+  const size = Math.round(Math.max(...bare[found.indexOf(true)].map((b) => b.size)) * 2) / 2;
+  // A short line between them, such as "x = 7", has nothing in it that is set apart.
+  const near = (k) => found[k - 1] || found[k + 1];
+  for (let again = 0; again < 3; again += 1) bare.forEach((bits, k) => { if (!found[k] && near(k) && bits.length && bits.some((b) => Math.abs(b.size - size) < 0.6) && bits.every((b) => b.size < size * 0.8 || fits(b))) found[k] = true; });
+  bare.forEach((bits, k) => { if (found[k]) for (const b of bits) if (Math.abs(b.size - size) < 0.6) { b.mono = 'spread'; looks.set(kindOf(b), { letter: b.size * 0.42, step: b.size * 0.6, sure: true }); } });
+}
+
+// A line's scraps as code, { text, left, wide, number }, or null when they aren't. `bits` are { str, at, to, mono, size }, where `mono`
+// is the font when its letters are all as wide as each other. `number` is the line's own number in the margin, and `looks` is
+// pitches() for the page.
+export function codeOf(bits, looks) {
+  const said = bits.filter((b) => b.str.trim()).map((b) => {
+    const look = b.mono && looks.get(kindOf(b));
+    const wide = look ? look.step : (b.to - b.at) / b.str.length;
+    const text = look ? unspread(b.str.trim(), b.to - b.at, look) : b.str.trim();
+    const word = /^\w+/.exec(text)?.[0].length || 1;
+    return { text, look, wide, to: b.to, at: b.at + (b.str.length - b.str.trimStart().length) * wide - (look ? ((look.step - look.letter) * word) / (word + 1) : 0) };
+  }).sort((a, b) => a.at - b.at);
   const [first, next] = said;
-  const number = first && /^\d{1,4}$/.test(first.text) && (!next || next.at - first.to > first.wide * 0.8) ? Number(first.text) : null;
+  const number = first && /^\d{1,4}$/.test(first.text) && (!next || next.at - first.to > next.wide * 0.8) ? Number(first.text) : null;
   const own = number === null ? said : said.slice(1);
-  const long = (list) => list.reduce((n, b) => n + b.text.length, 0);
   if (!own.length) return number === null ? null : { text: '', left: null, wide: null, number, first };
-  if (long(own.filter((b) => b.mono)) < long(own) * 0.8) return null;
-  const wide = own.map((b) => b.wide).sort((a, b) => a - b)[Math.floor(own.length / 2)];
-  if (!(wide > 0)) return null;
-  return { ...laid(own, wide), wide, number, first };
+  const long = (list) => list.reduce((n, b) => n + b.text.length, 0);
+  const main = own.reduce((a, b) => (b.look && (!a || b.text.length > a.text.length) ? b : a), null);
+  if (!main || long(own.filter((b) => b.look)) < long(own) * 0.8) return null;
+  return { ...laid(own, main.wide), wide: main.wide, number, first };
 }
 function laid(bits, wide) {
   const left = bits[0].at;
   let text = '';
   for (const b of bits) text = text.padEnd(Math.round((b.at - left) / wide)) + b.text;
-  return { text, left };
+  return { text: text.replace(/−/g, '-'), left };
 }
 
 const LOOKS = /[;{}=()[\]<>#:]|^\s*(?:return|else|end|begin|if|for|while|do|then|import|select|from|where)\b/i;
 // What each line of a page is as code, with the indents all counted from the same place, or null for the lines that aren't.
 // `found` is codeOf() for each.
-export function codeOn(found) {
+export function codeOn(found, sizes = []) {
   const out = found.map(() => null);
+  const size = (k) => sizes[k] ?? 0;
   for (let from = 0; from < found.length; from += 1) {
-    if (!found[from]?.text) continue;
+    // The end of a sentence above numbered code isn't in it.
+    if (!found[from]?.text || (found[from].number === null && found[from + 1]?.number === 1)) continue;
     let to = from;
     // A line with only its number on it is an empty line of the code.
-    while (found[to + 1] && (found[to + 1].text || (found[to + 1].number !== null && found[to + 2]))) to += 1;
+    while (found[to + 1] && ((found[to + 1].text && Math.abs(size(to + 1) - size(from)) <= size(from) * 0.03) || (!found[to + 1].text && found[to + 1].number !== null && found[to + 2]))) to += 1;
     while (!found[to].text) to -= 1;
     const run = found.slice(from, to + 1);
     const full = run.filter((c) => c.text);
@@ -49,6 +113,15 @@ export function codeOn(found) {
 
 // What a line says, in the fullest way known.
 export const saying = (l) => l.code ?? (l.maths || l.text);
+
+// LaTeX's text minus sits where "=" does in its font, and when that font is drawn as pictures the PDF says "=". It is then the only
+// thing in the font. `drawn(name)` says whether a font is pictures.
+export function mendMinus(items, drawn) {
+  const only = new Map();
+  for (const i of items) if (i.str?.trim()) only.set(i.fontName, (only.get(i.fontName) ?? true) && /^[=\s]+$/.test(i.str));
+  const minus = new Set([...only].filter(([name, yes]) => yes && drawn(name)).map(([name]) => name));
+  return minus.size ? items.map((i) => (minus.has(i.fontName) ? { ...i, str: i.str.replace(/=/g, '-') } : i)) : items;
+}
 
 const HOLD = (k) => `[CODE ${k}]`;
 const HELD = /\\?\[CODE (\d+)\\?\]/g;
