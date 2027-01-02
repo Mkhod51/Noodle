@@ -180,7 +180,7 @@ All defined in `app/preload.cjs`. "Page" is the main page, "card" the lecture ca
 
 ## progress.json
 
-One JSON object in the user data folder (`~/Library/Application Support/Noodle/` on the Mac). `app/main/store.cjs` writes it 250 ms after the last change, through a `.tmp` file, keeping the last good copy as `progress.json.bak`. Every `save(key, value)` replaces that whole key.
+One JSON object in the user data folder (`~/Library/Application Support/Noodle/` on the Mac). `app/main/store.cjs` writes it 250 ms after the last change, through a `.tmp` file, keeping the last good copy as `progress.json.bak`. A save that fails, such as on a full disk, is said once and tried again every 5 seconds. Every `save(key, value)` replaces that whole key.
 
 | Key | Shape | Owner |
 | --- | --- | --- |
@@ -209,7 +209,7 @@ A ref is `{ mod, sub }` or `{ mod, file }`.
 
 Never change:
 
-- A module, subtopic or question `id`. Ticks, ratings, places and quiz files hang on them.
+- A module, subtopic or question `id`. Ticks, ratings, places and quiz files hang on them. A module that is taken away keeps its ticks, so `library.add()` never gives its `id` to a new one.
 - The key names and shapes above, unless old files still load.
 - A course file's path without need: pins, recent and places store it.
 
@@ -241,7 +241,7 @@ assets/<CODE>/
 
 `position` is the order on the main menu. A topic with `basic` stands in for a lecture file no AI has read yet. `module.json.bak` is the version before the last change.
 
-`file` paths start with the module code. A subtopic with notes or textbook pages has a quiz (`hasQuiz`). Text files are read once per run and kept (`course.js`), as are PDFs (`pdf.js`).
+`file` paths start with the module code. A subtopic with notes or textbook pages has a quiz (`hasQuiz`). Text files are read once per run and kept (`course.js`). An open PDF takes about 20 MB, so `pdf.js` closes the ones nothing is showing, apart from the last six.
 
 `lectures.json` is `{ lectures: [{ id, number, week, date, time?, title, extra?, topics?, notes: [path], url }] }`. `url` is an `https://echo360.org.uk/lesson/...` address. `title` and `topics` may hold `$LaTeX$`. `npm run lectures` builds it from a markdown table (`scripts/lib/lectures.js`). `app/js/lectures.js` reads it, and the module page lists it by week.
 
@@ -250,7 +250,7 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 ## Setting up a module
 
 0. The student says how they get the files (`GET` in `views/setup.js`). For downloads, `library.arrived()` lists new PDFs, zips and folders in Downloads, only after they press a button. An AI in their own browser gets `app/setup/fetching.md`; Noodle never opens the university's site or sees a sign-in.
-1. `library.bring()` copies the files in, or `library.scanned()` makes a PDF of scanned pages (`main/paper.cjs`). `addFiles()` in `js/setup/steps.js` guesses each one's kind from its name (`kinds.js`) and makes a basic topic of each lecture file.
+1. `library.bring()` copies the files in, skipping any that are there already under another name (`there`), or `library.scanned()` makes a PDF of scanned pages (`main/paper.cjs`). `addFiles()` in `js/setup/steps.js` guesses each one's kind from its name (`kinds.js`) and makes a basic topic of each lecture file.
 2. `nextStep()` works out the next part from what is saved: notes, then textbook, questions, solutions and missing answers. Nothing about a part is kept in memory, so setup can stop and carry on at any time, and with a different AI. New files only add parts.
 3. `promptFor()` puts together that part's sections of `app/setup/guide.md`, the subtopics so far and the text of the pages, with every line of a sheet numbered (Q1, Q2) so an AI can point at lines instead of measuring.
 4. `useReply()` checks the reply. It must carry the part's four letter code and reach END. Every page and every line that looks like a question must be used or skipped, ids must exist, maths must draw in KaTeX, and quizzes must have one right choice. Any problem means nothing is saved, and `fixPrompt()` words what to send back.
