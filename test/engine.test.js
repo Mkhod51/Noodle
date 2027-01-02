@@ -123,9 +123,12 @@ test('a reply can be held to a shape, and its first letter weighed', async () =>
   const { engine, seen } = make(() => reply(`data: ${JSON.stringify({ choices: [{ delta: { content: 'B' }, logprobs: { content: [{ top_logprobs: top }] }, finish_reason: 'length' }] })}\n\n`));
   assert.deepEqual(await engine.ask(1, { messages: body.messages, letters: true, most: 1 }, () => {}), { ok: true, letters: { B: -0.1, A: -2 } });
   await engine.ask(1, { messages: body.messages, schema: { type: 'string' }, seed: 3 }, () => {});
-  const [one, two] = seen.asked.map((x) => x.body);
+  await engine.ask(1, { messages: body.messages, think: true, most: 5800 }, () => {});
+  const [one, two, three] = seen.asked.map((x) => x.body);
   assert.ok(one.logprobs && one.max_tokens === 1 && one.temperature === 0 && one.messages[0].role === 'user');
   assert.equal(two.chat_template_kwargs.enable_thinking, false);
+  // A think leaves room for the reply.
+  assert.deepEqual([two.reasoning_budget_tokens, three.chat_template_kwargs.enable_thinking, three.reasoning_budget_tokens], [undefined, true, 4300]);
   assert.deepEqual([two.response_format.json_schema.schema, two.seed, two.temperature > 0], [{ type: 'string' }, 3, true]);
   engine.close();
 });

@@ -8,6 +8,8 @@ const QUIET = 120000;
 // Room for the instructions, a page and a few messages. More would only take more memory.
 const ROOM = 8192;
 const LONGEST = 1024;
+// Kept back for the reply when it thinks first.
+const REPLY = 1500;
 // How many texts are compared in one go.
 const BATCH = 16;
 
@@ -130,6 +132,8 @@ function createEngine({ bin, model, spawn, part = 'model', fetch = globalThis.fe
         ...(letters && { logprobs: true, top_logprobs: 12 }),
         // Thinking first takes this small model minutes, so nobody who is waiting gets it.
         chat_template_kwargs: { enable_thinking: !!think },
+        // It has to stop in time to write the reply, or there is none.
+        ...(think && { reasoning_budget_tokens: Math.max(0, (most || LONGEST) - REPLY), reasoning_budget_message: '\nThat is enough thinking. I will write the answer now.\n' }),
       }, signal);
       // The conversation no longer fits.
       if (res.status === 400) return { ok: false, why: 'full' };
