@@ -69,6 +69,12 @@ export function guessKind(from, pages = 0, start = null) {
 export const looksDue = (from, start = null) => /\b(assignments?|course ?works?|cw ?\d+)\b/i.test(spaced(from.split('/').at(-1)))
   || /\b(assessed|worth \d+ ?%|hand (it )?in by|submit (it |your \w+ )?by|deadline)/i.test(start?.lines.slice(0, 12).join('\n') || '');
 
+// A file that holds the questions too, such as "Sheet 3 with solutions": its name without that part. Otherwise null.
+export function withSolutions(from) {
+  const less = from.replace(/[\s_\-(]+(with|and|incl|including|\+|&)[\s_\-.]*(the[\s_\-]+)?(worked[\s_\-]+|model[\s_\-]+)?(solutions?|answers?|sols?)\b\)?/i, '');
+  return less === from ? null : less;
+}
+
 // A file's name without the words for solutions, the module's code, and what a browser or a person adds to a later copy.
 const core = (file) => spaced(file.split('/').at(-1)).replace(CODE, '').toLowerCase()
   .replace(/\b(solutions?|sols?|solns?|answers?|ans|mark ?schemes?|model|worked|key|with|and|the|for|to|of|final|copy|v ?\d+)\b|\(\d+\)$/g, ' ')

@@ -8,9 +8,9 @@ import { createRunner } from './runner.js';
 import { choose } from './mac/maker.js';
 import { lasting } from './mac/talk.js';
 import { createMacRunner } from './mac/runner.js';
-import { guessKind, looksDue, titleOf } from './kinds.js';
+import { titleOf } from './kinds.js';
 import { createCount, createPace } from './pace.js';
-import { addFiles, arrange, emptySetup, progressOf } from './steps.js';
+import { addFiles, arrange, emptySetup, progressOf, sortFile } from './steps.js';
 
 const BREAK = 15 * 60 * 1000;
 const nameOf = (file) => file.split('/').at(-1);
@@ -93,8 +93,7 @@ export function createSetup(noodle, { changed, fixed = () => {}, saved }) {
         // What a scan is for can be told better once it has been read, unless the student has said or it is being set up.
         const was = fresh.get(file);
         if (!scans || !start || !was || now.kind !== was.kind || now.read || onMac.state.code === code) continue;
-        now.kind = guessKind(was.from, now.pages, start);
-        if (now.kind === 'sheet' && looksDue(was.from, start)) now.due = true;
+        sortFile(setup, file, was.from, start);
         arrange(mod, setup);
       }
       found.clear();

@@ -37,6 +37,14 @@ test('a lecture can have any of the other words in its title', () => {
   for (const name of ['Formula sheet', 'Assessment brief', 'Coursework marking criteria']) assert.equal(guessKind(`${name}.pdf`), 'other', name);
 });
 
+test('a file with both questions and solutions is a sheet, unless the sheet is there on its own', () => {
+  const kinds = (...names) => { const setup = emptySetup(); addFiles({ id: 'm1', code: 'M1', topics: [], files: [] }, setup, names.map((n) => ({ file: `M1/files/${n}.pdf`, pages: 2 }))); return Object.values(setup.files).map((f) => f.kind); };
+  assert.deepEqual(kinds('Problem Set 4 with solutions'), ['sheet']);
+  assert.deepEqual(kinds('Sheet 3 with solutions', 'Sheet 3'), ['solutions', 'sheet']);
+  assert.deepEqual(kinds('Exam 2020 (and answers)', 'Exam 2019'), ['paper', 'paper']);
+  assert.deepEqual(kinds('PS4 solutions'), ['solutions']);
+});
+
 test('solutions find their sheet however the two are named, and never another kind of sheet', () => {
   const sheets = ['MA106_PS3.pdf', 'MA106_PS10.pdf', 'Tutorial 3.pdf', 'Exam 2019.pdf'];
   for (const [name, sheet] of Object.entries({ 'PS3 solutions': 0, 'ps03_Solutions_v2': 0, 'Problem set 3 solutions (1)': 0, 'PS10sol': 1, 'Tutorial3_ans': 2, '2019 mark scheme': 3 })) assert.equal(sheetFor(`${name}.pdf`, sheets), sheets[sheet], name);

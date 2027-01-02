@@ -2,7 +2,7 @@
 // what the module gains. Every way of using an AI goes through here, so they all get the same instructions
 // and the same checks. Nothing here touches the screen or the disk.
 import { parseQuiz } from '../quiz.js';
-import { guessKind, groupFiles, looksDue, sheetFor, titleOf } from './kinds.js';
+import { guessKind, groupFiles, looksDue, sheetFor, titleOf, withSolutions } from './kinds.js';
 import { cropArea, cropLines } from './crop.js';
 import { areaOf, isNone, ranges, readReply } from './reply.js';
 
@@ -19,13 +19,23 @@ export const emptySetup = () => ({ files: {}, checks: [] });
 // Puts files into a module: one topic for each lecture file, so there is something to study straight away. `start` is what
 // a file's first page says, when it could be read.
 export function addFiles(mod, setup, files) {
-  for (const { file, from = file, pages, start } of files) {
-    if (setup.files[file]) continue;
-    const kind = guessKind(from, pages, start);
-    // Work that sounds assessed starts as still to hand in. The student can untick it.
-    setup.files[file] = { kind, pages, ...(kind === 'sheet' && looksDue(from, start) && { due: true }) };
-  }
+  const fresh = files.filter(({ file }) => !setup.files[file]);
+  for (const { file, pages } of fresh) setup.files[file] = { kind: 'other', pages };
+  // Twice, because what a file with solutions is depends on which sheets there are.
+  for (let round = 0; round < 2; round += 1) for (const { file, from = file, start } of fresh) sortFile(setup, file, from, start);
   return arrange(mod, setup);
+}
+
+// Works out what a file is for. Work that sounds assessed starts as still to hand in, and the student can untick it.
+export function sortFile(setup, file, from, start) {
+  const f = setup.files[file];
+  f.kind = guessKind(from, f.pages, start);
+  // Nobody has the questions on their own, so they are read from the file that has both.
+  const less = f.kind === 'solutions' && !pairOf(setup, file) && withSolutions(from);
+  const kind = less && guessKind(less, f.pages, start);
+  if (['sheet', 'paper'].includes(kind)) f.kind = kind;
+  delete f.due;
+  if (f.kind === 'sheet' && !less && looksDue(from, start)) f.due = true;
 }
 
 // Brings the module in line with what each file is for.
