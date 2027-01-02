@@ -105,7 +105,8 @@ export function createPane({ mod, sub, progress, settings, active, file, at, kep
       : tab.kind === 'quiz' ? await quizDoc(mod, sub, { onAnswered, tutor, checked })
       : tab.kind === 'file' ? await fileDoc(viewer, mod, tab.file, scroller)
         : pagesDoc(viewer, mod, sub[tab.kind], openFile);
-    if (mine !== turn) return;
+    // Another tab was chosen while this one was being made.
+    if (mine !== turn) { doc.destroy?.(); return; }
     scroller.replaceChildren(doc);
     zoom();
     if (tab.page) {

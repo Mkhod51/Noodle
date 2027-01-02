@@ -45,7 +45,7 @@ export function studyView({ mod, sub, file, question, progress, settings, places
     const now = progress.toggleDone(mod, sub);
     drawDone();
     skip.show();
-    if (!now) { closePop(); play('untick'); return; }
+    if (!now) { clearTimeout(leaving); closePop(); play('untick'); return; }
     const after = neighbour(mod, sub, 1);
     progressPop({ mod, progress, next: settings.get('after') === 'next' ? null : after, open: () => move(1) });
     // Long enough to see the button change before the page does.
