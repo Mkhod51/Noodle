@@ -87,7 +87,9 @@ export const oddYear = (answer, from) => (answer.match(/(?<![\d.,])(?:1\d|20)\d\
 // that can go without changing anything else.
 const PLACE = '(?:the|this|these|your) (?:(?:provided|given|supplied|course) )*(?:text|passage|extract|pages?|facts?|notes|material|course|source pack|summary)(?: (?:above|provided|given))?';
 const SAYS = '(?:\\w+ly )?(?:say|state|explain|note|mention|describe|indicate|highlight|show|suggest|emphasi[sz]e)s?';
-const LEAD = new RegExp(`(^|[.!?:]\\s+|\\n\\s*)(?:(?:as (?:\\w+ly )?(?:noted|described|stated|mentioned|explained|discussed|shown|outlined|highlighted|indicated) in|according to|based on) ${PLACE}|as ${PLACE} ${SAYS}),\\s+(\\S)`, 'gi');
+// The student doesn't know what Definition 3.1.1 is either.
+const NUMBERED = '(?:the )?(?:definition|theorem|lemma|corollary|proposition|section|example|figure|chapter|page) \\d+(?:\\.\\d+)*';
+const LEAD = new RegExp(`(^|[.!?:]\\s+|\\n\\s*)(?:(?:as (?:\\w+ly )?(?:noted|described|stated|mentioned|explained|discussed|shown|outlined|highlighted|indicated) in|according to|based on) (?:${PLACE}|${NUMBERED})|as ${PLACE} ${SAYS}),\\s+(\\S)`, 'gi');
 const THAT = new RegExp(`(^|[.!?:]\\s+|\\n\\s*|,\\s+(?:(?:and|but|while|although|whereas|because)\\s+)?)${PLACE} ${SAYS} that (\\S)`, 'gi');
 const starts = (_, before, first) => before + (before.startsWith(',') ? first : first.toUpperCase());
 export const plainly = (answer) => answer.replace(LEAD, starts).replace(THAT, starts);

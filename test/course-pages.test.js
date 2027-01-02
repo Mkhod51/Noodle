@@ -46,6 +46,7 @@ test('a year that is nowhere in the pages is noticed', () => {
 test('where an answer has something from is left out of it', () => {
   assert.equal(plainly('As noted in the course material, it came first to ports. The text explicitly states that wages rose, and the text notes that prices did too.\n\nAccording to the provided text, the miller left.'),
     'It came first to ports. Wages rose, and prices did too.\n\nThe miller left.');
+  assert.equal(plainly('According to Definition 3.1.1, a flow is kept at every corner.'), 'A flow is kept at every corner.');
   const kept = 'The chronicle states that the gates were shut. According to Source B, mills stood still.';
   assert.equal(plainly(kept), kept);
 });

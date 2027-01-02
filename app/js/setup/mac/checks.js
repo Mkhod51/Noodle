@@ -55,7 +55,7 @@ const quiz = {
     say(`Explaining the answers in the quiz on ${sub.name}`);
     for (const q of good) {
       const said = await talk.written(w.askWhy(q, await beside(q)), '', (why) => w.quizFault({ ...q, why }, maths));
-      q.why = said ? w.tidyQuiz({ ...q, why: said }).why : w.onlyRight(q);
+      q.why = said ? w.tidyQuiz({ ...q, why: plainly(said) }).why : w.onlyRight(q);
     }
     return {
       gone,
