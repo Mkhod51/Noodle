@@ -1,6 +1,7 @@
 // What the study assistant is told: its instructions, the question or page, and the conversation so far.
 // Pure, so it can be tested without a screen or the internet.
 import { chooseWords, clock, startOf } from './lecture-context.js';
+import { hideStars } from './stream.js';
 
 const STYLE = `Style:
 - Plain, friendly English, usually under 120 words. No headings, praise or emojis.
@@ -221,11 +222,7 @@ export function readable(text, finished = true) {
     if (open < 0) { open = i; mark = now; } else if (now === mark || mark === '$') open = -1;
     if (now === '$$' && (open === i || mark === '$$')) i += 1;
   }
-  const shown = open < 0 ? tidy : tidy.slice(0, open);
-  // Bold that hasn't ended yet would show its stars.
-  const from = Math.max(shown.lastIndexOf('\n\n'), 0);
-  const stars = shown.slice(from).split('**');
-  return stars.length % 2 ? shown : shown.slice(0, from) + stars.slice(0, -1).join('**') + stars.at(-1);
+  return hideStars(open < 0 ? tidy : tidy.slice(0, open));
 }
 
 // Copies out a page of handwriting, so it can be checked as text. Marking straight from a photo misses mistakes.

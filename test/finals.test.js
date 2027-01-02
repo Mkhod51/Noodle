@@ -11,6 +11,8 @@ test('a worked answer is held against what the official one comes to', () => {
   const official = '(a) $36.8\\,\\mathrm{J}$, $-12.7\\,\\mathrm{J}$ (b) $4.00\\,\\mathrm{m\\,s^{-1}}$';
   assert.equal(reaches('(a) gravity does $36.79$ J and friction takes $12.74$ J. (b) $4.0\\,\\mathrm{m\\,s^{-1}}$', official), true);
   assert.equal(reaches('(a) $36.8$ J and $12.7$ J (b) $4.95\\,\\mathrm{m\\,s^{-1}}$', official), false);
+  assert.equal(reaches('(a) $37$ J and $-13$ J (b) $4.0$ m/s', official), true);
+  assert.equal(reaches('(a) $37$ J and $-12$ J (b) $4$ m/s', official), false);
   assert.equal(reaches('The force is $90\\,\\mathrm{kN}$.', '$9.0\\times10^{4}\\,\\mathrm{N}$'), true);
   assert.equal(reaches('$9.0 \\times 10^{3}$ N', '$9.0\\times10^{4}\\,\\mathrm{N}$'), false);
   assert.equal(reaches('60\\% of it is lost', '$0.60$'), true);

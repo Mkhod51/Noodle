@@ -35,7 +35,7 @@ const RULES = [
   ['textbook', /\b(text ?book|course ?book)\b/i],
   ['sheet', /\b(problems?|sheets?|exercises?|worksheets?|assignments?|course ?works?|tutorials?|seminars?|home ?works?|quiz(zes)?|labs?|ps ?\d+|es ?\d+|ex ?\d+|hw ?\d+|cw ?\d+|tut ?\d+)\b/i],
   ['paper', /\b(exams?|examinations?|papers?(?! [a-z]{3})|past (papers?|questions?)|class tests?|mocks?|specimen|mid ?terms?)\b/i],
-  ['sheet', /\b(questions|(example|support) class(es)?)\b/i],
+  ['sheet', /\b(questions|(example|support) class(es)?|(?:assessed|assessment) \w+|(?:essays?|assessments?)(?: \d+| questions?| titles?| topics?)?$)\b/i],
   ['notes', /\b(lectures?|lecs?|notes?|slides?|chapters?|ch ?\d+|weeks?|wk ?\d+|topics?|l ?\d+|units?|handouts?)\b/i],
   // "Final" is more often the last version of something than an exam.
   ['paper', /\bfinals?\b/i],
@@ -46,7 +46,7 @@ const RULES = [
 // What a file says it is on its first page: { lines, wide }, where wide is a page shaped like a slide.
 const HEADS = [
   ['solutions', /\b(solutions?|model answers?|mark ?scheme)\b/i],
-  ['sheet', /\b(problem (sheet|set)|exercises?|work ?sheet|exercise sheet|tutorial|home ?work|course ?work|assignment|(extra|more|further) (practice|problems|questions)|practice (questions|problems))\b/i],
+  ['sheet', /\b(problem (sheet|set)|exercises?|work ?sheet|exercise sheet|tutorial|home ?work|course ?work|assignment|assessed (essay|work|problems|questions)|essay (questions|titles|topics)|(extra|more|further) (practice|problems|questions)|practice (questions|problems))\b/i],
   ['notes', /\b(lecture|notes|chapter|slides)\b/i],
   ['other', /\bmodule (information|guide|outline|handbook)\b|\bsyllabus\b|\btimetable\b/i],
 ];

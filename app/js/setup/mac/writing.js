@@ -2,8 +2,10 @@
 // It is a small model, so it only ever gets one small thing to do at a time. `kind` is for timing them, see ../pace.js.
 import { noCode } from '../code.js';
 import { readReply } from '../reply.js';
+import { stretches } from './course.js';
 import { parted, wantsCode } from './listings.js';
 import { agree, chances, worth, wrongOrder, wrongSums } from './sums.js';
+import { dollared, powers } from './typed.js';
 
 const text = (most) => ({ type: 'string', maxLength: most });
 const shape = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
@@ -35,7 +37,7 @@ export const askTopic = ({ file, start, names }) => ({
 
 export const askQuiz = ({ name, goal, pages, had = [], seed }) => ({
   kind: 'quiz',
-  system: `You write quizzes for students from lecture pages. ${MATHS}\n\nPAGES\n${pages.slice(0, 4800)}`,
+  system: `You write quizzes for students from lecture pages. ${MATHS}\n\nPAGES\n${stretches(pages, 6000, seed > 20 ? seed - 20 : 0)}`,
   messages: say(`Write exactly three multiple choice questions on "${name}"${goal ? ` (${goal})` : ''}. Each is about a different idea from the pages. It tests an idea, a condition or a small calculation, makes sense without the pages, and has one right choice and three wrong ones that are real mistakes. Every choice is under 15 words, and the right one is no longer or more careful than the wrong ones. Write every choice out in full, never as a letter such as A or B. "why" explains the answer to the student in one or two sentences.${/```/.test(pages) ? ' When a question is about code on the pages, say which by a name in it. The code is shown under your question.' : ''}${had.length ? `\n\nAsk something different from these:\n${had.map((q) => `- ${parted(q.ask)[0].slice(0, 160)}`).join('\n')}` : ''}`),
   schema: list(shape({ ask: text(500), right: text(220), wrong: list(text(220), 3), why: text(450) }), 3),
   most: 1500,
@@ -49,10 +51,11 @@ const place = (q, seed = 0) => ([...q.ask].reduce((n, c) => (n * 31 + c.codePoin
 const laidOut = (q, seed = 0) => { const all = q.wrong.map((_, i) => q.wrong[(i + seed) % q.wrong.length]); all.splice(place(q, seed), 0, q.right); return all; };
 
 // Somebody who hasn't seen the answer tries the question, and judges every choice.
-export const askCheck = (q, seed) => ({
+// `pages` are for a question about what they say, which can't be known without them.
+export const askCheck = (q, seed, pages = '') => ({
   kind: 'check',
-  system: 'You check multiple choice questions for a university quiz. Solve the question yourself first. Then judge every choice in turn: is it a correct answer to the question as written? Use at most 120 words in all. Zero, one or several choices may be correct. The last line must be "CORRECT:" followed by the letters of all correct choices, or "CORRECT: none".',
-  messages: say(`${q.ask}\n\n${laidOut(q, seed).map((c, i) => `${LETTERS[i]}. ${c}`).join('\n')}`),
+  system: 'You check multiple choice questions for a university quiz. ' + (pages ? 'The pages it is about come first: go by them, and never assume that the question is right. ' : '') + 'Solve the question yourself first. Then judge every choice in turn: is it a correct answer to the question as written? Use at most 120 words in all. Zero, one or several choices may be correct. The last line must be "CORRECT:" followed by the letters of all correct choices, or "CORRECT: none".',
+  messages: say(`${pages && `PAGES\n${pages}\n\nQUESTION\n`}${q.ask}\n\n${laidOut(q, seed).map((c, i) => `${LETTERS[i]}. ${c}`).join('\n')}`),
   most: 700,
   seed,
 });
@@ -148,9 +151,11 @@ function dollars(choice) {
   return `$${latex ? choice : choice.replace(NAMED, '\\$1').replace(/\s*\*\s*/g, ' \\cdot ').replace(POWER, (_, a, b) => `^{${a ?? b}}`)}$`;
 }
 // Some models add to a wrong choice the reason it is wrong, which would give the answer away.
-const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incorrect|Wrong)\b.{10,}$/, '');
+// So does saying how each was worked out, as in "500 J, obtained by multiplying the mass as well".
+const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incorrect|Wrong)\b.{10,}$/, '')
+  .replace(/^(.*\d.*?),? (?:which (?:is|was) )?(?:found|calculated|obtained|computed|worked out) (?:by|from|using|as) .{8,}$/, '$1').replace(/^The [a-z ]{3,40} (?:is|are) (?=[-\d$][^,;]{0,40}$)/, '');
 // A name with an index, such as K_4 or a_{ij}, in the middle of a sentence and without its dollars.
-const indexed = (words) => words.split(/(\$\$[^$]*\$\$|\$[^$]*\$)/).map((part, k) => (k % 2 ? part : part.replace(/(?<![\w\\{^])([A-Za-z](?:_(?:[A-Za-z\d]|\{[\w, ]{1,8}\}))+)(?![\w{}^(])/g, '$$$1$$'))).join('');
+const indexed = (words) => powers(words).split(/(\$\$[^$]*\$\$|\$[^$]*\$|`[^`]*`)/).map((part, k) => (k % 2 ? part : part.replace(/(?<![\w\\{^])([A-Za-z](?:_(?:[A-Za-z\d]|\{[\w, ]{1,8}\}))+)(?![\w{}^(])/g, '$$$1$$'))).join('');
 const tidyChoice = (choice) => indexed(dollars(noReason(line(choice))));
 // When the right one is only a number or a formula, a wrong one is too, without the words after it.
 const wordless = (choice) => !/[a-z]{3,}/i.test(choice.replace(/\$[^$]*\$|\\[a-z]+/gi, '').replace(NAMED, ''));
@@ -171,10 +176,10 @@ export const tidyQuiz = (q) => ({ ask: indexed(noChoices(line(q.ask))), right: t
 
 // The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
 // the question often says something false about the other choices.
-export const askWhy = (q) => ({
+export const askWhy = (q, pages = '') => ({
   kind: 'why',
-  system: 'A student has just answered a quiz question. Explain in one or two short sentences why the given answer is right. Give only the reason or the calculation that leads to the answer. Do not mention the other choices, the notes, or any example that is not in the question. Write maths as LaTeX between single dollar signs.',
-  messages: say(`Question: ${q.ask}\n\nRight answer: ${q.right}`),
+  system: 'A student has just answered a quiz question. Explain in one or two short sentences why the given answer is right. Give only the reason or the calculation that leads to the answer.' + (pages ? ' Take the reason from the pages, and tell it as a fact.' : '') + ' Do not mention the other choices, the notes, or any example that is not in the question. Write maths as LaTeX between single dollar signs.',
+  messages: say(`${pages && `PAGES\n${pages}\n\n`}Question: ${q.ask}\n\nRight answer: ${q.right}`),
   most: 250,
 });
 export const quizText = (list_) => list_.map((q) => `? ${q.ask}\n+ ${q.right}\n${q.wrong.map((w) => `- ${w}`).join('\n')}\n= ${q.why}`).join('\n\n');
@@ -266,19 +271,19 @@ export function leansOn(list) {
 export const around = (intro, before) => [intro && `THE TOP OF THE SHEET, IN CASE THE QUESTION NEEDS IT\n${intro.slice(0, 1200)}`, before && `THE EARLIER QUESTION IT REFERS TO. DO NOT ANSWER THIS ONE\n${before}`].filter(Boolean).join('\n\n');
 
 const labels = (parts) => parts.map((p) => `(${p})`).join(', ').replace(/, (?=[^,]*$)/, ' and ');
-export const askAnswer = ({ question, intro, before, name, parts = [], all = true, seed }) => ({
+export const askAnswer = ({ question, intro, before, name, pages, parts = [], all = true, seed }) => ({
   kind: 'answer',
-  system: 'You write worked answers for a university student. Show each step briefly. When it asks you to show, prove or explain something, give one short, complete argument and stop. Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line.' + (/```|\b(?:code|program|programme|python|java(?:script)?|haskell|sql)\b/i.test(question) ? ' Program code goes between lines of ```, with its indents.' : ''),
-  messages: say(`${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}${before ? '\n\nAnswer only this question, not the earlier one.' : ''}`),
+  system: (pages ? 'You write model answers for a university student. Answer in one to three short paragraphs that make the point and give the evidence for it. ' : 'You write worked answers for a university student. Show each step briefly. ') + 'When it asks you to show, prove or explain something, give one short, complete argument and stop.' + (pages ? ' Go by the facts given first wherever they cover it, and name the people and sources they name. Write as somebody who knows this, and never mention the facts, a text or a course.' : '') + ' Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line' + (pages && !parts.length ? ', in one sentence of at most 25 words.' : '.') + (/```|\b(?:code|program|programme|python|java(?:script)?|haskell|sql)\b/i.test(question) ? ' Program code goes between lines of ```, with its indents.' : ''),
+  messages: say(`${pages ? `FACTS TO GO BY\n${pages}\n\n` : ''}${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}${before ? '\n\nAnswer only this question, not the earlier one.' : ''}`),
   most: parts.length > 2 ? 2400 : 1700,
   seed,
 });
 
 // Thinking out loud, which a worked answer shouldn't have in it.
 export const muses = (answer) => /\bwait\b[,.!]|\bhmm+\b|\b(?:let me|let's|let us)\s+(?:re-?\w+|check|test|try|double)\b|\bre-?(?:evaluate|examine|calculate|read)\b|\bactually,|\bon second thought|\bmore directly,|\b(?:simpler|easier|better|cleaner) (?:argument|way|approach) is\b|\?\s*(?:No|Yes)\b/i.test(answer);
-export const askTidy = ({ question, answer }) => ({
+export const askTidy = ({ question, answer, pages }) => ({
   kind: 'answer',
-  system: 'You tidy worked answers for a university student. Write the same answer again as short, clean steps that lead straight to the result. Leave out wrong turns, doubts, questions to yourself and anything that is not needed. Keep every result and the final answer exactly as they are. Maths is LaTeX between single dollar signs. The last line must be "ANSWER:" followed by the final answer on that same line.',
+  system: `You tidy worked answers for a university student. Write the same answer again as ${pages ? 'one to three short paragraphs that make the point and give the evidence for it' : 'short, clean steps that lead straight to the result'}.` + ' Leave out wrong turns, doubts, questions to yourself, any mention of a text, pages or a course, and anything that is not needed. Keep every result and the final answer exactly as they are. Maths is LaTeX between single dollar signs. The last line must be "ANSWER:" followed by the final answer on that same line.',
   messages: say(`QUESTION\n${question.slice(0, 3000)}\n\nWORKED ANSWER\n${answer.slice(0, 7000)}`),
   most: 1500,
 });
@@ -323,7 +328,7 @@ export const mended = (x) => (typeof x === 'string'
 export function safe(words) {
   let out = words.replace(/^```\w*\n([\s\S]*?)\n```\s*$/, '$1').replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => `$$${m.trim()}$$`).replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => `$${m.trim()}$`).trim();
   out = out.split('\n').map((l) => (/^\s*(\*\*)?END(\*\*)?\s*:?\s*$/.test(l) || readReply(`REPLY: x\n${l}\nEND`).length > 2 ? l.replace(/[A-Z]{3,}/, (w) => w[0] + w.slice(1).toLowerCase()) : l)).join('\n');
-  return out;
+  return dollared(out);
 }
 // Words the free model has already read from a scan, maths and all, put back together from the lines they were on.
 export const asRead = (lines) => lines.filter((l) => l !== '·').reduce((text, l) => (!text ? l : `${text}${/^(?:\(?(?:[a-z]|[ivx]{2,4})[.)]|\(?\d{1,2}[.)]|[-*•])\s/i.test(l) ? '\n\n' : ' '}${l}`), '');

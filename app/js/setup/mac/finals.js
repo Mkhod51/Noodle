@@ -24,6 +24,12 @@ function numbers(text) {
     .filter(([, v]) => Number.isFinite(v));
 }
 
+// 13 where the official answer says 12.7: the same, said to fewer figures. One figure would say too little.
+function shorter(v, [said, w]) {
+  const figures = /^[\d.]+$/.test(said) ? said.replace('.', '').replace(/^0+/, '').length : 0;
+  return figures >= 2 && Number(Math.abs(v).toPrecision(figures)) === w;
+}
+
 // Whether an answer comes to everything that the official one does, or null when that has no numbers to go by. Signs are left out,
 // because "-12.7 J" and "12.7 J is lost" are the same. So are thousands and percent: 90 kN is 9.0 × 10^4 N.
 export function reaches(answer, official) {
@@ -31,5 +37,5 @@ export function reaches(answer, official) {
   if (!want.length) return null;
   const got = numbers(answer);
   const scales = /\\?%|percent|\\(?:mathrm|text)\{\s*[kmMG]|\d\s*[kmMG][A-Z]/.test(answer + official) ? [1, 1000, 0.001, 100, 0.01] : [1];
-  return want.every(([said, v]) => got.some(([also, w]) => scales.some((k) => (k === 1 ? agree([said, v], [also, w]) : Math.abs(v - w * k) <= 0.006 * Math.abs(v)))));
+  return want.every(([said, v]) => got.some(([also, w]) => scales.some((k) => ((k === 1 && agree([said, v], [also, w])) || (k === 1 && shorter(v, [also, w])) || Math.abs(v - w * k) <= 0.01 * Math.abs(v)))));
 }

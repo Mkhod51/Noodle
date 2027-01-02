@@ -49,7 +49,7 @@ export function worth(said, letters = () => NaN) {
 // by people it flagged one, and that one was a slip. On 40 by the free model it flagged two, and both were wrong.
 
 // Other kinds of arithmetic, where 5 + 4 can be 2.
-const OTHER = /\bmod(?:ulo|ular)?\b|\\[bp]?mod\b|congruent|\\mathbb\{?Z\}?_|\bbinary\b|\bhexadecimal\b|\bhex\b|\bboolean\b|\bxor\b/i;
+export const OTHER = /\bmod(?:ulo|ular)?\b|\\[bp]?mod\b|congruent|\\mathbb\{?Z\}?_|\bbinary\b|\bhexadecimal\b|\bhex\b|\bboolean\b|\bxor\b/i;
 const bits = (text) => { const n = text.match(/\d+(?:\.\d+)?/g) || []; return n.every((d) => /^[01]+$/.test(d)) && (n.some((d) => d.length > 1) || /^[01]$/.test(n.at(-1))); };
 // Another kind of "=", only part of a sum, a whole number beside a fraction, or "/" with more than a number after it.
 const SKIP = /\\approx|\\neq?\b|_\{?\d|\\equiv|\\begin|\\pm|\\not|\\[cl]?dots|\\infty|\d\s*\\[dt]?frac|\/\s*[\d.]+\s*(?:\\times|\\cdot|×|\*)/;

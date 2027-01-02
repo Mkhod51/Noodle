@@ -11,6 +11,7 @@ import { createRefs } from './refs.js';
 import { createSettings, assistant } from './settings.js';
 import { watchModel } from './model.js';
 import { connect, createChats } from './chat.js';
+import { sure } from './sure.js';
 import { readRequest, request, problem, NAMES } from './tutor.js';
 import { createListener } from './listen.js';
 import { createScanner } from './scan.js';
@@ -51,6 +52,7 @@ const model = watchModel(window.noodle, ai.mac, changed);
 const sent = new WeakMap();
 
 const connected = connect(window.noodle);
+const replies = sure(connected);
 const tutor = {
   ...model,
   listen: createListener(window.noodle),
@@ -77,7 +79,7 @@ const tutor = {
     const who = tutor.who();
     sent.set(turns[turns.length - 1], who);
     const options = who === 'mac' ? { small: true, pictures: model.sees() } : {};
-    return connected(who, request(prompt, turns, options), onText);
+    return replies(who, request(prompt, turns, options), onText);
   }),
   openSettings: () => go({ view: 'settings', focus: 'key' }),
 };
@@ -209,10 +211,10 @@ function draw(within = false) {
   if (from?.view === 'settings' && !['settings', 'lecture'].includes(place.view)) window.noodle.lectureClose();
   shown = place;
   const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, checked, openPlace, go, back, folder, update, setup, reload, state: place, from };
+  // What you have open is checked before the rest: a subtopic's quiz and answers, or the whole module's.
+  if (['module', 'study'].includes(place.view)) setup.onMac.open(mod.code, place.sub);
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
   else if (place.view === 'study') {
-    // Its quiz and answers are checked before the rest of the module's.
-    if (place.sub) setup.onMac.open(mod.code, place.sub);
     screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file, question: place.question });
   } else if (place.view === 'lecture') screen = lectureView({ ...common, mod, id: place.lecture });
   else if (place.view === 'settings') screen = settingsView(common);

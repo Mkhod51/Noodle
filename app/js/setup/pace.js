@@ -18,7 +18,8 @@ export function createPace(kept = {}, keep = () => {}) {
     const [took, usual] = all.reduce(([a, b], [k, [n, s]]) => [a + s, b + n * USUAL[k]], [0, 0]);
     return usual ? took / usual : null;
   };
-  const one = (kind) => (seen[kind]?.[0] >= ENOUGH ? seen[kind][1] / seen[kind][0] : USUAL[kind] * (ratio() ?? 1));
+  // Carrying on after a sum was put right has no time of its own.
+  const one = (kind) => (seen[kind]?.[0] >= ENOUGH ? seen[kind][1] / seen[kind][0] : (USUAL[kind] ?? 0) * (ratio() ?? 1));
   return {
     saw(kind, took) {
       if (!USUAL[kind]) return;
@@ -38,7 +39,7 @@ export function createPace(kept = {}, keep = () => {}) {
 
 // What the first pass over a module has done and has left, as { done, left } lists of how many of each kind. `scanned(file)`
 // says whether the free model reads the file's pages from pictures. `counted(file)` is what was found in it by looking ahead,
-// { parts } in a lecture and { questions, solved } in a sheet, or nothing.
+// { parts } in a lecture, { questions, solved } in a sheet and { solved, brief } in its solutions, where the `brief` ones have no working, or nothing.
 export function planOf(mod, setup, scanned = () => false, counted = () => null) {
   const [done, left] = [{}, {}];
   const put = (list, kind, n) => { if (n > 0) list[kind] = (list[kind] || 0) + n; };
@@ -73,7 +74,12 @@ export function planOf(mod, setup, scanned = () => false, counted = () => null) 
       if (!scanned(f.file)) put(list, 'typed', n);
       if (f.due) continue;
       if (list === done) put(list, solved ? 'typed' : 'answer', n - mine.filter((q) => q.unanswered).length);
-      else { put(list, 'typed', solved ? n : shown); put(list, 'answer', solved ? 0 : n - shown); }
+      else {
+        const { solved: given = n, brief = 0 } = (solved && counted(solved.file)) || {};
+        // Some of them may have no solution there, and those with no working get some.
+        const there = solved ? Math.min(n, given || n) : shown;
+        put(list, 'typed', there); put(list, 'answer', n - there + Math.min(there, brief) * 1.3);
+      }
     }
     if (!f.due) put(left, solved?.more ? 'typed' : 'answer', mine.filter((q) => q.unanswered).length);
   }

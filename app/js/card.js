@@ -4,6 +4,7 @@ import { h, icon, iconButton } from './dom.js';
 import { createSettings } from './settings.js';
 import { watchModel } from './model.js';
 import { connect, createChats } from './chat.js';
+import { sure } from './sure.js';
 import { createListener } from './listen.js';
 import { NAMES, aboutLecture, problem, request } from './tutor.js';
 import { askBox } from './views/ask.js';
@@ -15,7 +16,7 @@ createSettings(data.settings, () => {});
 
 const watchers = new Set();
 const model = watchModel(noodle, ai.mac, () => watchers.forEach((fn) => fn()));
-const connected = connect(noodle);
+const replies = sure(connect(noodle));
 
 // The same as the app's own, except that it is always the model on this Mac, whoever the student has chosen for the
 // rest. main/asking.cjs makes sure of that too.
@@ -29,7 +30,7 @@ const tutor = {
   watch(fn) { watchers.add(fn); return () => watchers.delete(fn); },
   problem: (why) => problem(why, 'mac'),
   askedOf: () => 'mac',
-  chat: createChats((prompt, turns, onText) => connected('mac', request(prompt, turns, { small: true, pictures: model.sees() }), onText)),
+  chat: createChats((prompt, turns, onText) => replies('mac', request(prompt, turns, { small: true, pictures: model.sees() }), onText)),
   openSettings: () => noodle.lectureSettings(),
 };
 

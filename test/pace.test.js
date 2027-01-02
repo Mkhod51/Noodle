@@ -21,6 +21,8 @@ test('a faster or slower Mac is noticed, and sleeping isn’t counted', () => {
   assert.equal(createPace(saved).time({ quiz: 1 }), 32);
   for (let k = 0; k < 200; k += 1) pace.saw('quiz', 8);
   assert.ok(pace.time({ quiz: 1 }) < 9);
+  // Something with no time of its own, such as carrying on after a sum was put right, doesn't spoil the rest.
+  assert.equal(pace.time({ quiz: 1, more: 2 }), pace.time({ quiz: 1 }));
 });
 
 test('what is left comes from the files, and from what earlier ones turned into', () => {
@@ -40,6 +42,10 @@ test('what is left comes from the files, and from what earlier ones turned into'
   const on = after({ done, left }, { name: 1, pick: 50 });
   assert.ok(on.left.name === 3 && on.left.pick > 0 && on.left.pick < 1);
   assert.equal(left.name, 4);
+  // A file of answers to only some of the questions, one of them with no working.
+  const pair = { files: { 'M/s3.pdf': { kind: 'sheet', pages: 1 }, 'M/s3 solutions.pdf': { kind: 'solutions', pages: 1, of: 'M/s3.pdf' } } };
+  const some = planOf({ topics: [] }, pair, undefined, (f) => ({ 'M/s3.pdf': { questions: 6, solved: 0 }, 'M/s3 solutions.pdf': { solved: 4, brief: 1 } })[f]).left;
+  assert.deepEqual([some.typed, Number(some.answer.toFixed(1))], [10, 3.3]);
   assert.deepEqual(planOf({ topics: [] }, { files: {} }), { done: {}, left: {} });
   assert.deepEqual(checkingOf([{ kind: 'answer' }, { kind: 'answer' }]), { answer: 2.4, same: 2.4 });
 });

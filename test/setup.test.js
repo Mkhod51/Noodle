@@ -32,6 +32,8 @@ test('files are recognised by their names, then by their folders', () => {
 test('a lecture can have any of the other words in its title', () => {
   for (const name of ['Lecture 10 Solutions of linear equations', 'Chapter 7 Exercise and health', 'lecture_5_problem_solving', 'Seminar 3 slides', 'Lec 4 - Exam technique', 'Paper chromatography']) assert.equal(guessKind(`${name}.pdf`), 'notes', name);
   for (const name of ['Lecture 4 exercises', 'Chapter 2 practice problems', 'Revision questions', 'ES1', 'Example class 2']) assert.equal(guessKind(`${name}.pdf`), 'sheet', name);
+  for (const name of ['AB101 Essay', 'Essay 2', 'Essay titles', 'Assessed essay', 'Assessment 1']) assert.equal(guessKind(`${name}.pdf`), 'sheet', name);
+  assert.ok(guessKind('How to write an essay well.pdf') === 'notes' && guessKind('x1.pdf', 1, { lines: ['AB101 assessed essay', 'Deadline: Friday'], wide: false }) === 'sheet');
   for (const name of ['PS2sol', 'Sheet1Solutions', 'Tutorial4_ans', 'Chapter 3 solutions', 'Solutions of Sheet 2', '2018 Feedback and solutions']) assert.equal(guessKind(`${name}.pdf`), 'solutions', name);
   for (const name of ['MA106 2018-19', 'Exam 2019', 'Topic 3 exam questions']) assert.equal(guessKind(`${name}.pdf`), 'paper', name);
   for (const name of ['Formula sheet', 'Assessment brief', 'Coursework marking criteria']) assert.equal(guessKind(`${name}.pdf`), 'other', name);

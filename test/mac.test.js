@@ -6,7 +6,7 @@ import { parseQuiz } from '../app/js/quiz.js';
 import { addFiles, emptySetup } from '../app/js/setup/steps.js';
 import { createEngine } from '../app/js/setup/engine.js';
 import { inColumns } from '../app/js/setup/lines.js';
-import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections, titleFrom } from '../app/js/setup/mac/reading.js';
+import { asRanges, assessedPart, chapters, findQuestions, findSolutions, headings, nameFrom, sections, titleFrom } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, placeIn, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
 import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, sameFinal, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
@@ -16,8 +16,8 @@ import { createMacRunner } from '../app/js/setup/mac/runner.js';
 
 // A line is its text, with "# " for a big heading and "* " for a bold one.
 const made = (pages, [width, height] = [600, 800]) => pages.map((lines, k) => ({ n: k + 1, width, height, lines: lines.map((t, i) => {
-  const size = t.startsWith('# ') ? 20 : 10;
-  return { text: t.replace(/^[#*] /, ''), rect: [t.startsWith('   ') ? 90 : 50, 50 + i * 30, 400, 50 + i * 30 + size * 1.3], size, ...(t.startsWith('* ') && { bold: true }) };
+  const size = t.startsWith('# ') ? 20 : t.startsWith('## ') ? 13 : 10;
+  return { text: t.replace(/^(?:##?|\*) /, ''), rect: [t.startsWith('   ') ? 90 : 50, 50 + i * 30, 400, 50 + i * 30 + size * 1.3], size, ...(t.startsWith('* ') && { bold: true }) };
 }) }));
 const spans = (list) => list.map((s) => `${s.from}-${s.to}${s.skip ? ' skip' : ''}${s.practice ? ' practice' : ''}`);
 
@@ -212,7 +212,7 @@ function start(answer = () => undefined) {
       if (system.startsWith('A student has just')) return { ok: true, text: 'Two and two make four.' };
       if (system.startsWith('You type out')) return { ok: true, text: `Typed: ${user}` };
       if (system.startsWith('You file')) return { ok: true, text: `{"best":${is(user) ? 1 : 0},"second":${is(user) ? 0 : 1}}` };
-      if (system.startsWith('You write worked')) return { ok: true, text: 'Look at it.\nANSWER: $4$' };
+      if (/^You write (worked|model)/.test(system)) return { ok: true, text: 'Look at it.\nANSWER: $4$' };
       return { ok: true, text: JSON.stringify({ questions: [1, 2, 3].map((n) => `Question ${n} about a ${is(user) ? 'teapot' : 'kettle'} and how to use it`), terms: 'x' }) };
     },
     embed: async (texts) => ({ ok: true, vectors: texts.map((t) => [/kettle/i.test(t) ? 1 : 0, /teapot/i.test(t) ? 1 : 0, 0.5]) }),
@@ -243,7 +243,7 @@ test('a whole module is set up, with the unsure questions left for the student',
   assert.equal(text('sheet-1-2').answer, 'Look at it.\n**Answer:** $4$');
   // Nothing is answered for work that is still to hand in, and nobody is asked to.
   assert.ok(!text('coursework-1-1').answer && !text('coursework-1-1').official);
-  assert.equal(asked.filter((a) => a.startsWith('You write worked')).length, 4);
+  assert.equal(asked.filter((a) => /^You write (worked|model)/.test(a)).length, 4);
 
   choose(saved.mod, saved.setup, 'sheet-1-3', 't01-02', 'What is best?');
   assert.deepEqual(topic.subtopics.map((s) => s.questions.length), [2, 3]);
@@ -266,7 +266,7 @@ test('an official answer with no working gets some, when it comes to the same', 
 test('bad quiz questions are dropped, and answers that don’t agree are pointed out', async () => {
   const { saved, runner } = start((system, user, body) => {
     if (system.startsWith('You check') && !/What is 1\?/.test(user)) return { ok: true, text: 'CORRECT: none' };
-    if (system.startsWith('You write worked')) return { ok: true, text: 'Look at it.\nANSWER: It is hot' + 'ter'.repeat(body.seed || 0) };
+    if (/^You write (worked|model)/.test(system)) return { ok: true, text: 'Look at it.\nANSWER: It is hot' + 'ter'.repeat(body.seed || 0) };
     if (user.includes('RIGHT ANSWER')) return { ok: true, text: 'No', letters: { No: -0.1 } };
     return undefined;
   });
@@ -320,7 +320,7 @@ test('a module can be used before it is checked, and the open subtopic is checke
 
 test('a wrong answer is put right when two other tries agree, and a wrong quiz question is replaced', async () => {
   const { saved, runner, found } = start((system, user, body) => {
-    if (system.startsWith('You write worked')) return { ok: true, text: `Look at it.\nANSWER: ${body.seed ? 5 : 4}` };
+    if (/^You write (worked|model)/.test(system)) return { ok: true, text: `Look at it.\nANSWER: ${body.seed ? 5 : 4}` };
     if (user.includes('RIGHT ANSWER')) { const same = /RIGHT ANSWER\n(\d)[\s\S]*STUDENT'S ANSWER\n(\d)/.exec(user); return { ok: true, letters: same[1] === same[2] ? { Yes: 0 } : { No: 0 } }; }
     if (system.startsWith('You check') && /What is 2\?/.test(user)) return { ok: true, text: 'CORRECT: none' };
     return undefined;
@@ -385,7 +385,7 @@ test('a payoff-table game is worked out with arithmetic, and is not left uncheck
   line.text = was;
   assert.match(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, /The value is \$\\frac\{5\}\{2\}\$/);
   // Only question 3 was asked about, and then again when it was checked.
-  assert.equal(asked.filter((a) => a.startsWith('You write worked')).length, 2);
+  assert.equal(asked.filter((a) => /^You write (worked|model)/.test(a)).length, 2);
 });
 
 test('a quiz question has to pass every try, with its choices in a different order each time', async () => {
@@ -429,6 +429,11 @@ test('a large formula is not part of a subtopic’s name', () => {
   assert.equal(name('mRNA'), 'mRNA');
 });
 
+test('powers and roots typed in a sentence are shown as maths, and code is left alone', () => {
+  const q = tidyQuiz({ ask: 'What is 2^10, and `2^10` in code?', right: 'sqrt(2gh)', wrong: ['2gh', 'about (1+r)^n of it', '√(x^12) cups'], why: 'So $v^2 = 2gh$, and v is sqrt(2gh), not e^(2x).' });
+  assert.deepEqual([q.ask, q.right, ...q.wrong, q.why], ['What is $2^{10}$, and `2^10` in code?', '$\\sqrt{2gh}$', '2gh', 'about $(1+r)^{n}$ of it', '$\\sqrt{x^{12}}$ cups', 'So $v^2 = 2gh$, and v is $\\sqrt{2gh}$, not $e^{2x}$.']);
+});
+
 test('a quiz choice that is only typed maths is shown as maths, and never says why it is wrong', () => {
   const { right, wrong } = tidyQuiz({ ask: 'Which?', why: 'So.', right: '6x cos(3x^2)', wrong: ['e^(2x) + C', 'x^10', 'my_var', '$2x$ - This squares the exponent first.'] });
   assert.deepEqual([right, ...wrong], ['$6x \\cos(3x^2)$', '$e^{2x} + C$', '$x^{10}$', 'my_var', '$2x$']);
@@ -437,6 +442,8 @@ test('a quiz choice that is only typed maths is shown as maths, and never says w
   const told = tidyQuiz({ ask: 'What is the probability that both lamps are red? Choices: 0.4 0.3 Why: The sum is 0.4.', right: '0.4', wrong: ['0.3, calculated by subtracting the overlap', '$\\frac{1}{2}$ (forgetting the second lamp)', '0.2'], why: 'So.' });
   assert.deepEqual([told.ask, ...told.wrong], ['What is the probability that both lamps are red?', '0.3', '$\\frac{1}{2}$', '0.2']);
   assert.equal(tidyQuiz({ ask: 'Is it connected?', right: 'Yes, because there is a path', wrong: ['No, because it has a cycle in it'], why: '' }).wrong[0], 'No, because it has a cycle in it');
+  const worked = tidyQuiz({ ask: 'How much does it cost?', right: 'The total cost is 20 pounds, found by multiplying the two numbers.', wrong: ['15 pounds, calculated by using the average price instead.', '$10$ pounds obtained by dividing one by the other', 'Found by asking the cook for 3 cups'], why: 'So.' });
+  assert.deepEqual([worked.right, ...worked.wrong], ['20 pounds', '15 pounds', '$10$ pounds', 'Found by asking the cook for 3 cups']);
   const q = { ask: 'How many edges?', right: 'n times n minus 1 divided by 2', wrong: ['5', '6', '7'], why: 'So.' };
   assert.equal(quizFault(q, () => []), 'maths');
   assert.equal(quizFault({ ...q, right: 'It happens three times a day' }, () => []), null);
@@ -486,6 +493,9 @@ test('a part the free model left out is asked for by itself', async () => {
   assert.match(asked[0], /Answer all 3 parts, \(a\), \(b\) and \(c\)/);
   assert.match(asked[1], /Answer only part \(c\)/);
   assert.equal(got.text, '(a) A pot.\n(b) It gets hot.\n\n(c) A drawing.\n\n**Answer:** hot (c) drawn');
+  // One that starts on (a) without saying so has still answered it.
+  const unsaid = async () => ({ ok: true, text: `A kettle is ${'a pot that is used for boiling water '.repeat(3)}.\n\n**(b)** It gets hot.\n\n(c) A drawing.\n\nANSWER: done` });
+  assert.match((await workOut({ reply: unsaid, maths: mathsProblems }, { question, name: 'Kettles' })).text, /^\(a\) A kettle[\s\S]*\(c\) A drawing\.\n\n\*\*Answer:\*\* done$/);
 });
 
 test('where a sheet is in the module is only known from others with the same name', () => {
@@ -521,6 +531,25 @@ test('a lecture on only a few slides still has a few subtopics', () => {
   const pages = made(titles.map((t) => [`# ${t}`, words, words])).map((p) => ({ ...p, width: 960, height: 540 }));
   const got = sections(pages, titles.map((_, k) => [0, 1, 2, 3, 4].map((n) => (n === Math.floor(k / 2) ? 1 : 0.2))));
   assert.ok(got.length >= 3 && got.length <= 5, String(got.length));
+});
+
+test('a short handout has a subtopic for each heading with enough under it', () => {
+  const long = Array.from({ length: 12 }, () => words);
+  const pages = made([['# Tea for everyone', '## Introduction', words, '## Filling the kettle', ...long, '## Boiling it', words], [...long, '## Warming the pot', ...long, '## Summary', words, '## References', words]]);
+  const got = sections(pages).filter((s) => !s.skip);
+  assert.deepEqual(got.map((s) => [s.from, s.to, nameFrom(s, false)]), [[1, 1, 'Filling the kettle'], [1, 2, 'Boiling it'], [2, 2, 'Warming the pot']]);
+  assert.ok(got.every((s) => s.start === undefined) && got[1].words.startsWith('Boiling it') && !got[1].words.includes('Warming'));
+});
+
+test('assessed questions at the end of a practice sheet are left out, unless they are solved', () => {
+  const sheet = ['1. What is a kettle?', '2. What is a teapot?', 'Assessed problems for week 4', 'Question 1. Draw a kettle.', 'Question 2. Draw a teapot.'];
+  assert.deepEqual(findQuestions(made([sheet])).map((q) => [q.number, q.lines]), [['1', [1]], ['2', [2]]]);
+  assert.deepEqual([assessedPart(made([sheet])), assessedPart(made([sheet.slice(2)])), assessedPart(made([[...sheet, 'Solution: like this.']]))], [[3, 5], null, null]);
+});
+
+test('what comes after the last question, under a heading of its own, is not part of it', () => {
+  const pages = made([['1. What is a kettle?', '2. What is a teapot?', '## Marking', 'Half of it is for tidy writing.']]);
+  assert.deepEqual(findQuestions(pages).map((q) => q.lines), [[1], [2]]);
 });
 
 test('slides are divided where their own bookmarks say, and the plan at the start goes with the first part', () => {

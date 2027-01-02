@@ -6,9 +6,9 @@
 // whether an answer changed.
 import { parseQuestion } from '../../markdown.js';
 import { parseQuiz } from '../../quiz.js';
-import { missingParts, partsOf, workOut } from './answering.js';
+import { missingParts, partsOf, slips, workOut } from './answering.js';
+import { courseOn, plainly, quotesPages } from './course.js';
 import { wantsCode, withItsCode } from './listings.js';
-import { wrongSums } from './sums.js';
 import * as w from './writing.js';
 
 const ROUNDS = 3;
@@ -23,14 +23,16 @@ const shapeOf = (q) => ({ ask: q.ask, right: q.choices.find((c) => c.right)?.tex
 // place of those that go, and have to pass too.
 const quiz = {
   left: (sub) => (sub.unchecked ? [{ kind: 'quiz', sub }] : []),
-  async run({ sub }, { talk, maths, textOf, wordsOn, mod, say }) {
+  async run({ sub }, { talk, maths, textOf, wordsOn, pagesOn, mod, say }) {
     say(`Checking the quiz on ${sub.name}`);
     const file = `quiz/${sub.id}.md`;
     const was = parseQuiz(await textOf(file)).map(shapeOf);
     const old = was.some((q) => wantsCode(q.ask)) ? await wordsOn(sub.notes).then((pages) => was.map((q) => withItsCode(q, pages))) : was;
+    const beside = (q) => courseOn([q.ask, q.right, ...q.wrong].join('\n'), sub, pagesOn);
     const passes = async (q) => {
       if (w.quizFault(q, maths)) return false;
-      for (const seed of TRIES) { const said = await talk.reply(w.askCheck(q, seed)); if (!said.ok || !w.passes(q, said.text, seed)) return false; }
+      const pages = await beside(q);
+      for (const seed of TRIES) { const said = await talk.reply(w.askCheck(q, seed, pages)); if (!said.ok || !w.passes(q, said.text, seed)) return false; }
       return true;
     };
     const good = [];
@@ -52,7 +54,7 @@ const quiz = {
     }
     say(`Explaining the answers in the quiz on ${sub.name}`);
     for (const q of good) {
-      const said = await talk.written(w.askWhy(q), '', (why) => w.quizFault({ ...q, why }, maths));
+      const said = await talk.written(w.askWhy(q, await beside(q)), '', (why) => w.quizFault({ ...q, why }, maths));
       q.why = said ? w.tidyQuiz({ ...q, why: said }).why : w.onlyRight(q);
     }
     return {
@@ -72,14 +74,15 @@ const quiz = {
 // A worked answer is worked out again. If the two differ, a third try decides, and if all three differ the student is told.
 const answer = {
   left: (sub) => sub.questions.filter((q) => q.unchecked).map((q) => ({ kind: 'answer', sub, q })),
-  async run({ sub, q }, { talk, maths, textOf, setup, say }) {
+  async run({ sub, q }, { talk, maths, textOf, pagesOn, mod, setup, say }) {
     const intro = setup.intros?.[q.question[0].file] || '';
     const before = setup.before?.[q.id] || '';
     say(`Checking the answer to ${q.source}`);
     const file = `questions/${q.id}.md`;
     const saved = parseQuestion(await textOf(file));
-    const tries = [{ text: saved.answer, final: w.finalShown(saved.answer), slip: wrongSums(saved.answer).length > 0 }];
-    const again = (seed) => workOut({ reply: talk.reply, maths }, { question: saved.question, intro, before, name: sub.name }, seed);
+    const pages = await courseOn(saved.question, sub, pagesOn, mod);
+    const tries = [{ text: saved.answer, final: w.finalShown(saved.answer), slip: slips(saved.answer, { question: saved.question, intro, before, pages }) }];
+    const again = (seed) => workOut({ reply: talk.reply, maths }, { question: saved.question, intro, before, name: sub.name, pages }, seed);
     const same = async (a, b) => {
       if (!a.final || !b.final) return false;
       const number = w.sameFinal(a.final, b.final);
@@ -90,7 +93,7 @@ const answer = {
     tries.push(await again(7));
     const agreed = await same(tries[0], tries[1]);
     let use = agreed ? 0 : -1;
-    // They end in the same place, but the first has a sum in it that doesn't come out.
+    // They end in the same place, but the first has a sum in it that doesn't come out, or a year from nowhere.
     if (use === 0 && tries[0].slip && !tries[1].slip) use = 1;
     if (use < 0) {
       tries.push(await again(23));
@@ -98,11 +101,11 @@ const answer = {
     }
     // Right, but long or with its wrong turns still in it: written again more cleanly, and kept when it ends in the same place.
     let text = use < 0 ? null : tries[use].text;
-    if (text && (w.muses(text) || text.length > 2500)) {
+    if (text && (w.muses(text) || quotesPages(text) || text.length > 2500)) {
       say(`Tidying the answer to ${q.source}`);
-      const got = await talk.reply(w.askTidy({ question: saved.question, answer: text }));
-      const clean = got.ok ? w.safe(w.shown(got.text, saved.question)) : '';
-      if (clean && !w.muses(clean) && !maths(clean).length && !missingParts(clean, partsOf(saved.question)).length && await same(tries[use], { final: w.finalOf(got.text) })) text = clean;
+      const got = await talk.reply(w.askTidy({ question: saved.question, answer: text, pages }));
+      const clean = got.ok ? w.safe(w.shown(pages ? plainly(got.text) : got.text, saved.question)) : '';
+      if (clean && !w.muses(clean) && !quotesPages(clean) && !maths(clean).length && !missingParts(clean, partsOf(saved.question)).length && await same(tries[use], { final: w.finalOf(got.text) })) text = clean;
     }
     return {
       fixed: use === 1 && !agreed,

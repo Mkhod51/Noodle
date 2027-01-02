@@ -58,7 +58,7 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
   }
   async function lookAhead(code, mine) {
     const { setup } = await engine.look(code, SIZES.file);
-    const [notes, rest] = [['notes'], ['sheet', 'paper']].map((kinds) => Object.entries(setup.files).filter(([file, f]) => kinds.includes(f.kind) && !f.read && !counts.has(file) && (f.scans || 0) < f.pages * MOSTLY));
+    const [notes, rest] = [['notes'], ['sheet', 'paper', 'solutions']].map((kinds) => Object.entries(setup.files).filter(([file, f]) => kinds.includes(f.kind) && !f.read && !counts.has(file) && (f.scans || 0) < f.pages * MOSTLY));
     for (const [file, f] of [...rest, ...notes]) {
       try {
         const pages = [];
@@ -68,7 +68,7 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
       if (mine === turn && plan && made && !state.checking) replan();
     }
   }
-  const maker = createMaker({ talk, embed: go(mac.embed), page: look, maths, textOf: (q) => questionOf(state.code, q), say });
+  const maker = createMaker({ talk, embed: go(mac.embed), page: look, maths, textOf: (q) => questionOf(state.code, q), pagesOn, say });
 
   // One part of the first pass. Gives whether there is more.
   async function part(code) {
@@ -87,11 +87,18 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
     return !saved.progress.done;
   }
 
-  async function wordsOn(ranges) {
+  // The words of each page, which questions of words ask for again and again.
+  const read = new Map();
+  async function pagesOn(ranges) {
     const out = [];
-    for (const { file, pages: [from, to] } of ranges) for (let n = from; n <= to; n += 1) out.push(withListings((await look(file, n)).lines));
-    return out.join('\n\n');
+    for (const { file, pages: [from, to] } of ranges) for (let n = from; n <= to; n += 1) {
+      const key = `${state.code}/${file}#${n}`;
+      if (!read.has(key)) read.set(key, withListings((await look(file, n)).lines));
+      out.push(read.get(key));
+    }
+    return out;
   }
+  const wordsOn = async (ranges) => (await pagesOn(ranges)).join('\n\n');
 
   // One check. Gives whether there is more to check in the module.
   async function check(code) {
@@ -104,7 +111,7 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
     if (!list.length) return false;
     estimate();
     const [thing] = list;
-    const found = await CHECKS[thing.kind].run(thing, { talk, maths, mod, setup, say, wordsOn, textOf: (file) => textOf(code, file) });
+    const found = await CHECKS[thing.kind].run(thing, { talk, maths, mod, setup, say, wordsOn, pagesOn, textOf: (file) => textOf(code, file) });
     await engine.edit(code, found.change);
     talk.clear();
     fixed({ code, kind: thing.kind, sub: thing.sub, q: thing.q, gone: found.gone || [], changed: !!found.fixed });
@@ -155,6 +162,7 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
       await begin({ code, checking: false, paused: false, note: 'Starting', done: false, percent: 0, time: null, later: null }, async () => {
         await mac.awake('setup');
         counts.clear();
+        read.clear();
         lookAhead(code, turn).catch(() => {});
         while (!stopped && await part(code)) { /* on to the next */ }
       });
@@ -192,8 +200,8 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
       if (code && (await modules()).some((m) => m.code === code)) { await runner.start(code); return; }
       if (paused) tell({ paused: true }); else await runner.check();
     },
-    // The subtopic the student has open is checked next.
-    open(code, sub) { wanted = { code, sub }; },
+    // The subtopic the student has open is checked next, or the module.
+    open(code, sub = null) { wanted = { code, sub }; },
   };
   return runner;
 }

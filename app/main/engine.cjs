@@ -50,6 +50,8 @@ function createEngine({ bin, model, spawn, part = 'model', fetch = globalThis.fe
         ...(part === 'match' ? ['--embeddings', '--pooling', 'last', '-b', String(ROOM), '-ub', '2048'] : ['--jinja']),
         // Sharp enough to read a page's formulas, and a third quicker than full size.
         '--image-max-tokens', '1100',
+        // It keeps what it read before, to go back to a chat quickly. Left alone that grows to 8 GB, most of what a Mac has.
+        '--cache-ram', '512',
         // If the app is ever killed, the model still lets go of its memory.
         '--sleep-idle-seconds', String(Math.round((idle * 1.5) / 1000))], {
         env: { ...process.env, LLAMA_API_KEY: now.password }, stdio: 'ignore',
@@ -118,10 +120,10 @@ function createEngine({ bin, model, spawn, part = 'model', fetch = globalThis.fe
 
     // Calls onText with each piece as it arrives. The answer says how it ended.
     // Setting up a module also uses these: `schema` is the shape the reply must have, `most` how long it may be,
-    // `seed` asks for a different try, and `letters` asks how likely each first word was, as { A: -0.1, ... }.
-    ask: (id, { system, messages, schema, most, seed, letters }, onText) => work(id, async (now, signal, wait) => {
+    // `start` is what the reply already starts with, for the model to carry on from, `seed` asks for a different try, and `letters` asks how likely each first word was, as { A: -0.1, ... }.
+    ask: (id, { system, messages, start, schema, most, seed, letters }, onText) => work(id, async (now, signal, wait) => {
       const res = await now.post('/v1/chat/completions', {
-        messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages.map(say)],
+        messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages.map(say), ...(start ? [{ role: 'assistant', content: start }] : [])],
         stream: true, ...(seed ? { temperature: 0.7, top_p: 0.95, top_k: 20, min_p: 0 } : { temperature: 0 }), max_tokens: most || LONGEST,
         ...(seed && { seed }),
         ...(schema && { response_format: { type: 'json_schema', json_schema: { schema } } }),
@@ -137,6 +139,7 @@ function createEngine({ bin, model, spawn, part = 'model', fetch = globalThis.fe
       let rest = '';
       let end = null;
       let first = true;
+      let opening = true;
       for await (const chunk of res.body) {
         wait();
         const read = readEvents(rest + decoder.decode(chunk, { stream: true }));
@@ -146,7 +149,10 @@ function createEngine({ bin, model, spawn, part = 'model', fetch = globalThis.fe
           const list = letters && first && reply?.logprobs?.content?.[0]?.top_logprobs;
           // "D" and " D" are one letter. The likelier comes first.
           if (list) { first = false; for (const { token, logprob } of list) odds[token.trim()] ??= logprob; }
-          if (reply?.delta?.content) onText(reply.delta.content);
+          let said = reply?.delta?.content;
+          // Some versions say the start again first.
+          if (said && start && opening && said.startsWith(start)) said = said.slice(start.length);
+          if (said) { opening = false; onText(said); }
           end = reply?.finish_reason || end;
         }
       }
