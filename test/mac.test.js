@@ -9,7 +9,7 @@ import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, assessedPart, chapters, findQuestions, findSolutions, headings, nameFrom, sections, titleFrom } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, placeIn, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
-import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, withAnswers, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, sameFinal, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
+import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, withAnswers, level, mended, muses, onlyRight, passes, quizFault, safe, repeats, sameIdea, sameFinal, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
@@ -158,6 +158,8 @@ test('a quiz question has to make sense, and be got right by a try that can’t 
   assert.ok(!sameIdea(edges('How many handshakes are there between $n$ guests?'), edges('How many cups do $n$ guests need?', '$n$')));
   for (const ask of ['What is the answer in the example?', 'What does Theorem 3.1 say?', 'How many cups are in the table above?', 'How long is the way from the kettle to the cup in this network?']) assert.equal(fault({ ask }), 'page', ask);
   for (const ask of ['Which command removes all the rows of the table?', 'How is a page brought in from disk?', 'What is theft under section 2 of the Act?', 'According to the law of demand, what does a higher price do?', 'A graph joins every cup to one pot. How many leaves has this graph?', 'In this graph, ab = 1 and bc = 2. How long is the way from a to c?']) assert.equal(fault({ ask }), null, ask);
+  const kettle = { ...good, right: 'Steam carries the heat away from the kettle.' };
+  assert.ok(repeats(kettle, 'Steam carries heat away from the kettle') && !repeats(kettle, 'Steam is hot, so as it leaves the kettle it carries heat away.') && !repeats(good, 'Two and two make $4$.'));
   assert.equal(fault({ why: 'It is 5. Wait, no.' }), 'thinking');
   assert.equal(fault({ right: '$\\frac{4$' }), 'maths');
   // Maths without its dollars would show as it is typed. A choice that is nothing else gets them, and a sentence is written again.

@@ -191,10 +191,12 @@ const tidied = (q) => ({ ask: indexed(noChoices(line(q.ask))), right: tidyChoice
 // `working` is how a check got to that answer. Left to itself, the model makes up a way for a calculation to come to it.
 export const askWhy = (q, pages = '', working = '') => ({
   kind: 'why',
-  system: 'A student has just answered a quiz question. Explain in one or two short sentences why the given answer is right. Give only the reason or the calculation that leads to the answer.' + (pages ? ' Take the reason from the pages, and tell it as a fact.' : '') + (working ? ' Somebody\'s working comes with it. Go by it where it leads to the right answer, and leave out what it says about other choices and their letters. Say in words where each number comes from.' : '') + ' Do not mention the other choices, the notes, or any example that is not in the question. Write maths as LaTeX between single dollar signs.',
+  system: 'A student has just answered a quiz question. Explain in one or two short sentences why the given answer is right. The student can see the answer, so add what makes it so instead of saying it again. Give only the reason or the calculation that leads to the answer.' + (pages ? ' Take the reason from the pages, and tell it as a fact.' : '') + (working ? ' Somebody\'s working comes with it. Go by it where it leads to the right answer, and leave out what it says about other choices and their letters. Say in words where each number comes from.' : '') + ' Do not mention the other choices, the notes, or any example that is not in the question. Write maths as LaTeX between single dollar signs.',
   messages: say(`${pages && `PAGES\n${pages}\n\n`}Question: ${q.ask}\n\nRight answer: ${q.right}${working && `\n\nWORKING\n${working}`}`),
   most: 250,
 });
+// The right answer again is no reason for it.
+export const repeats = (q, why) => plain(why) === plain(q.right) || (gist(why).size > 3 && gist(why).size <= gist(q.right).size && within(why, q.right) === 1);
 export const quizText = (list_) => list_.map((q) => `? ${q.ask}\n+ ${q.right}\n${q.wrong.map((w) => `- ${w}`).join('\n')}\n= ${q.why}`).join('\n\n');
 
 // ---------- Questions ----------
