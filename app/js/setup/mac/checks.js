@@ -74,11 +74,23 @@ const quiz = {
 // A worked answer is worked out again until two tries come to the same: first with what the notes say about it, as a wrong
 // definition comes back every time, then without, and last with a long think first, which is slow. On 60 maths questions with known
 // answers, tries of different kinds like these agreed on 56 and were wrong on one. If none agree, the student is told.
+// A question that leans on an earlier one gets what that came to as well, once that has passed its own check.
+async function knownBefore(before, q, { mod, setup, textOf }) {
+  if (!before) return '';
+  const doubted = new Set((setup.checks || []).map((c) => c.where));
+  const earlier = [];
+  for (const x of subsOf(mod).flatMap((s) => s.questions)) {
+    if (x.id === q.id || x.unchecked || x.unanswered || doubted.has(x.source) || x.question[0].file !== q.question[0].file) continue;
+    const { question, answer: text } = parseQuestion(await textOf(`questions/${x.id}.md`));
+    earlier.push({ text: question, final: w.finalShown(text || '') });
+  }
+  return w.withAnswers(before, earlier);
+}
 const answer = {
   left: (sub) => sub.questions.filter((q) => q.unchecked).map((q) => ({ kind: 'answer', sub, q })),
   async run({ sub, q }, { talk, maths, textOf, pagesOn, mod, setup, say }) {
     const intro = setup.intros?.[q.question[0].file] || '';
-    const before = setup.before?.[q.id] || '';
+    const before = await knownBefore(setup.before?.[q.id] || '', q, { mod, setup, textOf });
     say(`Checking the answer to ${q.source}`);
     const file = `questions/${q.id}.md`;
     const saved = parseQuestion(await textOf(file));

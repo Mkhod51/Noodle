@@ -278,6 +278,8 @@ export function leansOn(list) {
   }
   return out;
 }
+// The same with what those questions came to, so that it isn't all worked out again. `earlier` is [{ text, final }].
+export const withAnswers = (before, earlier) => earlier.reduce((words, { text: asked, final }) => (asked && final && words.includes(asked) ? words.replace(asked, () => `${asked}\n\nITS ANSWER, WHICH IS RIGHT: ${final.slice(0, 400)}`) : words), before);
 // Everything a question may need that isn't in it.
 export const around = (intro, before) => [intro && `THE TOP OF THE SHEET, IN CASE THE QUESTION NEEDS IT\n${intro.slice(0, 1200)}`, before && `THE EARLIER QUESTION IT REFERS TO. DO NOT ANSWER THIS ONE\n${before}`].filter(Boolean).join('\n\n');
 
@@ -286,8 +288,8 @@ export const askAnswer = ({ question, intro, before, name, pages, notes, think, 
   kind: think ? 'think' : 'answer',
   system: (pages ? 'You write model answers for a university student. Answer in one to three short paragraphs that make the point and give the evidence for it. ' : 'You write worked answers for a university student. Show each step briefly. ') + 'When it asks you to show, prove or explain something, give one short, complete argument and stop.' + (pages ? ' Go by the facts given first wherever they cover it, and name the people and sources they name. Write as somebody who knows this, and never mention the facts, a text or a course.' : '') + ' Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line' + (pages && !parts.length ? ', in one sentence of at most 25 words.' : '.') + (/```|\b(?:code|program|programme|python|java(?:script)?|haskell|sql)\b/i.test(question) ? ' Program code goes between lines of ```, with its indents.' : ''),
   messages: say(`${pages ? `FACTS TO GO BY\n${pages}\n\n` : notes ? `FROM THE LECTURE NOTES, WHICH MAY HELP\n${notes}\n\n` : ''}${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}${before ? '\n\nAnswer only this question, not the earlier one.' : ''}`),
-  // As much as there is room for, with the question.
-  most: think ? 5800 : parts.length > 2 ? 2400 : 1700,
+  // For a think, as much as there is room for with the question. A later try gets more than the first, which may have run out.
+  most: think ? 5800 : parts.length > 2 || seed ? 2600 : 1700,
   seed,
   ...(think && { think }),
 });
