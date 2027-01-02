@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { worth, wrongOrder, wrongSums } from '../app/js/setup/mac/sums.js';
+import { chances, worth, wrongOrder, wrongSums } from '../app/js/setup/mac/sums.js';
 
 test('a formula with only numbers in it is worked out', () => {
   assert.deepEqual(['$\\frac{1}{2}$', '50\\%', '$2^{3} + 1$', '$\\binom{5}{2}$', '3!', '$1,000$', '$200 000$', '$3\\frac{1}{2}$', '$x$', 'two'].map((t) => worth(t)), [0.5, 0.5, 9, 10, 6, 1000, 200000, 3.5, null, null]);
@@ -22,4 +22,16 @@ test('sums that come out, are rounded, or aren’t only numbers are left alone',
 test('a number said to be bigger than a bigger one is found', () => {
   assert.deepEqual(['a higher payoff (3 > 4)', '$5 < 2$'].map(wrongOrder), [true, true]);
   for (const text of ['(6 > 5)', '$n > 4$', '$2n > 4$', '$-3 < 1$', 'x < 2', '$10^3 > 4$']) assert.equal(wrongOrder(text), false, text);
+});
+
+test('two formulas of chances that always come to the same are seen', () => {
+  const same = (a, b) => { const [x, y] = [chances(a), chances(b)]; return !!x && !!y && x.every((v, k) => Math.abs(v - y[k]) < 1e-9); };
+  assert.ok(same('$P(A|B)P(B)$', '$P(B \\mid A) P(A)$'));
+  assert.ok(same('$P(A \\cup B)$', '$P(A) + P(B) - P(A \\cap B)$'));
+  assert.ok(same("$1 - P(A^c)$", 'P(A)'));
+  assert.ok(same('$\\frac{P(A \\cap B)}{P(B)}$', '$P(A|B)$'));
+  assert.ok(!same('$P(A)P(B)$', '$P(A \\cap B)$'));
+  assert.ok(!same('$P(A|B)$', '$P(B|A)$'));
+  assert.equal(chances('$P(X > 2)$'), null);
+  assert.equal(chances('$2x$'), null);
 });

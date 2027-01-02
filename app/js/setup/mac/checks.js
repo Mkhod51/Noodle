@@ -80,6 +80,8 @@ const answer = {
     const again = (seed) => workOut({ reply: talk.reply, maths }, { question: saved.question, intro, before, name: sub.name }, seed);
     const same = async (a, b) => {
       if (!a.final || !b.final) return false;
+      const number = w.sameNumber(a.final, b.final);
+      if (number !== null) return number;
       const { letters = {} } = await talk.reply(w.askSame(saved.question, a.final, b.final));
       return (letters.Y ?? -20) > (letters.N ?? -20);
     };

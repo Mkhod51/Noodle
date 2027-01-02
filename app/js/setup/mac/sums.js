@@ -4,7 +4,7 @@
 // "50\%" and "1 - 0.5" are the same choice, and so are "\frac{n(n-1)}{2}" and "n(n-1)/2".
 export function worth(said, letters = () => NaN) {
   const inside = /^\s*\$[^$]+\$\s*\.?\s*$/.test(said);
-  let t = said.replace(/\\\$|\$|,(?=\d{3})|\\[,;! ]|\\(left|right)|\s*\b(dollars|percent)\b/g, '').trim().replace(/−/g, '-').replace(/×|\\times|\\cdot|·/g, '*').replace(/\\[dt]frac/g, '\\frac')
+  let t = said.replace(/\\\$|\$|,(?=\d{3})|\\[,;! ]|\\(left|right)|\s*\b(dollars|percent)\b/g, '').trim().replace(/−/g, '-').replace(/(\d) over (?=\d)/g, '$1/').replace(/×|\\times|\\cdot|·/g, '*').replace(/\\[dt]frac/g, '\\frac')
     // 200 000, and three and a half.
     .replace(/(\d) (?=\d{3}(?!\d))/g, '$1').replace(/(?<![\d.}^_])(\d+)\s*(\\frac\{(\d+)\}\{(\d+)\})/g, (all, whole, part, a, b) => (Number(a) < Number(b) ? `(${whole}+${part})` : all));
   const percent = /%$/.test(t);
@@ -60,8 +60,8 @@ function rounded(said) {
   return all === undefined ? null : places || power ? 0.51 * 10 ** ((Number(power) || 0) - (places?.length || 0) - (percent ? 2 : 0)) : 0;
 }
 
-// The same number, or as near as it was rounded to. People leave the % on or off.
-function agree([a, x], [b, y]) {
+// The same number, or as near as it was rounded to, each as [what was written, what it comes to]. People leave the % on or off.
+export function agree([a, x], [b, y]) {
   const near = (v, w, either) => Math.abs(v - w) <= 1e-9 * Math.max(1, Math.abs(v)) || (either && (Math.abs(v - w) <= either || Math.abs(v - w) <= 0.006 * Math.abs(v)));
   const [p, q] = [rounded(a), rounded(b)];
   const either = Math.max(p || 0, q || 0) || (p === null && q === null && /\.\d/.test(a + b) ? 1e-9 : 0);
@@ -89,3 +89,41 @@ export function wrongSums(text) {
 
 // "3 > 4", said as if it were true. A proof can say that on purpose, so this is only for quizzes.
 export const wrongOrder = (text) => [...text.replace(/\\gt?\b/g, '>').replace(/\\lt\b/g, '<').matchAll(/(?<![\w.^}/*+-]\s?)(-?\d+(?:\.\d+)?)\s*([<>])\s*(-?\d+(?:\.\d+)?)(?![\w./]|\s*[-+*/^])/g)].some(([, a, sign, b]) => (sign === '>' ? Number(a) <= Number(b) : Number(a) >= Number(b)));
+
+// Chances, such as P(A \cap B), worked out from made-up chances of everything that A to H can do together. Two formulas that come
+// to the same whatever those are, are the same formula.
+const EVENTS = 'ABCDEFGH';
+const LOTS = [7, 13, 29].map((by) => { const all = Array.from({ length: 256 }, (_, k) => 1 + ((k * k * by + k * 31 + by) % 97)); const total = all.reduce((a, b) => a + b); return all.map((v) => v / total); });
+// Which of the 256 an event such as "A \cap B^c" covers, or null when it isn't one.
+function covered(said) {
+  const parts = said.replace(/\\(?:left|right|,|;| )/g, '').replace(/∩|\\cap|\\wedge|\band\b|,/g, '&').replace(/∪|\\cup|\\vee|\bor\b/g, '+').replace(/\\(?:bar|overline)\s*\{?([A-H])\}?|(?:\\neg|\\lnot|\bnot\b)\s*([A-H])/g, (_, a, b) => `${a ?? b}'`)
+    .replace(/\^\{?(?:c|\\complement|\\prime)\}?|’/g, "'").replace(/\s+/g, '').match(/[A-H]|./g) || [];
+  let at = 0;
+  const one = () => {
+    let got = null;
+    if (parts[at] === '(') { at += 1; got = any(); if (parts[at] !== ')') return null; at += 1; } else if (EVENTS.includes(parts[at] || '?')) { const bit = 1 << EVENTS.indexOf(parts[at]); at += 1; got = (k) => (k & bit) > 0; }
+    while (got && parts[at] === "'") { const was = got; at += 1; got = (k) => !was(k); }
+    return got;
+  };
+  const both = () => { let got = one(); while (got && parts[at] && !'+)'.includes(parts[at])) { if (parts[at] === '&') at += 1; const [a, b] = [got, one()]; got = b && ((k) => a(k) && b(k)); } return got; };
+  const any = () => { let got = both(); while (got && parts[at] === '+') { at += 1; const [a, b] = [got, both()]; got = b && ((k) => a(k) || b(k)); } return got; };
+  const got = any();
+  return got && at === parts.length ? got : null;
+}
+// What a formula of chances comes to on each of three tries, or null when there is something else in it.
+const CHANCE = /(?:\bP|\\Pr|\\mathbb\{P\}|\\mathrm\{P\})\s*(?:\\left)?\(((?:[^()]|\([^()]*\))*?)(?:\\right)?\)/g;
+export function chances(said) {
+  if (said.search(CHANCE) < 0) return null;
+  const out = LOTS.map((lot) => {
+    let fine = true;
+    const of = (is) => lot.reduce((n, v, k) => n + (is(k) ? v : 0), 0);
+    const numbers = said.replace(CHANCE, (_, inside) => {
+      const halves = inside.split(/\\mid|\\vert|\\given|\|/).map(covered);
+      if (halves.includes(null) || halves.length > 2) { fine = false; return '0'; }
+      const [what, given] = halves;
+      return `(${(given ? of((k) => what(k) && given(k)) / of(given) : of(what)).toFixed(15)})`;
+    });
+    return fine ? worth(`$${numbers.replace(/\$/g, '')}$`) : null;
+  });
+  return out.includes(null) ? null : out;
+}

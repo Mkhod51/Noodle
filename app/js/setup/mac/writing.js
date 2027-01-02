@@ -1,7 +1,7 @@
 // What the free model is asked when it sets up a module, and what is done with its replies before anything is kept.
 // It is a small model, so it only ever gets one small thing to do at a time. `kind` is for timing them, see ../pace.js.
 import { readReply } from '../reply.js';
-import { worth, wrongOrder, wrongSums } from './sums.js';
+import { agree, chances, worth, wrongOrder, wrongSums } from './sums.js';
 
 const text = (most) => ({ type: 'string', maxLength: most });
 const shape = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
@@ -34,7 +34,7 @@ export const askTopic = ({ file, start, names }) => ({
 export const askQuiz = ({ name, goal, pages, had = [], seed }) => ({
   kind: 'quiz',
   system: `You write quizzes for students from lecture pages. ${MATHS}\n\nPAGES\n${pages.slice(0, 4800)}`,
-  messages: say(`Write exactly three multiple choice questions on "${name}"${goal ? ` (${goal})` : ''}. Each is about a different idea from the pages. It tests an idea, a condition or a small calculation, makes sense without the pages, and has one right choice and three wrong ones that are real mistakes. Write every choice out in full, never as a letter such as A or B. "why" explains the answer to the student in one or two sentences.${had.length ? `\n\nAsk something different from these:\n${had.map((q) => `- ${q.ask.slice(0, 160)}`).join('\n')}` : ''}`),
+  messages: say(`Write exactly three multiple choice questions on "${name}"${goal ? ` (${goal})` : ''}. Each is about a different idea from the pages. It tests an idea, a condition or a small calculation, makes sense without the pages, and has one right choice and three wrong ones that are real mistakes. Every choice is under 15 words, and the right one is no longer or more careful than the wrong ones. Write every choice out in full, never as a letter such as A or B. "why" explains the answer to the student in one or two sentences.${had.length ? `\n\nAsk something different from these:\n${had.map((q) => `- ${q.ask.slice(0, 160)}`).join('\n')}` : ''}`),
   schema: list(shape({ ask: text(500), right: text(220), wrong: list(text(220), 3), why: text(450) }), 3),
   most: 1500,
   seed,
@@ -74,6 +74,8 @@ const ordered = (t) => new Set(t.replace(/\\[a-z]+/gi, '').match(/[A-Z]/g) || []
 // An equation is its sides, without the name it may start with, as in "x = 5".
 function worths(choice) {
   const sides = choice.replace(/\$/g, '').split('=');
+  const odds = sides.map(chances);
+  if (odds.some(Boolean)) return sides.length > 1 ? [odds.at(-1) || TRIES.map(() => worth(`$${sides.at(-1)}$`))] : odds;
   if (ordered(choice)) return [];
   return (sides.length > 1 ? sides.map((x) => `$${x}$`) : [choice]).filter((x, k) => k || sides.length < 2 || !/^\W*[a-z](_\{?\w\}?)?(\(\w\))?\W*$/i.test(x)).map((x) => TRIES.map((letters) => worth(x, letters)));
 }
@@ -81,6 +83,13 @@ function equal(a, b) {
   const [x, y] = [worths(a), worths(b)];
   const same = (p, q) => !!p && !!q && p.every((v, i) => v !== null && q[i] !== null && Math.abs(v - q[i]) < 1e-9 * Math.max(1, Math.abs(v)));
   return x.length > 1 && y.length > 1 ? same(x[0], y[0]) && same(x.at(-1), y.at(-1)) : x.some((p) => y.some((q) => same(p, q)));
+}
+// Whether two final answers come to the same number, or null when they aren't both only numbers.
+export function sameNumber(a, b) {
+  // With more than one "=" there is more than one thing to compare.
+  const [x, y] = [a, b].map((t) => t.replace(/[*_]{2}/g, '').replace(/\$/g, '').split('=')).map((sides) => (sides.length > 2 ? 'both' : sides.at(-1).trim()));
+  const [v, n] = [x, y].map((t) => worth(`$${t}$`));
+  return v === null || n === null ? null : agree([x, v], [y, n]);
 }
 // Wrong choices that are equal to each other do no harm.
 const alsoRight = (q) => q.wrong.some((c) => equal(q.right, c));
@@ -92,6 +101,8 @@ const numbers = (text) => new Set(text.match(/\d+(?:\.\d+)?/g) || []);
 export function sameIdea(a, b) {
   const x = gist(a.ask).size < gist(b.ask).size ? gist(a.ask) : gist(b.ask);
   const share = within(a.ask, b.ask);
+  const bones = (q) => q.ask.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (bones(a) === bones(b) && (x.size > 2 || /\d|\$/.test(a.ask))) return true;
   // The same made-up story, with the same numbers in it.
   const [n, m] = [numbers(a.ask), numbers(b.ask)];
   if (n.size > 1 && n.size === m.size && [...n].every((d) => m.has(d)) && share >= 0.5) return true;
@@ -114,7 +125,7 @@ export function quizFault(q, maths) {
 }
 
 // Whether there is LaTeX outside the dollars, which would show as it is typed.
-const bare = (words) => /\\[a-z]{2,}/i.test(words.replace(/\$\$[^$]*\$\$|\$[^$]*\$/g, ''));
+export const bare = (words) => /\\[a-z]{2,}/i.test(words.replace(/\$\$[^$]*\$\$|\$[^$]*\$/g, ''));
 // A choice that is only maths often comes without its dollars, and with its powers typed, such as 3x^2 cos(x^10).
 const NAMED = /\b(arcsin|arccos|arctan|sin|cos|tan|ln|log|exp)\b/g;
 const POWER = /\^(?:\(([^()]*)\)|(-?[\d.]{2,}|-\w))/g;
@@ -277,7 +288,8 @@ const GREETING = /^(?:here (?:is|are)|below (?:is|are)|sure|certainly|of course)
 const TITLE = /^[#*\s]*(?:(?:worked )?(?:solution|answer)s?(?: to| for)?\s*)?(?:problem|question|exercise)\s*[\d.]+\s*:?\s*(?:solution|answer)?[*:\s]*\n+/i;
 // `question` is given to leave out a first line that only says the question again.
 export const shown = (answer, question = '') => {
-  const text = answer.replace(FINAL, () => SHOWN);
+  // A last line that is only maths often comes without its dollars.
+  const text = answer.replace(FINAL, () => SHOWN).replace(/^(\*\*Answer:\*\* )(.+)$/m, (all, mark, final) => (bare(final) ? mark + dollars(final) : all));
   const bones = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '');
   const greeted = text.trimStart().replace(GREETING, '').replace(TITLE, '');
   const [first] = greeted.split('\n');
@@ -301,6 +313,6 @@ export function safe(words) {
   return out;
 }
 // Words the free model has already read from a scan, maths and all, put back together from the lines they were on.
-export const asRead = (lines) => lines.filter((l) => l !== '·').reduce((text, l) => (!text ? l : `${text}${/^(?:\(?[a-z]{1,4}[.)]|\(?\d{1,2}[.)]|[-*•])\s/i.test(l) ? '\n\n' : ' '}${l}`), '');
+export const asRead = (lines) => lines.filter((l) => l !== '·').reduce((text, l) => (!text ? l : `${text}${/^(?:\(?(?:[a-z]|[ivx]{2,4})[.)]|\(?\d{1,2}[.)]|[-*•])\s/i.test(l) ? '\n\n' : ' '}${l}`), '');
 // Text that can't go wrong, for when the maths can't be made to work.
 export const flat = (words) => words.replace(/\\?\$/g, '').replace(/([\\`*_[\]<>~|])/g, '\\$1');

@@ -9,7 +9,7 @@ import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, placeIn, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
-import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
+import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, sameNumber, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
@@ -253,6 +253,7 @@ test('a whole module is set up, with the unsure questions left for the student',
 test('bad quiz questions are dropped, and answers that don’t agree are pointed out', async () => {
   const { saved, runner } = start((system, user) => {
     if (system.startsWith('You check') && !/What is 1\?/.test(user)) return { ok: true, text: 'CORRECT: none' };
+    if (system.startsWith('You write worked')) return { ok: true, text: 'Look at it.\nANSWER: It is hot.' };
     if (user.includes('FINAL ANSWER')) return { ok: true, text: 'N', letters: { N: -0.1 } };
     return undefined;
   });
@@ -513,4 +514,17 @@ test('a handout is named by what its title says after what it is, and never by t
   const head = (...texts) => ({ headings: texts.map((text) => ({ page: 1, text, level: 2 })) });
   assert.equal(nameFrom(head('AB101 Kitchens', 'Handout for week 4: Kettles and teapots', 'Filling it'), false), 'Kettles and teapots');
   assert.equal(nameFrom(head('AB101 Kitchens', 'Filling it', 'Boiling it'), false), 'Filling it and Boiling it');
+});
+
+test('a question is turned away when a wrong choice is right too, however it is written', () => {
+  const q = { ask: 'Which is the chance of both?', right: '$P(A|B)P(B)$', wrong: ['$P(B|A)P(A)$', '$P(A)P(B)$', '$P(A) + P(B)$'], why: 'That is the rule.' };
+  assert.equal(quizFault(q, () => []), 'same');
+  assert.equal(quizFault({ ...q, wrong: ['$P(A|B)P(A)$', '$P(A)P(B)$', '$P(A) + P(B)$'] }, () => []), null);
+  const twice = (right) => ({ ask: 'A bag has 2 red and 8 blue tea towels. What share are red?', right, wrong: ['1'] });
+  assert.equal(sameIdea(twice('1 over 5'), twice('1/5')), true);
+});
+
+test('final answers that are numbers are compared without asking, and shown as maths', () => {
+  assert.deepEqual([sameNumber('\\frac{15}{28}', '$\\frac{15}{28}$'), sameNumber('$P = 15/28$', '0.536'), sameNumber('$\\frac{4}{7}$', '5/7'), sameNumber('two', '2'), sameNumber('50%', '0.5'), sameNumber('x = 3, y = 4', 'x = 2, y = 4')], [true, true, false, null, true, null]);
+  assert.equal(shown('So it is.\nANSWER: \\frac{15}{28}'), 'So it is.\n**Answer:** $\\frac{15}{28}$');
 });
