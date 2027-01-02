@@ -87,6 +87,8 @@ test('pure equilibria are found cell by cell, and the moves keep the names the q
   assert.deepEqual(namesIn(named, 2, 3), { rows: ['T', 'B'], columns: ['L', 'M', 'R'] });
   assert.deepEqual(namesIn('| | Left | Right |\n|---|---|---|\n| Up | 1 | 2 |\n| Down | 3 | 4 |', 2, 2), { rows: ['Up', 'Down'], columns: ['Left', 'Right'] });
   assert.deepEqual(namesIn('The rows are d1: (4, 1), d2: (2, 3).', 2, 2), { rows: ['d1', 'd2'], columns: null });
+  assert.deepEqual(namesIn('Two players.\nL M R\nT (3, 1) (0, 0) (5, 0)\nB (2, 4) (1, 1) (4, 3)\nDelete', 2, 3), { rows: ['T', 'B'], columns: ['L', 'M', 'R'] });
+  assert.deepEqual(namesIn('The game\nT 3 1\nB 2 4', 2, 2), { rows: ['T', 'B'], columns: null });
   const text = dominatedAnswer([[[3, 1], [0, 0], [5, 0]], [[2, 4], [1, 1], [4, 3]]], { strict: true, names: namesIn(named, 2, 3) });
   assert.match(text, /Take out \*\*column M\*\*/);
   assert.match(last(text), /Row T and column L are left/);

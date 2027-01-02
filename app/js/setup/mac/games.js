@@ -106,8 +106,18 @@ export function namesIn(question, m, n) {
   const name = (c) => /^[a-z](?:[a-z ]{0,14}|_?\{?\d?\}?)$/i.test(c);
   const shown = (c) => (/_/.test(c) ? `$${c}$` : c);
   const cells = question.split(/\\\\|\n/).map((l) => clean(l).replace(/^\|/, '').replace(/\|$/, '').split(/[&|]/).map(clean)).filter((l) => l.length === n + 1);
-  const columns = cells.find((l) => l.slice(1).every(name))?.slice(1);
+  let columns = cells.find((l) => l.slice(1).every(name))?.slice(1);
   let rows = cells.filter((l) => name(l[0]) && /\d/.test(l[1]) && !name(l[1])).map((l) => l[0]);
+  // A table read off a page has only spaces between its cells: "L M R", then "T (3, 1) (0, 0) (5, 0)".
+  const lines = question.split('\n').map(clean);
+  const PAY = '(?:\\(\\s*[-−]?[\\d.]+\\s*,\\s*[-−]?[\\d.]+\\s*\\)|[-−]?\\d[\\d.]*)';
+  const loose = lines.map((l) => new RegExp(`^([a-z]\\w{0,14})((?:\\s+${PAY}){${n}})$`, 'i').exec(l)?.[1]);
+  if (!rows.length && loose.filter(Boolean).length === m) {
+    rows = loose.filter(Boolean);
+    const above = lines[loose.findIndex(Boolean) - 1]?.split(/\s+/) ?? [];
+    // A sentence starts with a capital and goes on without.
+    if (!columns && above.every(name) && new Set(above.map((w) => w[0] === w[0].toUpperCase())).size === 1) columns = above;
+  }
   if (rows.length !== m) rows = [...question.matchAll(/(?<![\w{\\])\$?([a-z]_?\{?\d?\}?)\$?\s*[:=]\s*\$?\(/gi)].map((x) => x[1]);
   const fits = (list, size) => (list?.length === size && new Set(list).size === size ? list.map(shown) : null);
   return { rows: fits(rows, m), columns: fits(columns, n) };
@@ -133,7 +143,7 @@ export function zeroSumAnswer(table, names) {
   const used = (list) => list.flatMap((w, i) => (w.n ? [i] : []));
   const [rows, columns] = [used(first), used(second)];
   if (rows.length === 2 && columns.length === 2) {
-    const side = (p, q) => `${tex(p)}p ${q.n < 0n ? '-' : '+'} ${tex({ n: q.n < 0n ? -q.n : q.n, d: q.d })}(1-p)`;
+    const side = (p, q) => `${tex(p).replace(/^(-?)1$/, '$1')}p ${q.n < 0n ? '-' : '+'} ${tex({ n: q.n < 0n ? -q.n : q.n, d: q.d })}(1-p)`;
     const equal = (who, list, l, r) => `The ${who} plays ${list[0]} with probability $p$ and ${list[1]} with probability $1-p$, chosen so that the other player's two moves give the same: $${side(...l)} = ${side(...r)}$`;
     const [r, c] = [rows, columns];
     out.push(`**Finding the mix.** Only ${and([...r.map((i) => move(0, i)), ...c.map((j) => move(1, j))])} are worth playing. ${equal('first player', r.map((i) => move(0, i)), [a[r[0]][c[0]], a[r[1]][c[0]]], [a[r[0]][c[1]], a[r[1]][c[1]]])}, so $p = ${tex(first[r[0]])}$. ${equal('second player', c.map((j) => move(1, j)), [a[r[0]][c[0]], a[r[0]][c[1]]], [a[r[1]][c[0]], a[r[1]][c[1]]])}, so $p = ${tex(second[c[0]])}$.`);
