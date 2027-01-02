@@ -7,7 +7,7 @@ import { withItsCode } from './listings.js';
 import { titleOf } from '../kinds.js';
 import { workOut } from './answering.js';
 import { solveGame } from './games.js';
-import { asRanges, chapters, findQuestions, findSolutions, halves, isSlides, nameFrom, sections, titleFrom } from './reading.js';
+import { asRanges, chapters, assessedPart, findQuestions, findSolutions, halves, isSlides, mainQuestions, nameFrom, sections, titleFrom } from './reading.js';
 import { alike, best, decide, LOOKING, lookAgain, placeIn, shared, together, weigh } from './matching.js';
 import { halt } from './talk.js';
 import * as w from './writing.js';
@@ -272,7 +272,8 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     const pages = await look(sheet.file, sheet.pages[0].n, sheet.pages.at(-1).n);
     if (wordless(pages)) return { body: `SKIP: all\nCHECK: ${name} has almost no words that Noodle can read, so none of its questions were added.` };
     const [front, back] = halves(pages);
-    let found = findQuestions(front);
+    const due = step.hold === 'due';
+    let found = findQuestions(front, due ? mainQuestions(front) : null);
     if (!found.length) found = findQuestions(front, await pointed(front));
     found = found.filter((q) => q.lines.length && q.lines[0] <= sheet.ends);
     if (!found.length) return { body: `SKIP: all\nCHECK: No questions were found in ${name}. ` };
@@ -295,6 +296,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     const subs = subtopicsOf(mod);
 
     const out = doubtful(pages, name);
+    if (!due && assessedPart(front)) out.push(`CHECK: ${name} has assessed questions as well. They were left out, so that nothing answers work you still have to hand in.`);
     const used = new Set();
     const fresh = new Set();
     const use = (list) => { for (const i of list) used.add(i); return list; };
