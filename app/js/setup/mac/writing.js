@@ -1,5 +1,6 @@
 // What the free model is asked when it sets up a module, and what is done with its replies before anything is kept.
 // It is a small model, so it only ever gets one small thing to do at a time. `kind` is for timing them, see ../pace.js.
+import { noCode } from '../code.js';
 import { readReply } from '../reply.js';
 import { agree, chances, worth, wrongOrder, wrongSums } from './sums.js';
 
@@ -75,14 +76,14 @@ const ordered = (t) => new Set(t.replace(/\\[a-z]+/gi, '').match(/[A-Z]/g) || []
 function worths(choice) {
   const sides = choice.replace(/\$/g, '').split('=');
   const odds = sides.map(chances);
-  if (odds.some(Boolean)) return sides.length > 1 ? [odds.at(-1) || TRIES.map(() => worth(`$${sides.at(-1)}$`))] : odds;
+  if (odds.some(Boolean)) return sides.map((x, k) => odds[k] || TRIES.map(() => worth(`$${x}$`)));
   if (ordered(choice)) return [];
   return (sides.length > 1 ? sides.map((x) => `$${x}$`) : [choice]).filter((x, k) => k || sides.length < 2 || !/^\W*[a-z](_\{?\w\}?)?(\(\w\))?\W*$/i.test(x)).map((x) => TRIES.map((letters) => worth(x, letters)));
 }
 function equal(a, b) {
   const [x, y] = [worths(a), worths(b)];
   const same = (p, q) => !!p && !!q && p.every((v, i) => v !== null && q[i] !== null && Math.abs(v - q[i]) < 1e-9 * Math.max(1, Math.abs(v)));
-  return x.length > 1 && y.length > 1 ? same(x[0], y[0]) && same(x.at(-1), y.at(-1)) : x.some((p) => y.some((q) => same(p, q)));
+  return x.length > 1 && y.length > 1 ? same(x[0], y[0]) && same(x.at(-1), y.at(-1)) : same(x.at(-1), y.at(-1));
 }
 // Whether two final answers come to the same number, or null when they aren't both only numbers.
 export function sameNumber(a, b) {
@@ -125,7 +126,7 @@ export function quizFault(q, maths) {
 }
 
 // Whether there is LaTeX outside the dollars, which would show as it is typed.
-export const bare = (words) => /\\[a-z]{2,}/i.test(words.replace(/\$\$[^$]*\$\$|\$[^$]*\$/g, ''));
+export const bare = (words) => /\\[a-z]{2,}/i.test(noCode(words).replace(/\$\$[^$]*\$\$|\$[^$]*\$/g, ''));
 // A choice that is only maths often comes without its dollars, and with its powers typed, such as 3x^2 cos(x^10).
 const NAMED = /\b(arcsin|arccos|arctan|sin|cos|tan|ln|log|exp)\b/g;
 const POWER = /\^(?:\(([^()]*)\)|(-?[\d.]{2,}|-\w))/g;
@@ -185,9 +186,9 @@ export const askStarts = (lines) => ({
   most: 500,
 });
 
-export const askTyped = ({ what, raw, seed }) => ({
+export const askTyped = ({ what, raw, seed, code = 0 }) => ({
   kind: 'typed',
-  system: `You type out ${what} for a study app, word for word. ${MATHS} Keep every part and its label, such as (a). Don't solve, shorten or add anything. Reply with only the ${what === 'questions' ? 'question' : 'solution'}.`,
+  system: `You type out ${what} for a study app, word for word. ${MATHS} Keep every part and its label, such as (a). Don't solve, shorten or add anything.${code ? ' Program code was taken out: keep each [CODE 1] on a line of its own where it is.' : ''} Reply with only the ${what === 'questions' ? 'question' : 'solution'}.`,
   messages: say(raw),
   most: 1800,
   seed,

@@ -1,5 +1,6 @@
 // Turns a question file into text to copy and an answer to show. Maths is LaTeX between $ or $$.
 import { Marked } from '../../node_modules/marked/lib/marked.esm.js';
+import { noCode } from './setup/code.js';
 import katex from '../../node_modules/katex/dist/katex.mjs';
 
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -68,7 +69,9 @@ export function parseQuestion(text) {
 // What is wrong with the maths in a piece of text, if anything.
 export function mathsProblems(text) {
   const out = [];
-  if ((text.replace(/\\\$/g, '').match(/\$/g) || []).length % 2) out.push('there is a $ without a partner. Write money as \\$5');
+  // A $ in program code is only a $.
+  const words = noCode(text);
+  if ((words.replace(/\\\$/g, '').match(/\$/g) || []).length % 2) out.push('there is a $ without a partner. Write money as \\$5');
   try { toHtmlStrict(text); } catch (e) { out.push(`this maths cannot be shown: ${e.message}`); }
   return out;
 }

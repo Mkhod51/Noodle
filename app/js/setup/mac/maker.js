@@ -1,6 +1,7 @@
 // Writes the reply for one part of the setup with the free model and the matching model, which run on this Mac.
 // The code does all it can by itself: it splits the files, finds the questions, weighs up the clues and checks the
 // work. The free model is asked for one small thing at a time.
+import { keepsCode, withCode, withoutCode } from '../code.js';
 import { titleOf } from '../kinds.js';
 import { workOut } from './answering.js';
 import { solveGame } from './games.js';
@@ -52,10 +53,13 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     const from = linesOf(pages);
     const ready = pages.every((p) => p.careful) ? w.safe(w.asRead(list.map((i) => from[i - 1].text))) : '';
     if (ready && !maths(ready).length) return ready;
-    const words = list.map((i) => from[i - 1].maths || from[i - 1].text).join('\n');
-    if (!list.some((i) => from[i - 1].maths) && w.isPlain(raw(list, from))) return w.asRead(list.map((i) => from[i - 1].text));
-    const said = await written(w.askTyped({ what, raw: words.slice(0, what === 'questions' ? 5000 : 6000) }), w.flat(raw(list, from)), (text) => w.invents(text, words));
-    return pages.some((p) => p.scan) ? said : w.level(said, words);
+    const { lines, blocks } = withoutCode(list.map((i) => from[i - 1]));
+    const back = (text) => withCode(text, blocks.map(w.safe));
+    const words = lines.map((l) => l.maths || l.text).join('\n');
+    const plain = lines.map((l) => l.text);
+    if (!lines.some((l) => l.maths) && w.isPlain(lines.filter((l) => !l.held).map((l) => l.text).join('\n'))) return back(w.asRead(plain));
+    const said = await written(w.askTyped({ what, raw: words.slice(0, what === 'questions' ? 5000 : 6000), code: blocks.length }), w.flat(plain.join('\n')), (text) => w.invents(text, words) || !keepsCode(text, blocks));
+    return back(pages.some((p) => p.scan) ? said : w.level(said, words));
   }
 
   // ---------- Lectures ----------

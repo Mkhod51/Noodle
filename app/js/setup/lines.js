@@ -1,4 +1,5 @@
 import { gutter } from '../scans.js';
+import { codeOf, codeOn } from './code.js';
 
 const round = (n) => Math.round(n * 10) / 10;
 
@@ -84,13 +85,18 @@ function asLine({ list, size }) {
   const text = list.map((s) => {
     const space = end !== null && (s.left - end > s.size * 0.18 || s.left < end - s.size * 0.3) ? ' ' : '';
     end = s.right;
-    bits.push({ text: space + s.item.str, size: s.size, base: s.base, at: s.left, to: s.right });
+    bits.push({ text: space + s.item.str, size: s.size, base: s.base, at: s.left, to: s.right, mono: s.item.mono, str: s.item.str });
     return space + s.item.str;
   }).join('').replace(/\s+/g, ' ').trim();
   const maths = marked(bits);
   const bold = list.filter((s) => s.item.bold).reduce((n, s) => n + s.item.str.length, 0) > text.length / 2;
   const box = [Math.min(...list.map((s) => s.left)), Math.min(...list.map((s) => s.base - s.size)), Math.max(...list.map((s) => s.right)), Math.max(...list.map((s) => s.base + s.size * 0.3))];
-  return { text, rect: box.map(round), size: round(size ?? Math.max(...list.map((s) => s.size))), ...(bold && { bold: true }), ...(maths && { maths }) };
+  return { text, rect: box.map(round), size: round(size ?? Math.max(...list.map((s) => s.size))), ...(bold && { bold: true }), ...(maths && { maths }), bits };
+}
+// Program code is kept as it is laid out, and has no powers in it.
+function coded(lines) {
+  const code = codeOn(lines.map((l) => (l.bits.some((b) => b.mono) || /^\d+$/.test(l.text) ? codeOf(l.bits) : null)));
+  return lines.map(({ bits, maths, ...l }, k) => ({ ...l, ...(code[k] !== null ? { code: code[k] } : maths && { maths }) }));
 }
 
 // A PDF gives its text in scraps. This joins them into lines, each with where it is on the page, and `maths` when it has
@@ -98,7 +104,7 @@ function asLine({ list, size }) {
 // `place` turns a point in the PDF into one measured from the page's top left corner.
 export function toLines(items, place) {
   const rows = refilled(items, place);
-  if (rows) return rows.map(asLine);
+  if (rows) return coded(rows.map(asLine));
   const lines = [];
   let line = null;
   for (const item of items) {
@@ -116,7 +122,7 @@ export function toLines(items, place) {
       lines.push(line);
     } else if (item.str.trim() && left - line.right > size * 0.18 && !/\s$/.test(line.text) && !/^\s/.test(item.str)) space = ' ';
     line.text += space + item.str;
-    line.bits.push({ text: space + item.str, size, base, at: left, to: right });
+    line.bits.push({ text: space + item.str, size, base, at: left, to: right, mono: item.mono, str: item.str });
     if (item.bold) line.thick += item.str.length;
     if (item.str.trim()) {
       line.right = Math.max(line.right, right);
@@ -125,7 +131,7 @@ export function toLines(items, place) {
       if (size > line.size) { line.size = size; line.base = base; }
     }
   }
-  return lines.filter((l) => l.text.trim()).map((l) => ({ ...l, maths: marked(l.bits) })).map((l) => ({ text: l.text.replace(/\s+/g, ' ').trim(), rect: [l.left, l.top, l.right, l.bottom].map(round), size: round(l.size), ...(l.thick > l.text.length / 2 && { bold: true }), ...(l.maths && { maths: l.maths }) }));
+  return coded(lines.filter((l) => l.text.trim()).map((l) => ({ ...l, maths: marked(l.bits) })).map((l) => ({ text: l.text.replace(/\s+/g, ' ').trim(), rect: [l.left, l.top, l.right, l.bottom].map(round), size: round(l.size), ...(l.thick > l.text.length / 2 && { bold: true }), ...(l.maths && { maths: l.maths }), bits: l.bits })));
 }
 
 // The lines that start with a number, at the edge the first of them is at.

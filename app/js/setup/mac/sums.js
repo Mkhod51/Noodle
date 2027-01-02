@@ -1,4 +1,5 @@
 // Works out maths that is only numbers, without any model.
+import { noCode } from '../code.js';
 
 // What a choice that is only maths comes to, or null, with each letter in it standing for a number: "\frac{1}{2}", "0.5",
 // "50\%" and "1 - 0.5" are the same choice, and so are "\frac{n(n-1)}{2}" and "n(n-1)/2".
@@ -69,7 +70,8 @@ export function agree([a, x], [b, y]) {
 }
 
 // Each wrong "=" between two things that are only numbers, as [left, right].
-export function wrongSums(text) {
+export function wrongSums(words) {
+  const text = noCode(words);
   const out = [];
   if (OTHER.test(text)) return out;
   const maths = [...text.matchAll(/\$\$([\s\S]+?)\$\$|\$([^$]+)\$/g)].flatMap((m) => (m[1] ?? m[2]).split(BREAKS));

@@ -2,6 +2,7 @@
 // what the module gains. Every way of using an AI goes through here, so they all get the same instructions
 // and the same checks. Nothing here touches the screen or the disk.
 import { parseQuiz } from '../quiz.js';
+import { saying } from './code.js';
 import { guessKind, groupFiles, looksDue, sheetFor, titleOf, withSolutions } from './kinds.js';
 import { cropArea, cropLines } from './crop.js';
 import { areaOf, isNone, ranges, readReply } from './reply.js';
@@ -238,7 +239,7 @@ function partText(step, p) {
     if (page.n === p.to + 1) body.push('NEXT PAGE (only to finish the last one)');
     body.push(p.lines ? `[page ${page.n}]` : `[${p.label} page ${page.n}]`);
     if (page.bare) body.push('(This page is a picture with hardly any text. Look at the page itself.)');
-    for (const l of page.lines) { i += 1; body.push(p.lines ? `${p.label}${i}| ${l.maths || l.text}` : l.maths || l.text); }
+    for (const l of page.lines) { i += 1; body.push(p.lines ? `${p.label}${i}| ${saying(l)}` : saying(l)); }
     if (at < p.pages.length - 1) body.push('');
   });
   return `${title}: ${name}, pages ${p.from} to ${p.to} of ${p.of}\n${body.join('\n')}`;

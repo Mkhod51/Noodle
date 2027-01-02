@@ -1,5 +1,6 @@
 // Reads lectures and problem sheets with plain code, no AI: where each subtopic starts, and where each question
 // starts and ends. A page is { n, width, height, lines: [{ text, rect, size?, bold?, side? }] }, as in pdf.js.
+import { saying } from '../code.js';
 import { alike } from './matching.js';
 
 const bare = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -129,7 +130,7 @@ export function sections(all, vectors = null) {
     s.skip = mine.every((p) => dull.includes(p.n)) || s.headings.some((h) => DULL.test(h.text)) || (s.from === all[0].n && s.to === s.from && all.length > 1 && long < (slides ? 250 : dull.includes(s.to + 1) ? 600 : 120));
     const [a, b] = [s.headings[0]?.page === s.from ? s.headings[0].i : 0, heads.find((h) => h.page > s.to)];
     const ends = pages.filter((p) => p.n >= s.from && p.n <= (b?.page === s.to + 1 ? b.page : s.to));
-    s.words = ends.map((p) => p.lines.filter((l) => l.i >= a && (!b || b.page > s.to + 1 || l.i < b.i)).map((l) => l.maths || l.text).join('\n')).join('\n\n').trim();
+    s.words = ends.map((p) => p.lines.filter((l) => l.i >= a && (!b || b.page > s.to + 1 || l.i < b.i)).map(saying).join('\n')).join('\n\n').trim();
     s.practice = !s.skip && s.headings.length > 0 && s.headings.every((h) => PRACTICE.test(h.text));
   }
   if (slides) return out;
@@ -353,8 +354,8 @@ export function findQuestions(all, starts = mainQuestions(all)) {
     for (const l of mine) {
       const part = /^\W?([a-z])\s*[).]/.exec(l.text)?.[1];
       if (SOLVED.test(l.text) && l !== mine[0]) solving = true;
-      // Back to the question when its next part starts.
-      else if (part && part.charCodeAt(0) === want) solving = false;
+      // Back to the question when its next part starts. Steps labelled (a) in the answer to one without parts are still the answer.
+      else if (part && part.charCodeAt(0) === want && want > 97) solving = false;
       if (!solving && part?.charCodeAt(0) === want) want += 1;
       out[solving ? 'solution' : 'lines'].push(l.i);
     }

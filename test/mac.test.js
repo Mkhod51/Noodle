@@ -520,6 +520,8 @@ test('a question is turned away when a wrong choice is right too, however it is 
   const q = { ask: 'Which is the chance of both?', right: '$P(A|B)P(B)$', wrong: ['$P(B|A)P(A)$', '$P(A)P(B)$', '$P(A) + P(B)$'], why: 'That is the rule.' };
   assert.equal(quizFault(q, () => []), 'same');
   assert.equal(quizFault({ ...q, wrong: ['$P(A|B)P(A)$', '$P(A)P(B)$', '$P(A) + P(B)$'] }, () => []), null);
+  assert.equal(quizFault({ ...q, right: '$P(A|B) = P(B|A)P(A)/P(B)$', wrong: ['$P(B|A) = P(B|A)P(A)/P(B)$', '$P(A) = 0.3$', '$P(B) = 0.3$'] }, () => []), null);
+  assert.equal(quizFault({ ...q, right: '$P(A|B) = P(B|A)P(A)/P(B)$', wrong: ['$P(A \\cap B)/P(B)$', '$P(A)$', '$P(B)$'] }, () => []), 'same');
   const twice = (right) => ({ ask: 'A bag has 2 red and 8 blue tea towels. What share are red?', right, wrong: ['1'] });
   assert.equal(sameIdea(twice('1 over 5'), twice('1/5')), true);
 });
