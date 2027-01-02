@@ -83,6 +83,12 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
   // What is in a file, without asking any model, to say how long it will take.
   function count(pages, kind) {
     if (kind === 'notes' || kind === 'textbook') return { parts: wordless(pages) ? 1 : sections(pages).filter((s) => !s.skip && !s.practice).length };
+    if (kind === 'solutions') {
+      const all = linesOf(pages);
+      const its = findQuestions(pages).map((q) => q.number);
+      const each = [...findSolutions(pages, its.length > 2 ? its : Array.from({ length: 40 }, (_, i) => String(i + 1))).values()];
+      return { solved: each.length, brief: each.filter((list) => onlyFinals(raw(list, all))).length };
+    }
     const [front, back] = halves(pages);
     const found = findQuestions(front);
     const answered = back ? findSolutions(pages, found.map((q) => q.number)).size : found.filter((q) => q.solution.length).length;

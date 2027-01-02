@@ -58,7 +58,7 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
   }
   async function lookAhead(code, mine) {
     const { setup } = await engine.look(code, SIZES.file);
-    const [notes, rest] = [['notes'], ['sheet', 'paper']].map((kinds) => Object.entries(setup.files).filter(([file, f]) => kinds.includes(f.kind) && !f.read && !counts.has(file) && (f.scans || 0) < f.pages * MOSTLY));
+    const [notes, rest] = [['notes'], ['sheet', 'paper', 'solutions']].map((kinds) => Object.entries(setup.files).filter(([file, f]) => kinds.includes(f.kind) && !f.read && !counts.has(file) && (f.scans || 0) < f.pages * MOSTLY));
     for (const [file, f] of [...rest, ...notes]) {
       try {
         const pages = [];
