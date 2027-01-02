@@ -151,7 +151,9 @@ function dollars(choice) {
   return `$${latex ? choice : choice.replace(NAMED, '\\$1').replace(/\s*\*\s*/g, ' \\cdot ').replace(POWER, (_, a, b) => `^{${a ?? b}}`)}$`;
 }
 // Some models add to a wrong choice the reason it is wrong, which would give the answer away.
-const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incorrect|Wrong)\b.{10,}$/, '');
+// So does saying how each was worked out, as in "500 J, obtained by multiplying the mass as well".
+const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incorrect|Wrong)\b.{10,}$/, '')
+  .replace(/^(.*\d.*?),? (?:which (?:is|was) )?(?:found|calculated|obtained|computed|worked out) (?:by|from|using|as) .{8,}$/, '$1').replace(/^The [a-z ]{3,40} (?:is|are) (?=[-\d$][^,;]{0,40}$)/, '');
 // A name with an index, such as K_4 or a_{ij}, in the middle of a sentence and without its dollars.
 const indexed = (words) => powers(words).split(/(\$\$[^$]*\$\$|\$[^$]*\$|`[^`]*`)/).map((part, k) => (k % 2 ? part : part.replace(/(?<![\w\\{^])([A-Za-z](?:_(?:[A-Za-z\d]|\{[\w, ]{1,8}\}))+)(?![\w{}^(])/g, '$$$1$$'))).join('');
 const tidyChoice = (choice) => indexed(dollars(noReason(line(choice))));
