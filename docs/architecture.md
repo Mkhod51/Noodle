@@ -371,7 +371,7 @@ The module, lecture title and topics go too and are not counted.
 
 ### The engine
 
-`engine.cjs` starts llama.cpp's `llama-server` on 127.0.0.1, on a free port, with a random password passed in the environment. It takes one request at a time (`-np 1`). It starts when a chat is opened or asked, and stops after 10 idle minutes. It restarts when the picture part is added or removed. The built app carries the binary in `Resources/engine`.
+`engine.cjs` starts llama.cpp's `llama-server` on 127.0.0.1, on a free port, with a random password passed in the environment. It takes one request at a time (`-np 1`), and keeps at most 512 MB of what it read before (`--cache-ram`), which would otherwise grow to 8 GB during a setup. It starts when a chat is opened or asked, and stops after 10 idle minutes. It restarts when the picture part is added or removed. The built app carries the binary in `Resources/engine`.
 
 ### Downloads
 

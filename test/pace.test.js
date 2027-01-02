@@ -21,6 +21,8 @@ test('a faster or slower Mac is noticed, and sleeping isn’t counted', () => {
   assert.equal(createPace(saved).time({ quiz: 1 }), 32);
   for (let k = 0; k < 200; k += 1) pace.saw('quiz', 8);
   assert.ok(pace.time({ quiz: 1 }) < 9);
+  // Something with no time of its own, such as carrying on after a sum was put right, doesn't spoil the rest.
+  assert.equal(pace.time({ quiz: 1, more: 2 }), pace.time({ quiz: 1 }));
 });
 
 test('what is left comes from the files, and from what earlier ones turned into', () => {

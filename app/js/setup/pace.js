@@ -18,7 +18,8 @@ export function createPace(kept = {}, keep = () => {}) {
     const [took, usual] = all.reduce(([a, b], [k, [n, s]]) => [a + s, b + n * USUAL[k]], [0, 0]);
     return usual ? took / usual : null;
   };
-  const one = (kind) => (seen[kind]?.[0] >= ENOUGH ? seen[kind][1] / seen[kind][0] : USUAL[kind] * (ratio() ?? 1));
+  // Carrying on after a sum was put right has no time of its own.
+  const one = (kind) => (seen[kind]?.[0] >= ENOUGH ? seen[kind][1] / seen[kind][0] : (USUAL[kind] ?? 0) * (ratio() ?? 1));
   return {
     saw(kind, took) {
       if (!USUAL[kind]) return;

@@ -50,6 +50,8 @@ function createEngine({ bin, model, spawn, part = 'model', fetch = globalThis.fe
         ...(part === 'match' ? ['--embeddings', '--pooling', 'last', '-b', String(ROOM), '-ub', '2048'] : ['--jinja']),
         // Sharp enough to read a page's formulas, and a third quicker than full size.
         '--image-max-tokens', '1100',
+        // It keeps what it read before, to go back to a chat quickly. Left alone that grows to 8 GB, most of what a Mac has.
+        '--cache-ram', '512',
         // If the app is ever killed, the model still lets go of its memory.
         '--sleep-idle-seconds', String(Math.round((idle * 1.5) / 1000))], {
         env: { ...process.env, LLAMA_API_KEY: now.password }, stdio: 'ignore',

@@ -44,6 +44,8 @@ test('it starts once, on this Mac only, with a password that is not on the comma
   assert.equal(seen.started.length, 1);
   const [{ args, options }] = seen.started;
   assert.equal(args[args.indexOf('--host') + 1], '127.0.0.1');
+  // Left to itself it would fill 8 GB with what it read before.
+  assert.equal(args[args.indexOf('--cache-ram') + 1], '512');
   assert.ok(options.env.LLAMA_API_KEY.length >= 32 && !args.includes(options.env.LLAMA_API_KEY));
   assert.equal(seen.asked[0].options.headers.authorization, `Bearer ${options.env.LLAMA_API_KEY}`);
   assert.deepEqual(seen.asked[0].body.messages[0], { role: 'system', content: 'Be kind' });
