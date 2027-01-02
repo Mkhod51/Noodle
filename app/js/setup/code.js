@@ -160,4 +160,4 @@ function square(list) {
 export const keepsCode = (text, blocks) => [...text.matchAll(HELD)].map((m) => Number(m[1])).join() === blocks.map((_, k) => k + 1).join();
 export const withCode = (text, blocks) => text.replace(HELD, (_, k) => `\n\n\`\`\`\n${blocks[k - 1]}\n\`\`\`\n\n`).replace(/\n{3,}(?=```)|(?<=```)\n{3,}/g, '\n\n').trim();
 // The words without any code in them.
-export const noCode = (text) => text.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/g, ' ');
+export const noCode = (text) => text.replace(/(```|~~~)[\s\S]*?(?:\1|$)|`[^`\n]*`/g, ' ');
