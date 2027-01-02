@@ -143,7 +143,9 @@ function dollars(choice) {
 }
 // Some models add to a wrong choice the reason it is wrong, which would give the answer away.
 const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incorrect|Wrong)\b.{10,}$/, '');
-const tidyChoice = (choice) => dollars(noReason(line(choice)));
+// A name with an index, such as K_4 or a_{ij}, in the middle of a sentence and without its dollars.
+const indexed = (words) => words.split(/(\$\$[^$]*\$\$|\$[^$]*\$)/).map((part, k) => (k % 2 ? part : part.replace(/(?<![\w\\{^])([A-Za-z](?:_(?:[A-Za-z\d]|\{[\w, ]{1,8}\}))+)(?![\w{}^(])/g, '$$$1$$'))).join('');
+const tidyChoice = (choice) => indexed(dollars(noReason(line(choice))));
 // When the right one is only a number or a formula, a wrong one is too, without the words after it.
 const wordless = (choice) => !/[a-z]{3,}/i.test(choice.replace(/\$[^$]*\$|\\[a-z]+/gi, '').replace(NAMED, ''));
 const noWords = (choice) => choice.replace(/^(\$[^$]+\$|[^\s,;:(]+)\s*(?:[,;:(]|\s[-–—]\s)\s*[a-z]{2,}\s.{8,}$/i, '$1');
@@ -159,7 +161,7 @@ export function onlyRight(q) {
   const kept = said.filter((s) => !/\b(?:choices?|options?|incorrect|distractors?|other answers?|the others?)\b/i.test(s) && (plain(s).includes(plain(q.right)) || !others.some((c) => plain(s).includes(c))));
   return kept.length ? kept.join(' ') : said[0] || '';
 }
-export const tidyQuiz = (q) => ({ ask: noChoices(line(q.ask)), right: tidyChoice(q.right), wrong: q.wrong.map((c) => tidyChoice(wordless(q.right) ? noWords(line(c)) : c)), why: ownWords(line(q.why)) });
+export const tidyQuiz = (q) => ({ ask: indexed(noChoices(line(q.ask))), right: tidyChoice(q.right), wrong: q.wrong.map((c) => tidyChoice(wordless(q.right) ? noWords(line(c)) : c)), why: indexed(ownWords(line(q.why))) });
 
 // The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
 // the question often says something false about the other choices.

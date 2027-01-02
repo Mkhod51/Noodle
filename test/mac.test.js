@@ -530,3 +530,8 @@ test('final answers that are numbers are compared without asking, and shown as m
   assert.deepEqual([sameFinal('\\frac{15}{28}', '$\\frac{15}{28}$'), sameFinal('$P = 15/28$', '0.536'), sameFinal('$\\frac{4}{7}$', '5/7'), sameFinal('two', '2'), sameFinal('1.5 m', '15 m'), sameFinal('**Yes**, it is $K_4$.', 'yes it is $K_{4}$'), sameFinal('50%', '0.5'), sameFinal('x = 3, y = 4', 'x = 2, y = 4')], [true, true, false, null, null, true, true, null]);
   assert.equal(shown('So it is.\nANSWER: \\frac{15}{28}'), 'So it is.\n**Answer:** $\\frac{15}{28}$');
 });
+
+test('a name with an index in a quiz is shown as maths', () => {
+  const q = tidyQuiz({ ask: 'How many edges has K_4, and $K_5$?', right: 'a_{ij} of them', wrong: ['snake_case', 'K_n'], why: 'In K_n, n_1 is 3.' });
+  assert.deepEqual([q.ask, q.right, ...q.wrong, q.why], ['How many edges has $K_4$, and $K_5$?', '$a_{ij}$ of them', 'snake_case', '$K_n$', 'In $K_n$, $n_1$ is 3.']);
+});

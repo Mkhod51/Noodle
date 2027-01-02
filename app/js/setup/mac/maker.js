@@ -120,7 +120,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
         const called = own && !taken.includes(own) ? own : '';
         const got = await shaped(w.askName({ name: called, headings: s.headings.map((h) => h.text), pages: s.words, taken }));
         const said = called || line(got?.name || s.headings[0]?.text || name);
-        const sub = { ...s, name: taken.includes(said) ? `${said}, page ${s.from}` : said, goal: line(got?.goal || 'Know what these pages say.').replace(/^(?:the )?students? (?:will|can|should)(?: be able to| learn to)? (\w)/i, (_, c) => c.toUpperCase()) };
+        const sub = { ...s, name: taken.includes(said) ? `${said}, page ${s.from}` : said, goal: line(got?.goal || 'Know what these pages say.').replace(/^(?:(?:the )?students?|you) (?:will|can|should)(?: be able to| learn to)? (\w)/i, (_, c) => c.toUpperCase()) };
         taken.push(sub.name);
         subs.push(sub);
       }
