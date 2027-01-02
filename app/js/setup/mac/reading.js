@@ -91,7 +91,7 @@ export function headings(all) {
     if (text.length > 90 || !letters(text)) return [];
     const number = NUMBERED.exec(text)?.[1];
     const big = sizeOf(l) >= body * 1.12;
-    const bold = l.bold && (number || !/[.,:;]$/.test(text)) && l.rect[0] < p.width * 0.35;
+    const bold = l.bold && (number || !/[.,:;]$/.test(text)) && l.rect[0] - (l.side || 0) < p.width * 0.35;
     if (!big && !bold) return [];
     const level = number ? number.split('.').length : big && sizeOf(l) >= body * 1.4 ? 1 : 2;
     return [{ page: p.n, i: l.i, text, strong: big && (!!number || level === 1), fresh: true, level, high: l === p.lines[0] }];
@@ -211,14 +211,24 @@ export function chapters(all) {
 
 // ---------- Questions ----------
 
-const NAMES = ['Question', 'Exercise', 'Problem', 'Q'];
+const NAMES = ['Question', 'Exercise', 'Problem', 'Task', 'Activity', 'Q'];
+const WORDS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
+const ROMAN = 'i ii iii iv v vi vii viii ix x xi xii xiii xiv xv'.split(' ');
 const STYLES = [
-  ...NAMES.map((w) => ({ kind: 'named', rule: new RegExp(`^\\W{0,3}${w}\\.?\\s*([A-Z]?\\d+(?:\\.\\d+)*)(?![\\d])`, 'i') })),
+  ...NAMES.map((w) => ({ kind: 'named', rule: new RegExp(`^\\W{0,3}${w}\\.?\\s*([A-Z]?\\d+(?:\\.\\d+)*(?![\\d])|(?:${WORDS.join('|')}|[IVX]+)\\b)`, 'i') })),
   { kind: 'dot', rule: /^\W{0,3}(\d+)\s*[.):](?:\s|$)/ },
   { kind: 'brackets', rule: /^\W{0,3}\((\d+)\)(?:\s|$)/ },
   { kind: 'plain', rule: /^\W{0,3}(\d+)\s+(?=[A-Z(])/ },
   { kind: 'decimal', rule: /^\W{0,3}(\d+\.\d+)\b/ },
+  { kind: 'roman', rule: /^\W{0,3}([IVX]+)[.)](?:\s|$)/ },
 ];
+// "Two", "II" and "2" are all 2.
+function numberOf(said) {
+  const at = [WORDS, ROMAN].map((list) => list.indexOf(said.toLowerCase())).find((i) => i >= 0);
+  return at === undefined ? said : String(at + 1);
+}
+// Numbers often start again after one of these.
+const SECTION = /^\W*(?:section|part)\s+(?:[A-Z]|\d{1,2}|[IVX]+)\b(?!\s+of\b).{0,80}$/i;
 // With a capital, because a sentence can run on to a line that starts with "solutions."
 const SOLVED = /^\W*(?:(?:Sample|Model|Official|Worked|SAMPLE|MODEL) )?(?:Solutions?|Answers?|Ans|Sol|SOLUTIONS?|ANSWERS?)\b\s*(?:[.:(]|to\b|\d|$)/;
 // A heading for what comes next, left at the end of the question before it.
@@ -246,13 +256,17 @@ export function mainQuestions(all) {
   const head = heads.length < 3 && heads[0];
   if (head) pages = pages.map((p) => ({ ...p, lines: p.lines.filter((l) => l.i > head.i) }));
   const height = all[0]?.height || 800;
+  // How far the right-hand column is from the left one, so that questions line up across both.
+  const across = all.map((p) => { const edge = (right) => Math.min(...p.lines.filter((l) => !!l.side === right).map((l) => l.rect[0])); return p.lines.some((l) => l.side) && p.lines.some((l) => !l.side) ? edge(true) - edge(false) : 0; });
+  const headed = pages.flatMap((p) => p.lines).filter((l) => SECTION.test(l.text)).map((l) => l.i);
   let best = [];
   let top = 0;
   let named = null;
+  const others = [];
   for (const { kind, rule } of STYLES) {
     const found = pages.flatMap((p, at) => p.lines.flatMap((l) => {
       const m = rule.exec(l.text);
-      return m && !(kind === 'named' && /continue|starts on|overleaf/i.test(l.text)) ? [{ i: l.i, at, y: l.rect[1], x: l.rect[0] - (l.side || 0), number: m[1], last: Number(m[1].split('.').at(-1).replace(/\D/g, '')), text: l.text, bold: !!l.bold }] : [];
+      return m && !(kind === 'named' && /continue|starts on|overleaf/i.test(l.text)) ? [{ i: l.i, at, y: l.rect[1], x: l.rect[0] - (l.side ? across[at] || l.side : 0), number: numberOf(m[1]), last: Number(numberOf(m[1]).split('.').at(-1).replace(/\D/g, '')), text: l.text, bold: !!l.bold }] : [];
     }));
     for (const left of new Set(found.map((f) => Math.round(f.x)))) {
       const column = found.filter((f) => Math.abs(f.x - left) <= (/^[\w(]/.test(f.text) ? 9 : 20));
@@ -261,22 +275,33 @@ export function mainQuestions(all) {
       for (const f of column) {
         if (run.length && f.last === run.at(-1).last + 1) run.push(f);
         else if (f.last === 1) { if (run.length) runs.push(run); run = [f]; }
+        // A sheet can carry on from the one before it.
+        else if (!run.length && !runs.length && f.last < 100) run = [f];
       }
       if (run.length) runs.push(run);
-      runs = runs.filter((r) => r.length >= 2 || kind === 'named');
+      const opens = new Set(headed.map((i) => runs.find((r) => r[0].i > i && r[0].i < i + 12)).filter(Boolean));
+      runs = runs.filter((r) => (r[0].last === 1 ? r.length >= 2 || kind === 'named' || (opens.has(r) && opens.size > 1) : r.length >= 3 && kind !== 'plain' && kind !== 'decimal'));
+      if (runs.some((r) => r[0].last === 1)) runs = runs.filter((r) => r[0].last === 1);
       if (kind !== 'named' && runs.length) {
         // A list inside a question starts from 1 again. The longest run is the questions, and another only counts beside it.
         const long = runs.reduce((a, b) => (b.length > a.length ? b : a));
-        runs = runs.filter((r) => r === long || (long.length >= 3 && r.length === long.length && (r[0].i > long.at(-1).i || r.at(-1).i < long[0].i)));
+        runs = runs.filter((r) => r === long || (opens.size > 1 && opens.has(r)) || (long.length >= 3 && r.length === long.length && (r[0].i > long.at(-1).i || r.at(-1).i < long[0].i)));
       }
       const got = runs.flat();
       if (!got.length) continue;
       const spread = (got.at(-1).at + got.at(-1).y / height) - (got[0].at + got[0].y / height);
       const score = got.length * 0.35 + (10 * spread) / all.length + ({ named: 1.5, decimal: -3 }[kind] || 0) + (got.filter((g) => g.bold).length > got.length / 2 ? 1 : 0) - left / 400;
       if (kind === 'named' && got.length >= 3 && spread > (named?.spread || 0)) named = { got, spread };
+      others.push({ got, left });
       if (score > top) { top = score; best = got; }
     }
   }
+  // Steps inside each question, further in and starting from 1 again each time, are not the questions.
+  const from = Math.min(...best.map((b) => b.x));
+  const restarts = best.filter((b) => b.last === 1);
+  const around = restarts.length > 1 && others.filter((o) => o.left < from - 8 && o.got.length >= restarts.length)
+    .find((o) => restarts.every((r, k) => o.got.some((q) => q.i <= r.i && q.i > (restarts[k - 1]?.i ?? -1))));
+  if (around) return around.got;
   // "Exercise 1", "Exercise 2" all the way through are the questions, however many lists are inside them.
   if (named && best.length > named.got.length && named.spread > all.length * 0.6) return named.got;
   return best;

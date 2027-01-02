@@ -7,7 +7,7 @@ const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor((list.length
 const round = (n) => Math.round(n * 10) / 10;
 
 // Where a page divides into two columns or an open book's two pages, in points, or null.
-function gutter(lines, width) {
+export function gutter(lines, width) {
   let best = null;
   for (let x = width * 0.38; x <= width * 0.62; x += width * 0.01) {
     const over = lines.filter((l) => l.left < x - 2 && l.right > x + 2).length;
