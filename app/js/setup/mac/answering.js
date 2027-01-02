@@ -1,5 +1,6 @@
 // Gets one worked answer from the free model, with an answer to every part of the question, and leaves the judging of it to
 // whoever asked.
+import { wrongSums } from './sums.js';
 import * as w from './writing.js';
 
 // The labels of a question's parts, as in ['a', 'b', 'c'], or none when it has no parts.
@@ -11,8 +12,13 @@ export function partsOf(question) {
 // The parts an answer never gets to. Saying only what one comes to, on the last line, is not an answer to it.
 export const missingParts = (answer, parts) => parts.filter((p) => !new RegExp(`(?:^|\\n|\\s)[#*_ ]*(?:part\\s+)?\\(?${p}[).:]`, 'i').test(w.beforeFinal(answer)));
 
-// { text, final } as the student would see it, with `text` '' when it can't be shown. `ask` is { question, intro, before, name }.
-export async function workOut({ reply, maths }, ask, seed) {
+// { text, final } as the student would see it, with `text` '' when it can't be shown. `slip` is set when a sum in it doesn't
+// come out. `ask` is { question, intro, before, name }.
+export async function workOut(tools, ask, seed) {
+  const got = await whole(tools, ask, seed);
+  return { ...got, slip: wrongSums(got.text).length > 0 };
+}
+async function whole({ reply, maths }, ask, seed) {
   const parts = partsOf(ask.question);
   const one = async (only) => {
     const got = await reply(w.askAnswer({ ...ask, parts: only, all: only.length === parts.length, seed }));

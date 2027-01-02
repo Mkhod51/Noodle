@@ -7,6 +7,7 @@
 import { parseQuestion } from '../../markdown.js';
 import { parseQuiz } from '../../quiz.js';
 import { missingParts, partsOf, workOut } from './answering.js';
+import { wrongSums } from './sums.js';
 import * as w from './writing.js';
 
 const ROUNDS = 3;
@@ -68,7 +69,7 @@ const answer = {
     say(`Checking the answer to ${q.source}`);
     const file = `questions/${q.id}.md`;
     const saved = parseQuestion(await textOf(file));
-    const tries = [{ text: saved.answer, final: w.finalShown(saved.answer) }];
+    const tries = [{ text: saved.answer, final: w.finalShown(saved.answer), slip: wrongSums(saved.answer).length > 0 }];
     const again = (seed) => workOut({ reply: talk.reply, maths }, { question: saved.question, intro, before, name: sub.name }, seed);
     const same = async (a, b) => {
       if (!a.final || !b.final) return false;
@@ -76,7 +77,10 @@ const answer = {
       return (letters.Y ?? -20) > (letters.N ?? -20);
     };
     tries.push(await again(7));
-    let use = await same(tries[0], tries[1]) ? 0 : -1;
+    const agreed = await same(tries[0], tries[1]);
+    let use = agreed ? 0 : -1;
+    // They end in the same place, but the first has a sum in it that doesn't come out.
+    if (use === 0 && tries[0].slip && !tries[1].slip) use = 1;
     if (use < 0) {
       tries.push(await again(23));
       if (await same(tries[0], tries[2])) use = 0; else if (await same(tries[1], tries[2])) use = 1;
@@ -90,7 +94,7 @@ const answer = {
       if (clean && !w.muses(clean) && !maths(clean).length && !missingParts(clean, partsOf(saved.question)).length && await same(tries[use], { final: w.finalOf(got.text) })) text = clean;
     }
     return {
-      fixed: use === 1,
+      fixed: use === 1 && !agreed,
       change(now) {
         const there = subsOf(now.mod).flatMap((s) => s.questions).find((x) => x.id === q.id);
         if (!there) return;

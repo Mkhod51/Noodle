@@ -272,6 +272,7 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 - `writing.js` holds every prompt.
 - `games.js` answers questions about payoff tables: the value and mixed strategies of a zero-sum game, what is left once dominated moves go, or the equilibria where nobody mixes. The model only says which kind it is and copies the table, whose numbers have to be in the question in the same order. The rest is exact arithmetic, so these answers need no check. Anything else, such as a question in parts or a table of losses, is answered the ordinary way.
 - `answering.js` gets one worked answer and asks again for any part that was left out. `leansOn()` in `writing.js` spots a question that needs an earlier one, such as "in the same network", and the earlier one goes along with it, now and when it is checked (`before` in `setup.json`).
+- `sums.js` works out maths that is only numbers, and finds where the model said two different numbers are equal. Such an answer is tried again, and such a quiz question is turned away.
 - `maker.js` puts a reply together, and `talk.js` keeps what the model has said until the part is saved, even if Noodle closes, so stopping loses little.
 
 It works in two passes, so a module can be used early. `runner.js` does both:

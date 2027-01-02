@@ -1,6 +1,7 @@
 // What the free model is asked when it sets up a module, and what is done with its replies before anything is kept.
 // It is a small model, so it only ever gets one small thing to do at a time. `kind` is for timing them, see ../pace.js.
 import { readReply } from '../reply.js';
+import { worth, wrongOrder, wrongSums } from './sums.js';
 
 const text = (most) => ({ type: 'string', maxLength: most });
 const shape = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
@@ -66,47 +67,6 @@ const THINKING = /\bwait,|\b(let me|let's|correction|re-?calculate|none of the o
 // A formula read out loud, such as "n times n minus 1".
 const SPOKEN = /\b(?!a\b|i\b)[a-z]\s+(times|minus|plus|squared|cubed|divided by)\b|\b(minus|plus|divided by)\s+(?!a\b|i\b)[a-z]\b/i;
 const plain = (s) => s.toLowerCase().replace(/\s+|\$|\\left|\\right|\.$/g, '');
-// What a choice that is only maths comes to, or null, with each letter in it standing for a number: "\frac{1}{2}", "0.5",
-// "50\%" and "1 - 0.5" are the same choice, and so are "\frac{n(n-1)}{2}" and "n(n-1)/2".
-export function worth(said, letters = () => NaN) {
-  const inside = /^\s*\$[^$]+\$\s*\.?\s*$/.test(said);
-  let t = said.replace(/\\\$|\$|,(?=\d{3})|\\[,;! ]|\\(left|right)|\s*\b(dollars|percent)\b/g, '').trim().replace(/−/g, '-').replace(/×|\\times|\\cdot|·/g, '*').replace(/\\[dt]frac/g, '\\frac');
-  const percent = /%$/.test(t);
-  t = t.replace(/[%\\\s.]+$/, '').replace(/_\{?\w\}?|'/g, (m) => { const at = m.codePointAt(m.length > 2 ? 2 : 1); return at ? `~${at}~` : '~'; });
-  // Words are not letters that stand for numbers.
-  if (/[A-Za-z]{4}/.test(t.replace(/\\[a-z]+/g, '')) || (!inside && /[A-Za-z]{2}/.test(t.replace(/\\[a-z]+/g, '')))) return null;
-  const parts = t.match(/\\[a-zA-Z]+|\d+(?:\.\d+)?|[A-Za-z](?:~\d*~?)*|[-+*/()^{}!]|\S/g) || [];
-  let at = 0;
-  const take = (what) => parts[at] === what && !!(at += 1);
-  const closed = (open, close) => { if (!take(open)) return NaN; const v = sum(); return take(close) ? v : NaN; };
-  const group = () => (parts[at] === '{' ? closed('{', '}') : one());
-  const sum = () => { let v = product(); while ('+-'.includes(parts[at] || '?')) v = parts[at++] === '+' ? v + product() : v - product(); return v; };
-  // Things side by side are multiplied.
-  const product = () => {
-    let v = signed();
-    for (;;) {
-      if (take('*')) v *= signed(); else if (take('/')) v /= signed(); else if (/^(\d|[A-Za-z]|\(|\\(frac|binom|sqrt))/.test(parts[at] || '')) v *= power(); else return v;
-    }
-  };
-  const signed = () => (take('-') ? -signed() : take('+') ? signed() : power());
-  const power = () => {
-    let v = one();
-    while (take('!')) v = Number.isInteger(v) && v >= 0 && v < 20 ? Array.from({ length: v }, (_, k) => k + 1).reduce((a, b) => a * b, 1) : NaN;
-    return take('^') ? v ** (parts[at] === '{' ? group() : signed()) : v;
-  };
-  const one = () => {
-    const p = parts[at];
-    if (p === '(') return closed('(', ')');
-    if (p === '{') return closed('{', '}');
-    at += 1;
-    if (p === '\\frac') { const a = group(); return a / group(); }
-    if (p === '\\sqrt') return Math.sqrt(group());
-    if (p === '\\binom') { const a = group(); const b = group(); return Number.isInteger(b) && b >= 0 && b < 50 ? Array.from({ length: b }, (_, k) => (a - k) / (k + 1)).reduce((x, y) => x * y, 1) : NaN; }
-    return p && /^\d/.test(p) ? Number(p) : p && /^[A-Za-z]/.test(p) ? letters(p) : NaN;
-  };
-  const v = sum();
-  return at === parts.length && Number.isFinite(v) ? v / (percent ? 100 : 1) : null;
-}
 // Three lots of numbers for the letters. What agrees on all of them is the same thing written another way.
 const TRIES = [5, 3, 8].map((by, k) => (name) => 2 + (([...name].reduce((n, c) => n * 7 + c.codePointAt(0), k) * by) % 11));
 // Capitals are often matrices or sets, where the order counts.
@@ -142,6 +102,7 @@ export function quizFault(q, maths) {
   if (same(all.map(plain)) || alsoRight(q)) return 'same';
   if (PAGE.test(q.ask)) return 'page';
   if (THINKING.test(`${q.ask} ${q.why}`)) return 'thinking';
+  if (wrongOrder(q.why) || wrongSums(q.why).length) return 'sums';
   if ([q.ask, q.why, ...all].some((t) => bare(t) || maths(t).length) || all.some((c) => SPOKEN.test(c))) return 'maths';
   return null;
 }

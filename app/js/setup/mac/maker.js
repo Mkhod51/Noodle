@@ -219,11 +219,14 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
   async function answer(question, { intro = '', before = '', name = '' } = {}) {
     const solved = await solveGame(question, { talk, maths });
     if (solved) return { text: solved, check: false };
+    let kept = null;
     for (const seed of [undefined, 11]) {
-      const { text, final } = await workOut({ reply, maths }, { question, intro, before, name }, seed);
-      if (text && final) return { text, check: true };
+      const { text, final, slip } = await workOut({ reply, maths }, { question, intro, before, name }, seed);
+      if (!text || !final) continue;
+      if (!slip) return { text, check: true };
+      kept ??= { text, check: true };
     }
-    return null;
+    return kept;
   }
   const NONE = 'There is no worked answer for this one yet.';
   const missing = (file, number) => `CHECK: Question ${number} of ${named(file)}: no answer could be worked out for it.`;
