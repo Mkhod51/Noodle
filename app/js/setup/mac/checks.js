@@ -29,10 +29,11 @@ const quiz = {
     const was = parseQuiz(await textOf(file)).map(shapeOf);
     const old = was.some((q) => wantsCode(q.ask)) ? await wordsOn(sub.notes).then((pages) => was.map((q) => withItsCode(q, pages))) : was;
     const beside = (q) => courseOn([q.ask, q.right, ...q.wrong].join('\n'), sub, pagesOn);
+    const working = new Map();
     const passes = async (q) => {
       if (w.quizFault(q, maths)) return false;
       const pages = await beside(q);
-      for (const seed of TRIES) { const said = await talk.reply(w.askCheck(q, seed, pages)); if (!said.ok || !w.passes(q, said.text, seed)) return false; }
+      for (const seed of TRIES) { const said = await talk.reply(w.askCheck(q, seed, pages)); if (!said.ok || !w.passes(q, said.text, seed)) return false; if (!pages) working.set(q, said.text); }
       return true;
     };
     const good = [];
@@ -54,7 +55,7 @@ const quiz = {
     }
     say(`Explaining the answers in the quiz on ${sub.name}`);
     for (const q of good) {
-      const said = await talk.written(w.askWhy(q, await beside(q)), '', (why) => w.quizFault({ ...q, why }, maths));
+      const said = await talk.written(w.askWhy(q, await beside(q), working.get(q)), '', (why) => w.quizFault({ ...q, why }, maths));
       q.why = said ? w.tidyQuiz({ ...q, why: plainly(said) }).why : w.onlyRight(q);
     }
     return {

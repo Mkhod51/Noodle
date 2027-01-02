@@ -349,6 +349,13 @@ test('an answer is tried again, and last with a long think first', async () => {
   assert.deepEqual(saved.setup.checks.filter((c) => /No two tries/.test(c.text)), []);
 });
 
+test('a quiz explanation is written from the working that passed', async () => {
+  const given = [];
+  const { runner } = start((system, user) => { if (system.startsWith('A student has just')) given.push(user); return undefined; });
+  await runner.start('M1');
+  assert.ok(given.length && given.every((user) => /Right answer: [^\n]+\n\nWORKING\nCORRECT: [A-D]$/.test(user)), given[0]);
+});
+
 test('a proof is written again with a long think first, as two that end in the same words say little', async (t) => {
   const sheet = 'M1/files/Sheet 1.pdf';
   const was = FILES[sheet];

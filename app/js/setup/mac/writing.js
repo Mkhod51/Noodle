@@ -183,12 +183,13 @@ function bareChoices(q) {
 export const tidyQuiz = (given) => tidied(bareChoices(given));
 const tidied = (q) => ({ ask: indexed(noChoices(line(q.ask))), right: tidyChoice(q.right), wrong: q.wrong.map((c) => tidyChoice(wordless(q.right) ? noWords(line(c)) : c)), why: indexed(ownWords(line(q.why))) });
 
-// The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
+// The reason shown after answering, written by someone who sees the question and its right answer but not the other choices. The one written with
 // the question often says something false about the other choices.
-export const askWhy = (q, pages = '') => ({
+// `working` is how a check got to that answer. Left to itself, the model makes up a way for a calculation to come to it.
+export const askWhy = (q, pages = '', working = '') => ({
   kind: 'why',
-  system: 'A student has just answered a quiz question. Explain in one or two short sentences why the given answer is right. Give only the reason or the calculation that leads to the answer.' + (pages ? ' Take the reason from the pages, and tell it as a fact.' : '') + ' Do not mention the other choices, the notes, or any example that is not in the question. Write maths as LaTeX between single dollar signs.',
-  messages: say(`${pages && `PAGES\n${pages}\n\n`}Question: ${q.ask}\n\nRight answer: ${q.right}`),
+  system: 'A student has just answered a quiz question. Explain in one or two short sentences why the given answer is right. Give only the reason or the calculation that leads to the answer.' + (pages ? ' Take the reason from the pages, and tell it as a fact.' : '') + (working ? ' Somebody\'s working comes with it. Go by it where it leads to the right answer, and leave out what it says about other choices and their letters. Say in words where each number comes from.' : '') + ' Do not mention the other choices, the notes, or any example that is not in the question. Write maths as LaTeX between single dollar signs.',
+  messages: say(`${pages && `PAGES\n${pages}\n\n`}Question: ${q.ask}\n\nRight answer: ${q.right}${working && `\n\nWORKING\n${working}`}`),
   most: 250,
 });
 export const quizText = (list_) => list_.map((q) => `? ${q.ask}\n+ ${q.right}\n${q.wrong.map((w) => `- ${w}`).join('\n')}\n= ${q.why}`).join('\n\n');
