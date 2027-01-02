@@ -1,5 +1,6 @@
 // Draws course PDFs. Two shapes: a run of pages you scroll through, and one cropped question.
 import { mendMinus } from './setup/code.js';
+import { isBold, isMono } from './setup/fonts.js';
 import { inColumns, inkBox, inkOnPaper, toLines } from './setup/lines.js';
 import * as pdfjs from '../../node_modules/pdfjs-dist/build/pdf.min.mjs';
 
@@ -19,6 +20,8 @@ function open(file) {
   if (!now) {
     const task = pdfjs.getDocument({
       url: url(file), cMapUrl: `${LIB}cmaps/`, standardFontDataUrl: `${LIB}standard_fonts/`, wasmUrl: `${LIB}wasm/`, iccUrl: `${LIB}iccs/`, isEvalSupported: false,
+      // The names of its fonts, for pageLook().
+      fontExtraProperties: true,
     });
     now = { task };
     task.promise.catch(() => { if (files.get(file) === now) files.delete(file); task.destroy(); });
@@ -258,10 +261,11 @@ export async function pageLook(file, number) {
   const scan = await readingOf(file, number);
   if (scan) return { width: view.width, height: view.height, lines: scan.lines, scan: true };
   const [{ items }] = await Promise.all([page.getTextContent(), page.getOperatorList()]);
-  const bold = (name) => { if (!page.commonObjs.has(name)) return false; const font = page.commonObjs.get(name); return !!(font.bold || font.black) || /bold|black|heavy|cmbx/i.test(font.name || ''); };
+  const fontOf = (name) => (page.commonObjs.has(name) ? page.commonObjs.get(name) : {});
+  const bold = (name) => isBold(fontOf(name));
   // Letters that are all as wide as each other, as program code is set in.
-  const mono = (name) => page.commonObjs.has(name) && page.commonObjs.get(name).fallbackName === 'monospace' && name;
-  return { width: view.width, height: view.height, lines: inColumns(toLines(mendMinus(items, (name) => page.commonObjs.has(name) && page.commonObjs.get(name).isType3Font).map((i) => (i.fontName ? { ...i, bold: bold(i.fontName), mono: mono(i.fontName) } : i)), (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
+  const mono = (name) => isMono(fontOf(name)) && name;
+  return { width: view.width, height: view.height, lines: inColumns(toLines(mendMinus(items, (name) => fontOf(name).isType3Font).map((i) => (i.fontName ? { ...i, bold: bold(i.fontName), mono: mono(i.fontName) } : i)), (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
 }
 
 // How each page of a book starts, or its bookmarks when it has enough of them.

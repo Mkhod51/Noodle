@@ -61,3 +61,8 @@ test('a minus that a PDF calls "=" is put right', () => {
   assert.deepEqual(mendMinus(items, (f) => f === 'f2').map((i) => i.str), ['a = 2', '-']);
   assert.deepEqual(mendMinus(items, () => false).map((i) => i.str), ['a = 2', '=']);
 });
+
+test('the margin can number only some lines', () => {
+  const lines = page([[40, '1. What does this print?'], ['def brew(n):', ''], ['    for i in range(n):', ''], ['        pour(i)', '', 5], ['    wait(n)', ''], ['    return n', '']]);
+  assert.deepEqual(withoutCode(lines).blocks, ['def brew(n):\n    for i in range(n):\n        pour(i)\n    wait(n)\n    return n']);
+});

@@ -85,6 +85,14 @@ function laid(bits, wide) {
 }
 
 const LOOKS = /[;{}=()[\]<>#:]|^\s*(?:return|else|end|begin|if|for|while|do|then|import|select|from|where)\b/i;
+// Whether the numbers that lines start with are the margin's: they count up by one, or only some lines have one, such as every
+// fifth, and it is further left than any code. Others are part of the code.
+function inMargin(run) {
+  if (run.length > 2 && run.filter((c, k) => k && c.number !== null && c.number === run[k - 1].number + 1).length >= (run.length - 1) * 0.8) return true;
+  const has = run.map((c, k) => ({ ...c, k })).filter((c) => c.number !== null);
+  const edge = Math.min(...run.filter((c) => c.number === null).map((c) => c.left));
+  return has.length > 0 && has.length * 2 <= run.length && has.every((c, i) => c.first.to < edge && (!i || c.number - has[i - 1].number >= c.k - has[i - 1].k));
+}
 // What each line of a page is as code, with the indents all counted from the same place, or null for the lines that aren't.
 // `found` is codeOf() for each.
 export function codeOn(found, sizes = []) {
@@ -100,8 +108,7 @@ export function codeOn(found, sizes = []) {
     const run = found.slice(from, to + 1);
     const full = run.filter((c) => c.text);
     if (full.length > 1 && full.filter((c) => LOOKS.test(c.text)).length >= full.length * 0.4) {
-      // Numbers that count up by one are the margin's. Others are part of the code.
-      const counted = run.filter((c, k) => k && c.number !== null && c.number === run[k - 1].number + 1).length >= (run.length - 1) * 0.8 && run.length > 2;
+      const counted = inMargin(run);
       const put = run.map((c) => (counted || c.number === null || !c.text ? c : { ...c, left: c.first.at, text: `${c.number}${' '.repeat(Math.max(1, Math.round((c.left - c.first.to) / c.wide)))}${c.text}` }));
       const edge = Math.min(...put.filter((c) => c.text).map((c) => c.left));
       put.forEach((c, k) => { out[from + k] = c.text ? ' '.repeat(Math.round((c.left - edge) / c.wide)) + c.text : counted ? '' : String(c.number); });

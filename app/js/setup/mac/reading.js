@@ -87,16 +87,21 @@ export function headings(all) {
   const lengths = new Map();
   for (const l of pages.flatMap((p) => p.lines)) lengths.set(Math.round(sizeOf(l) * 2) / 2, (lengths.get(Math.round(sizeOf(l) * 2) / 2) || 0) + l.text.length);
   const body = [...lengths].sort((a, b) => b[1] - a[1])[0]?.[0] || 10;
-  return pages.flatMap((p) => (isContents(p, pages) ? [] : p.lines.flatMap((l) => {
+  const found = pages.flatMap((p) => (isContents(p, pages) ? [] : p.lines.flatMap((l) => {
     const { text } = l;
-    if (text.length > 90 || !letters(text)) return [];
+    if (text.length > 90 || !letters(text) || l.code !== undefined) return [];
     const number = NUMBERED.exec(text)?.[1];
     const big = sizeOf(l) >= body * 1.12;
-    const bold = l.bold && (number || !/[.,:;]$/.test(text)) && l.rect[0] - (l.side || 0) < p.width * 0.35;
+    // "7 end" is a line of an algorithm.
+    const bold = l.bold && !/^\d+:?\s+[a-z]/.test(text) && (number || !/[.,:;]$/.test(text)) && l.rect[0] - (l.side || 0) < p.width * 0.35;
     if (!big && !bold) return [];
     const level = number ? number.split('.').length : big && sizeOf(l) >= body * 1.4 ? 1 : 2;
-    return [{ page: p.n, i: l.i, text, strong: big && (!!number || level === 1), fresh: true, level, high: l === p.lines[0] }];
+    return [{ page: p.n, i: l.i, text, strong: big && (!!number || level === 1), fresh: true, level, high: l === p.lines[0], big }];
   })));
+  // Bold words in the size of the text are all headings when there is hardly anything bigger. Otherwise only the numbered ones
+  // are, such as "1.2 Drying": the rest are examples and smaller parts, and there is one on nearly every page.
+  const few = found.filter((h) => h.big && h.page > pages[0].n).length < Math.max(1, pages.length / 10);
+  return found.filter((h) => h.big || few || (NUMBERED.test(h.text) && h.level < 3)).map(({ big, ...h }) => h);
 }
 
 const STOP = new Set('the and for with are example examples proof cont continued revisited summary via'.split(' '));
