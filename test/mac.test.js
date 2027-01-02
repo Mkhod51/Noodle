@@ -510,6 +510,28 @@ test('a lecture on only a few slides still has a few subtopics', () => {
   assert.ok(got.length >= 3 && got.length <= 5, String(got.length));
 });
 
+test('slides are divided where their own bookmarks say, and the plan at the start goes with the first part', () => {
+  const titles = ['Everyday tea', 'Last time', 'Today', 'Kettles', 'Filling it', 'Boiling', 'Pots', 'Warming the pot', 'Leaves', 'Kinds of leaf', 'Steeping', 'Milk'];
+  const pages = made(titles.map((t) => [`# ${t}`, words, words])).map((p) => ({ ...p, width: 960, height: 540 }));
+  const marks = { 4: 'All about kettles', 7: 'Teapots', 9: 'Tea leaves' };
+  const got = sections(pages.map((p) => (marks[p.n] ? { ...p, marks: [{ depth: 0, text: marks[p.n] }] } : p)));
+  assert.deepEqual(got.filter((s) => s.to < 9).map((s) => [s.from, s.to, nameFrom(s, true)]), [[1, 6, 'All about kettles'], [7, 8, 'Teapots']]);
+  assert.ok(got.some((s) => s.from === 9));
+  // A bookmark for every slide says nothing about where the parts are.
+  assert.deepEqual(sections(pages.map((p) => ({ ...p, marks: [{ depth: 0, text: titles[p.n - 1] }] }))).map((s) => [s.from, s.to]), sections(pages).map((s) => [s.from, s.to]));
+});
+
+test('a header on both pages of a short paper is not part of a question', () => {
+  const at = (text, y, x = 70) => ({ text, rect: [x, y, x + 200, y + 10], size: 11 });
+  const pages = [[at('AB101', 30), at('1. Say what a kettle is.', 200), at('2. Boil it.', 400), at('Turn over', 780)], [at('AB101', 30), at('and pour it out.', 90), at('3. Drink it.', 300), at('Turn over', 780)]].map((lines, k) => ({ n: k + 1, width: 595, height: 842, lines }));
+  assert.deepEqual(findQuestions(pages).map((q) => q.lines), [[2], [3, 6], [7]]);
+});
+
+test('answers to some of the questions are found when numbers are missing in between', () => {
+  const pages = made([['1. 14 cups', '2. 3 minutes', '4. a teapot', '7. milk']]);
+  assert.deepEqual([...findSolutions(pages, ['1', '2', '3', '4', '5', '6', '7'])], [['1', [1]], ['2', [2]], ['4', [3]], ['7', [4]]]);
+});
+
 test('a handout is named by what its title says after what it is, and never by the course code', () => {
   const head = (...texts) => ({ headings: texts.map((text) => ({ page: 1, text, level: 2 })) });
   assert.equal(nameFrom(head('AB101 Kitchens', 'Handout for week 4: Kettles and teapots', 'Filling it'), false), 'Kettles and teapots');

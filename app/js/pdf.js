@@ -270,24 +270,36 @@ export async function pageLook(file, number) {
   const bold = (name) => isBold(fontOf(name));
   // Letters that are all as wide as each other, as program code is set in.
   const mono = (name) => isMono(fontOf(name)) && name;
-  return { width: view.width, height: view.height, lines: inColumns(toLines(withTallSigns(mendUnderscores(mendMinus(items, (name) => fontOf(name).isType3Font), (name) => fontOf(name).name), fontOf).map((i) => (i.fontName ? { ...i, bold: bold(i.fontName), mono: mono(i.fontName) } : i)), (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
+  const marks = (await bookmarksOf(file)).filter((m) => m.page === number);
+  return { width: view.width, height: view.height, ...(marks.length && { marks }), lines: inColumns(toLines(withTallSigns(mendUnderscores(mendMinus(items, (name) => fontOf(name).isType3Font), (name) => fontOf(name).name), fontOf).map((i) => (i.fontName ? { ...i, bold: bold(i.fontName), mono: mono(i.fontName) } : i)), (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
 }
 
-// How each page of a book starts, or its bookmarks when it has enough of them.
-export async function pageStarts(file) {
+// A file's own bookmarks: [{ page, depth, text }].
+const bookmarks = new WeakMap();
+async function bookmarksOf(file) {
   const doc = await open(file);
-  const outline = await doc.getOutline().catch(() => null);
+  if (!bookmarks.has(doc)) bookmarks.set(doc, readBookmarks(doc).catch(() => []));
+  return bookmarks.get(doc);
+}
+async function readBookmarks(doc) {
   const marks = [];
   const walk = async (list, depth) => {
     for (const x of list || []) {
       const dest = typeof x.dest === 'string' ? await doc.getDestination(x.dest) : x.dest;
       const at = dest && await (typeof dest[0] === 'object' ? doc.getPageIndex(dest[0]) : Promise.resolve(dest[0])).catch(() => null);
-      if (Number.isInteger(at)) marks.push({ page: at + 1, text: `${'  '.repeat(depth)}${x.title.trim()}` });
+      if (Number.isInteger(at)) marks.push({ page: at + 1, depth, text: x.title.trim() });
       if (depth < 3) await walk(x.items, depth + 1);
     }
   };
-  await walk(outline, 0);
-  if (marks.length >= 20) return marks.sort((a, b) => a.page - b.page);
+  await walk(await doc.getOutline(), 0);
+  return marks;
+}
+
+// How each page of a book starts, or its bookmarks when it has enough of them.
+export async function pageStarts(file) {
+  const doc = await open(file);
+  const marks = await bookmarksOf(file);
+  if (marks.length >= 20) return marks.map((m) => ({ page: m.page, text: `${'  '.repeat(m.depth)}${m.text}` })).sort((a, b) => a.page - b.page);
   const starts = [];
   for (let n = 1; n <= doc.numPages; n += 1) {
     const { lines } = await pageLines(file, n);

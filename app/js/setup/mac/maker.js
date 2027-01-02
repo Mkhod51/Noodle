@@ -132,7 +132,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
       for (const c of [before, ...parts].filter((x) => x.subs.length)) {
         const topic = c.text.replace(/^(?:chapter|section|part|lecture)?\s*[\d.]+[.:]?\s+/i, '').trim();
         // A title over several parts is the name of them all.
-        const title = c === before && subs.length > 1 ? titleFrom(real[0]).replace(/^\p{Ll}/u, (x) => x.toUpperCase()) : '';
+        const title = c === before && subs.length > 1 ? (titleFrom(real[0]) || titleFrom({ headings: pages[0].lines.slice(0, 8) })).replace(/^\p{Ll}/u, (x) => x.toUpperCase()) : '';
         const got = c === before && carried ? carried.id : topic || title || line((await shaped(w.askTopic({ file: name, start: wordsOf(pages.slice(0, 1)), names: c.subs.map((s) => s.name) })))?.topic || name);
         out.push(`TOPIC: ${got}`);
         for (const s of c.subs) {
