@@ -110,7 +110,7 @@ const answer = {
     const think = [31, { notes, think: true }];
     const ways = [[7, { notes }], [23, {}], think];
     // Two proofs both end in what was to be proved, so agreeing says little. A long think writes a better one.
-    const proof = !pages && w.PROOF.test(saved.question);
+    const proof = (!pages && w.PROOF.test(saved.question)) || w.EXAMPLE.test(saved.question);
     let use = -1;
     let as = -1;
     for (const [seed, more] of proof ? [think, ...ways.slice(0, 2)] : ways) {

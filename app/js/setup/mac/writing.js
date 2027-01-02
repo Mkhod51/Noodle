@@ -298,8 +298,9 @@ export const askAnswer = ({ question, intro, before, name, pages, notes, think, 
   ...(think && { think }),
 });
 
-// Asks for an argument or an example rather than a value.
-export const PROOF = /\b(?:prove|show\s+(?:that|why)|explain\s+why|justify|give\s+(?:a\s+|your\s+)?(?:reasons?|proof)|(?:give|find|construct)\s+(?:an?\s+)?(?:example|counter-?example))\b/i;
+// Asks for an argument, or for an example, rather than a value.
+export const PROOF = /\b(?:prove|show\s+(?:that|why)|explain\s+why|justify|give\s+(?:a\s+|your\s+)?(?:reasons?|proof))\b/i;
+export const EXAMPLE = /\b(?:give|find|construct)\s+(?:an?\s+)?(?:example|counter-?example)\b/i;
 
 // Thinking out loud, which a worked answer shouldn't have in it.
 export const muses = (answer) => /\bwait\b[,.!]|\bhmm+\b|\b(?:let me|let's|let us)\s+(?:re-?\w+|check|test|try|double)\b|\bre-?(?:evaluate|examine|calculate|read)\b|\bactually,|\bon second thought|\bmore directly,|\b(?:simpler|easier|better|cleaner) (?:argument|way|approach)(?: is\b|:)|\bdoes not (?:\w+ )?(?:create|give|yield|lead to|produce) a contradiction|\b(?:must|need to) refine\b|\?\s*(?:No|Yes)\b/i.test(answer);
