@@ -158,3 +158,11 @@ test('a failed message goes back in the box, and a chat keeps what was said', as
   chat.clear();
   assert.equal(chat.turns.length, 0);
 });
+
+test('the small model is asked for one sentence when it gives a hint, with what was worked out so far', () => {
+  const hint = (prompt, text, small) => request(prompt, [{ role: 'user', kind: 'hint', text, about }], { small }).messages[0].parts.at(-1).text;
+  assert.match(hint('question', '', true), /a single sentence[\s\S]*not written anything yet/);
+  assert.match(hint('question', 'x = 2', true), /a single sentence[\s\S]*So far I have:\n\nx = 2$/);
+  assert.match(hint('quiz', 'B?', true), /in one of the choices[\s\S]*So far I think:\n\nB\?$/);
+  assert.doesNotMatch(hint('question', 'x = 2', false) + hint('quiz', '', false), /single sentence/);
+});

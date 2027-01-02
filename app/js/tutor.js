@@ -75,6 +75,11 @@ Then write your reply to me.
 - A wrong step: start with **Not quite**, then say in one or two sentences which step it is and what is wrong with the idea behind it, then ask one short question that would help me fix it. Do not tell me the correct answer, the corrected step or any number I should have got.
 - I have not finished: start with **Right so far** or **Not quite**, then say only what to think about next.`;
 
+// Asked only for a small hint, it goes on to give the formula, then the steps, and sometimes the answer.
+const HINTING = 'Give me one small hint: a single sentence about only the very next thing to do or think about, and nothing after it. No formula, no calculation, no list of steps, and never the answer. I have not seen the worked answer, so do not mention it.';
+// It lets the right choice slip by using its words.
+const NUDGING = 'Give me one small hint: a single sentence about the idea I should recall first, and nothing after it. Do not use any word that is in one of the choices, do not apply the idea, and do not say or imply which choice is right.';
+
 // It explains a quiz answer well from the reason it was given, and makes mistakes when it thinks up examples of its own.
 const EXPLAINING = `Use only the reason in <why_it_is_right>, and say it more slowly, in simpler words. Work through its own example or numbers one step at a time. Do not add another example or any claim that is not in it. Never say what my mistake was, because you cannot know. Under 100 words.`;
 
@@ -156,7 +161,9 @@ function words({ kind, text, quote }, small, prompt) {
   const asked = {
     check: `Check my working:\n\n${text}${small ? `\n\n${CHECKING}` : ''}`,
     why: ['Explain the answer to me.', small && EXPLAINING, text].filter(Boolean).join('\n\n'),
-    hint: prompt === 'quiz' ? ['Give me one small hint: only the first thing to think about, in one or two sentences, not the whole method. Do not say or imply which choice is right.', text && `So far I think:\n\n${text}`].filter(Boolean).join(' ') : text ? `Give me one small hint for my next step. So far I have:\n\n${text}` : 'Give me one small hint for what to do next.',
+    hint: prompt === 'quiz' ? [small ? NUDGING : 'Give me one small hint: only the first thing to think about, in one or two sentences, not the whole method. Do not say or imply which choice is right.', text && `So far I think:\n\n${text}`].filter(Boolean).join(' ')
+      : small ? `${HINTING}${text ? ` So far I have:\n\n${text}` : ' I have not written anything yet.'}`
+      : text ? `Give me one small hint for my next step. So far I have:\n\n${text}` : 'Give me one small hint for what to do next.',
     explain: quote ? 'Explain this part simply.' : 'Explain this page simply.',
     minute: ['Explain simply what the lecturer said in the last minute, and why it matters here.', text].filter(Boolean).join('\n\n'),
     slide: ['Explain what is on the slide simply.', text].filter(Boolean).join('\n\n'),
