@@ -163,7 +163,12 @@ function dollars(choice) {
 // Some models add to a wrong choice the reason it is wrong, which would give the answer away.
 const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incorrect|Wrong)\b.{10,}$/, '');
 const tidyChoice = (choice) => dollars(noReason(line(choice)));
-export const tidyQuiz = (q) => ({ ask: line(q.ask), right: tidyChoice(q.right), wrong: q.wrong.map(tidyChoice), why: line(q.why) });
+// When the right one is only a number or a formula, a wrong one is too, without the words after it.
+const wordless = (choice) => !/[a-z]{3,}/i.test(choice.replace(/\$[^$]*\$|\\[a-z]+/gi, '').replace(NAMED, ''));
+const noWords = (choice) => choice.replace(/^(\$[^$]+\$|[^\s,;:(]+)\s*(?:[,;:(]|\s[-–—]\s)\s*[a-z]{2,}\s.{8,}$/i, '$1');
+// Some write the choices, and even the answer, inside the question as well.
+const noChoices = (ask) => ask.replace(/(\S.{15,}?)\s*\b(?:Choices|Options|(?:Right |Correct )?[Aa]nswers?|Why|Explanation)\s*:.*$/, '$1');
+export const tidyQuiz = (q) => ({ ask: noChoices(line(q.ask)), right: tidyChoice(q.right), wrong: q.wrong.map((c) => tidyChoice(wordless(q.right) ? noWords(line(c)) : c)), why: line(q.why) });
 
 // The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
 // the question often says something false about the other choices.

@@ -415,6 +415,9 @@ test('a quiz choice that is only typed maths is shown as maths, and never says w
   assert.deepEqual([right, ...wrong], ['$6x \\cos(3x^2)$', '$e^{2x} + C$', '$x^{10}$', 'my_var', '$2x$']);
   const { wrong: more } = tidyQuiz({ ask: 'Which?', why: 'So.', right: '5', wrong: ['|V| - 1', 'n(n-1)/2', '5 m/s', 'C++', 'f(x) is odd', 'A', '2*x'] });
   assert.deepEqual(more, ['$|V| - 1$', '$n(n-1)/2$', '5 m/s', 'C++', 'f(x) is odd', 'A', '$2 \\cdot x$']);
+  const told = tidyQuiz({ ask: 'What is the probability that both lamps are red? Choices: 0.4 0.3 Why: The sum is 0.4.', right: '0.4', wrong: ['0.3, calculated by subtracting the overlap', '$\\frac{1}{2}$ (forgetting the second lamp)', '0.2'], why: 'So.' });
+  assert.deepEqual([told.ask, ...told.wrong], ['What is the probability that both lamps are red?', '0.3', '$\\frac{1}{2}$', '0.2']);
+  assert.equal(tidyQuiz({ ask: 'Is it connected?', right: 'Yes, because there is a path', wrong: ['No, because it has a cycle in it'], why: '' }).wrong[0], 'No, because it has a cycle in it');
   const q = { ask: 'How many edges?', right: 'n times n minus 1 divided by 2', wrong: ['5', '6', '7'], why: 'So.' };
   assert.equal(quizFault(q, () => []), 'maths');
   assert.equal(quizFault({ ...q, right: 'It happens three times a day' }, () => []), null);
