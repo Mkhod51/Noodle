@@ -5,7 +5,7 @@ import { mathsProblems, parseQuestion } from '../app/js/markdown.js';
 import { parseQuiz } from '../app/js/quiz.js';
 import { addFiles, emptySetup } from '../app/js/setup/steps.js';
 import { createEngine } from '../app/js/setup/engine.js';
-import { asRanges, chapters, findQuestions, findSolutions, headings, sections } from '../app/js/setup/mac/reading.js';
+import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { askCheck, finalOf, flat, mended, passes, quizFault, safe, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
@@ -63,6 +63,28 @@ test('slides are split where what they are about changes, going by the matching 
   assert.deepEqual([at(7), at(10)], [[1, 7], [1, 10]]);
 });
 
+test('only a real page of contents is left out, and a title slide with a lot on it stays with the next ones', () => {
+  const text = 'Some words about it that go on for a while and end with a full stop.';
+  const skipped = (...page) => spans(sections(made([['# Tea', text], page, ['# 1 Leaves', text], [`Green ${text}`]]))).includes('2-2 skip');
+  assert.ok(skipped('1 Leaves 3', '1.1 Picking 3', '1.2 Drying 5', '2 Water 8', '2.1 Boiling 8', '2.2 Cooling 11'));
+  assert.ok(!skipped('let cups = 3', 'let pots = 12', 'let spoons = 40', 'let trays = 41', 'let mugs = 50', 'let jugs = 60'));
+  assert.ok(!skipped('Cups sold 31', 'Pots sold 12', 'Trays sold 40', 'Mugs sold 7', 'Jugs sold 50', 'Spoons sold 2'));
+  const slides = made([['# Tea', text, `Licence. ${text}`, `More. ${text}`, `And more. ${text}`, `The end. ${text}`], ...Array.from({ length: 6 }, (_, i) => [`# Leaves ${'abcdef'[i]}`, text])], [800, 450]);
+  assert.equal(sections(slides)[0].to > 1, true);
+});
+
+test('a subtopic is not named after a sentence, a chapter number or the whole lecture', () => {
+  const name = (slides, ...heads) => nameFrom({ from: 1, headings: heads.map((text, i) => ({ text, page: i + 1, strong: true, level: 2 })) }, slides);
+  assert.equal(name(false, 'Chapter 1', 'We now turn to cups', 'In summary', 'Warming the pot'), 'Warming the pot');
+  assert.equal(name(false, 'Cups and saucers', 'Pots'), 'Cups and saucers, Pots');
+  assert.equal(name(true, 'Everything about tea', 'Warming the pot'), 'Warming the pot');
+});
+
+test('a book of exercises is split at each one, and not at the lists inside them', () => {
+  const pages = made(Array.from({ length: 8 }, (_, i) => [`* Exercise ${i < 4 ? 1 : 2}.${(i % 4) + 1}`, 'Questions', '1. Boil it.', '2. Pour it.', '3. Drink it.', 'Solution', '1. Boiled.', '2. Poured.', '3. Drunk.']));
+  assert.deepEqual(findQuestions(pages).map((q) => [q.number, q.solution.length]), ['1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '2.4'].map((n) => [n, 4]));
+});
+
 const numbers = (pages) => findQuestions(pages).map((q) => `${q.number}: ${asRanges(q.lines, 'Q')}${q.solution.length ? ` / ${asRanges(q.solution, 'S')}` : ''}`);
 test('questions are found by their numbers, whatever the style, and lists inside them are left alone', () => {
   assert.deepEqual(numbers(made([['Sheet 1', '1. First', '   1. a step', '   2. another', '2. Second', '(a) part'], ['3. Third', 'the end', 'Section B', '4. Fourth']])), ['1: Q2-Q4', '2: Q5-Q6', '3: Q7-Q8', '4: Q10']);
@@ -108,7 +130,8 @@ test('a quiz question has to make sense, and be got right by a try that can’t 
   // Worked out, two choices can be the same. It only matters when one of them is the right one.
   for (const same of ['$2^{2}$', '$5 - 1$', '$400\\%$', '$(1 + 1) \\times 2$']) assert.equal(fault({ wrong: [same, '$5$', '$6$'] }), 'same', same);
   assert.equal(fault({ wrong: ['$\\frac{1}{2}$', '$0.5$', '$x^2$'] }), null);
-  for (const ask of ['What is the answer in the example?', 'What does Theorem 3.1 say?', 'How many cups are in the table?']) assert.equal(fault({ ask }), 'page', ask);
+  for (const ask of ['What is the answer in the example?', 'What does Theorem 3.1 say?', 'How many cups are in the table above?']) assert.equal(fault({ ask }), 'page', ask);
+  for (const ask of ['Which command removes all the rows of the table?', 'How is a page brought in from disk?', 'What is theft under section 2 of the Act?', 'According to the law of demand, what does a higher price do?']) assert.equal(fault({ ask }), null, ask);
   assert.equal(fault({ why: 'It is 5. Wait, no.' }), 'thinking');
   assert.equal(fault({ right: '$\\frac{4$' }), 'maths');
   // Maths without its dollars would show as it is typed. A choice that is nothing else gets them, and a sentence is written again.
