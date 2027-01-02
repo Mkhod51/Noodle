@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { askAnother, createAnothers, makeAnother, plainLetters, readAnother } from '../app/js/another.js';
+import { askAnother, createAnothers, makeAnother, plainLetters, readAnother, sooner } from '../app/js/another.js';
 import { createTalk } from '../app/js/setup/mac/talk.js';
 
 const maths = () => [];
@@ -44,9 +44,16 @@ test('a statement to prove has to be true first', async () => {
 test('questions that can’t stand alone are turned away', () => {
   const read = (text, had) => readAnother(text, { question: old.question, had });
   assert.equal(read('**Question:** Find $4 + 5$.'), 'Find $4 + 5$.');
-  for (const bad of ['Find $2+3$.', 'Use the diagram above to find the angle.', 'As in the previous question, find the sum.', 'Find the largest of these and then', 'Find $4 + 5$.\nAnswer: 9.', '']) assert.equal(read(bad), '', bad);
+  assert.equal(read('IDEA: 4 and 5 make 9.\nQUESTION: Find $4 + 5$.'), 'Find $4 + 5$.');
+  for (const bad of ['Find $2+3$.', 'Prove that $x + y$ is odd.\n\n(Note: I must correct this one.)', 'Use the diagram above to find the angle.', 'As in the previous question, find the sum.', 'Find the largest of these and then', 'Find $4 + 5$.\nAnswer: 9.', '']) assert.equal(read(bad), '', bad);
   assert.equal(read('Find $4 + 5$.', ['Find $4+5$.']), '');
+  assert.equal(readAnother('Prove that the sum of any two odd integers is even.', { question: 'Prove that the sum of two odd integers is even.' }), '');
   assert.match(askAnother({ ...old, had: ['Find $4 + 5$.'], seed: 2 }).messages[0].parts[0].text, /already_written/);
+});
+
+test('a long think is kept shorter, as somebody is waiting', () => {
+  const most = sooner((body) => body.most);
+  assert.deepEqual([most({ think: true, most: 5800 }), most({ most: 2600 }), most({ think: true, most: 900 })], [3000, 2600, 900]);
 });
 
 test('a company’s yes or no stands in for how likely each was', async () => {
