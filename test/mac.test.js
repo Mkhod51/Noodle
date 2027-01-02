@@ -9,7 +9,7 @@ import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, placeIn, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
-import { askAnswer, askCheck, finalOf, flat, leansOn, level, mended, muses, passes, quizFault, safe, sameIdea, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
+import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, level, mended, muses, passes, quizFault, safe, sameIdea, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
@@ -183,7 +183,7 @@ test('what the model writes is made safe to keep', () => {
 const words = 'Some words about it that go on for a while and end with a full stop.';
 const FILES = {
   'M1/files/Lecture 1.pdf': made([['# 1 Kettles', words, words, words], ['# 2 Teapots', words, words, words]]),
-  'M1/files/Sheet 1.pdf': made([['Sheet 1', '1. How hot is the kettle?', '2. How big is the teapot?', '3. What is best?']]),
+  'M1/files/Sheet 1.pdf': made([['Sheet 1', '1. How hot is the kettle?', '2. How big is the teapot, x = 2?', '3. What is best?']]),
   'M1/files/Sheet 1 solutions.pdf': made([['Solutions', '1. Very hot.']]),
   'M1/files/Coursework 1.pdf': made([['1. Explain the kettle.', '2. Explain the teapot.']]),
 };
@@ -357,17 +357,21 @@ test('taking a module away waits for its check to stop, and doesn’t leave the 
 });
 
 test('a payoff-table game is worked out with arithmetic, and is not left unchecked', async () => {
-  let question = '';
+  const game = '2. Zero-sum game about a teapot, payoffs to player 1. d1: (4, 1), d2: (2, 3). Find the value.';
+  const line = FILES['M1/files/Sheet 1.pdf'][0].lines[2];
+  const was = line.text;
+  line.text = game;
   const { saved, runner, asked } = start((system, user, body) => {
-    if (system.startsWith('You type')) question = question || (user.includes('1') ? 'Zero-sum game, payoffs to player 1. d1: (4, 1), d2: (2, 3). Find the value.' : '');
-    if (system.startsWith('You type')) return { ok: true, text: question };
+    if (system.startsWith('You type')) return { ok: true, text: user };
     if (body.schema?.properties?.task) return { ok: true, text: '{"task":"zero-sum: value and mixed strategies"}' };
     if (body.schema?.properties?.rows) return { ok: true, text: '{"rows":[[4,1],[2,3]]}' };
     return undefined;
   });
   await runner.start('M1');
+  line.text = was;
   assert.match(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, /The value is \$\\frac\{5\}\{2\}\$/);
-  assert.equal(asked.filter((a) => a.startsWith('You write worked')).length, 0);
+  // Only question 3 was asked about, and then again when it was checked.
+  assert.equal(asked.filter((a) => a.startsWith('You write worked')).length, 2);
 });
 
 test('a quiz question has to pass every try, with its choices in a different order each time', async () => {
@@ -475,4 +479,14 @@ test('where a sheet is in the module is only known from others with the same nam
   assert.deepEqual(['Sheet 1', 'Sheet 10'].map((n) => placeIn(n, sheets)), [0.125, 0.875]);
   assert.equal(placeIn('PS1', ['Coursework 1', 'Exercises2', 'IMG 2041', 'PS1']), null);
   assert.equal(placeIn('Sheet 1', sheets.slice(0, 3)), null);
+});
+
+test('words with no maths in them are told from ones with maths, so that nobody has to type them out', () => {
+  for (const words of ['3. B', '2. C. Each of the 12 has been copied.', 'Q3. A red kettle is mixed with a blue one. (a) What comes out? (b) Why?', 'Which is largest?\nA. The kettle\nB. The pan']) assert.equal(isPlain(words), true, words);
+  for (const words of ['Let n be even.', '5. C. 24 = 16.', 'x + y', 'Find f(3).', 'the 2-norm of v', 'scored 3/4']) assert.equal(isPlain(words), false, words);
+});
+
+test('typing out that goes on to make things up is turned away', () => {
+  assert.equal(invents('3. B\n(a) The expression $x^{2}$ is a perfect square trinomial. The quadratic formula follows.', '3. B n = 4'), true);
+  assert.equal(invents('The function $\\frac{1}{x}$ is differentiable everywhere else.', 'The function 1 x is differen-\ntiable everywhere else.'), false);
 });

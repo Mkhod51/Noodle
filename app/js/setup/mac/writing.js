@@ -166,6 +166,16 @@ export const askTyped = ({ what, raw, seed }) => ({
   seed,
 });
 
+// Words with no maths in them need no typing out.
+export const isPlain = (words) => /^[\p{L}\d\s.,;:!?'"’‘“”()/%£&–—-]*$/u.test(words) && !/(?<![\p{L}'’])(?![aAI]\b)\p{L}(?![\p{L}'’])/u.test(words.replace(/^\s*\(?[A-Za-z][.)]/gm, '').replace(/^(\s*(?:[A-Z]{0,2}\d+|\([a-z]\))[.):]*\s+\(?)[A-E]\b/gm, '$1').replace(/^\s*Q(?=\d)|(?<![\p{L}\d])\([a-h]\)/gmu, '')) && !/\d\s*[-–—/]\s*\d|\d\s?\(/.test(words);
+// The words in what was typed out that weren't in the file. With little to type, a small model can go on to make things up.
+const squashed = (words) => words.normalize('NFKC').toLowerCase().replace(/[^\p{L}]/gu, '');
+export function invents(typedOut, raw) {
+  const had = squashed(raw);
+  const said = (typedOut.replace(/\\(?:text|textbf|mathrm|operatorname)\b/g, ' ').replace(/\\[a-z]+/gi, ' ').match(/\p{L}{4,}/gu) || []).map(squashed);
+  return said.filter((word) => !had.includes(word)).length > 3 + said.length * 0.15;
+}
+
 // Two letters side by side, such as the edge sa, that were typed out as s with a small a, though the page has them level.
 export const level = (typedOut, raw) => typedOut.replace(/(?<![\\\w])([A-Za-z])_(?:\{([A-Za-z]{1,2})\}|([A-Za-z]))(?![\w}])/g, (all, a, b, c) => (new RegExp(`(?<![A-Za-z])${a}${b ?? c}(?![A-Za-z])`).test(raw) && !raw.includes(`${a}_{${b ?? c}}`) ? `${a}${b ?? c}` : all));
 

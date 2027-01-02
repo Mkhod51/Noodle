@@ -35,12 +35,12 @@ export function createTalk({ ask, maths, kept = new Map(), heard = () => {} }) {
       }
       return null;
     },
-    // Words with maths in that Noodle can show, or `otherwise` when two tries both went wrong.
-    async written(body, otherwise) {
+    // Words with maths in that Noodle can show, or `otherwise` when two tries both went wrong. wrong(text) turns one away.
+    async written(body, otherwise, wrong = () => false) {
       for (const seed of [undefined, 11]) {
         const got = await reply({ ...body, ...(seed && { seed }) });
         const text = got.ok ? w.safe(got.text) : '';
-        if (text && !maths(text).length) return text;
+        if (text && !maths(text).length && !wrong(text)) return text;
       }
       return otherwise;
     },

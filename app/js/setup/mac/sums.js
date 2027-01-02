@@ -4,7 +4,9 @@
 // "50\%" and "1 - 0.5" are the same choice, and so are "\frac{n(n-1)}{2}" and "n(n-1)/2".
 export function worth(said, letters = () => NaN) {
   const inside = /^\s*\$[^$]+\$\s*\.?\s*$/.test(said);
-  let t = said.replace(/\\\$|\$|,(?=\d{3})|\\[,;! ]|\\(left|right)|\s*\b(dollars|percent)\b/g, '').trim().replace(/−/g, '-').replace(/×|\\times|\\cdot|·/g, '*').replace(/\\[dt]frac/g, '\\frac');
+  let t = said.replace(/\\\$|\$|,(?=\d{3})|\\[,;! ]|\\(left|right)|\s*\b(dollars|percent)\b/g, '').trim().replace(/−/g, '-').replace(/×|\\times|\\cdot|·/g, '*').replace(/\\[dt]frac/g, '\\frac')
+    // 200 000, and three and a half.
+    .replace(/(\d) (?=\d{3}(?!\d))/g, '$1').replace(/(?<![\d.}^_])(\d+)\s*(\\frac\{(\d+)\}\{(\d+)\})/g, (all, whole, part, a, b) => (Number(a) < Number(b) ? `(${whole}+${part})` : all));
   const percent = /%$/.test(t);
   t = t.replace(/[%\\\s.]+$/, '').replace(/_\{?\w\}?|'/g, (m) => { const at = m.codePointAt(m.length > 2 ? 2 : 1); return at ? `~${at}~` : '~'; });
   // Words are not letters that stand for numbers.
@@ -45,27 +47,42 @@ export function worth(said, letters = () => NaN) {
 // Finds sums that don't come out, such as "\frac{32}{96} = \frac{2}{3}", in what the free model wrote. On 520 answers written
 // by people it flagged one, and that one was a slip. On 40 by the free model it flagged two, and both were wrong.
 
-const places = (text) => /\.(\d+)(?!.*\.\d)/.exec(text)?.[1].length ?? null;
-// Another kind of "=", or only part of a sum.
-const SKIP = /mod|\\approx|\\neq?\b|_\{?\d|\\equiv|\\begin|\\pm|\\not|\\[cl]?dots|\\infty/;
+// Other kinds of arithmetic, where 5 + 4 can be 2.
+const OTHER = /\bmod(?:ulo|ular)?\b|\\[bp]?mod\b|congruent|\\mathbb\{?Z\}?_|\bbinary\b|\bhexadecimal\b|\bhex\b|\bboolean\b|\bxor\b/i;
+const bits = (text) => { const n = text.match(/\d+(?:\.\d+)?/g) || []; return n.every((d) => /^[01]+$/.test(d)) && (n.some((d) => d.length > 1) || /^[01]$/.test(n.at(-1))); };
+// Another kind of "=", only part of a sum, a whole number beside a fraction, or "/" with more than a number after it.
+const SKIP = /\\approx|\\neq?\b|_\{?\d|\\equiv|\\begin|\\pm|\\not|\\[cl]?dots|\\infty|\d\s*\\[dt]?frac|\/\s*[\d.]+\s*(?:\\times|\\cdot|×|\*)/;
 const BREAKS = /\\\\|\\implies|\\Rightarrow|\\iff|\\q?quad|\\text\{[^}]*\}|;|\\to\b|,(?!\d{3}\b)/;
+// A number by itself, such as 0.67, 75\% or 1.2 \times 10^{3}. It may have been rounded, to this much either way.
+const ALONE = /^-?[\d, ]*\d(?:\.(\d+))?\s*(?:(?:\\times|\\cdot|×)\s*10\^\{?(-?\d+)\}?)?\s*(\\?%)?\.?$/;
+function rounded(said) {
+  const [all, places, power, percent] = ALONE.exec(said) || [];
+  return all === undefined ? null : places || power ? 0.51 * 10 ** ((Number(power) || 0) - (places?.length || 0) - (percent ? 2 : 0)) : 0;
+}
 
-// The same number, or as near as the places it was rounded to.
+// The same number, or as near as it was rounded to. People leave the % on or off.
 function agree([a, x], [b, y]) {
-  const gap = Math.abs(x - y);
-  const rounded = Math.min(...[a, b].map((t) => places(t) ?? 99));
-  return gap <= 1e-9 * Math.max(1, Math.abs(x)) || (rounded < 99 && (gap <= 0.51 * 10 ** -rounded || gap <= 0.006 * Math.abs(x)));
+  const near = (v, w, either) => Math.abs(v - w) <= 1e-9 * Math.max(1, Math.abs(v)) || (either && (Math.abs(v - w) <= either || Math.abs(v - w) <= 0.006 * Math.abs(v)));
+  const [p, q] = [rounded(a), rounded(b)];
+  const either = Math.max(p || 0, q || 0) || (p === null && q === null && /\.\d/.test(a + b) ? 1e-9 : 0);
+  return near(x, y, either) || (/%/.test(a) !== /%/.test(b) && (near(x * 100, y, either * 100) || near(x, y * 100, either * 100)));
 }
 
 // Each wrong "=" between two things that are only numbers, as [left, right].
 export function wrongSums(text) {
   const out = [];
+  if (OTHER.test(text)) return out;
   const maths = [...text.matchAll(/\$\$([\s\S]+?)\$\$|\$([^$]+)\$/g)].flatMap((m) => (m[1] ?? m[2]).split(BREAKS));
-  const plain = [...text.replace(/\$\$[\s\S]+?\$\$|\$[^$]+\$/g, ' ; ').matchAll(/(?<![\d.^/*+(-]\s?|\b[A-Za-z]\s?|\w)\d[\d.]*(?:\s*[-−+×*/]\s*\d[\d.]*)+\s*=\s*\d+(?:\.\d+)?(?![\w/%]|\.\d|\s*[-−+×*/^])/g)].map((m) => m[0]);
+  const plain = [...text.replace(/\$\$[\s\S]+?\$\$|\$[^$]+\$/g, ' ; ').matchAll(/(?<![\d.^/*+(:-]\s?|\b[A-Za-z]\s?|\w)\d[\d.]*(?:\s*[-−+×*/]\s*\d[\d.]*)+\s*=\s*\d+(?:\.\d+)?(?![\w/%:]|\.\d|\s*[-−+×*/^])/g)].map((m) => m[0]);
   for (const sum of [...maths, ...plain]) {
-    if (SKIP.test(sum)) continue;
+    if (SKIP.test(sum) || bits(sum)) continue;
     const sides = sum.replace(/&/g, '').split('=').map((s) => s.replace(/\\[,;:! ]/g, '').trim()).map((s) => [s, /[<>]|\\[lg]eq?\b/.test(s) ? null : worth(`$${s}$`)]);
-    for (let k = 1; k < sides.length; k += 1) if (sides[k - 1][1] !== null && sides[k][1] !== null && !agree(sides[k - 1], sides[k])) out.push([sides[k - 1][0], sides[k][0]]);
+    for (let k = 1; k < sides.length; k += 1) {
+      const [left, right] = [sides[k - 1], sides[k]];
+      // Two bare numbers, as in "then 0 = 1, a contradiction", and "rows 3 - 5 = 3 rows" aren't sums.
+      if (left[1] === null || right[1] === null || (rounded(left[0]) !== null && rounded(right[0]) !== null) || (plain.includes(sum) && left[1] < 0)) continue;
+      if (!agree(left, right)) out.push([left[0], right[0]]);
+    }
   }
   return out;
 }
