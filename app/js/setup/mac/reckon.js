@@ -51,7 +51,9 @@ export function firstSlip(words) {
       for (let k = 1; k < sides.length; k += 1) {
         const [a, b] = [sides[k - 1], sides[k]];
         if (a.value === null || b.value === null || BARE.test(a.plain)) continue;
-        if (agree([a.plain, a.value], [b.plain, b.value]) || Math.abs(a.value - b.value) <= 0.006 * Math.abs(a.value)) continue;
+        // A number has to be right to its last place, give or take a little that was rounded before it. Anything else, nearly.
+        const places = /^-?\d+\.(\d+)$/.exec(b.plain)?.[1].length;
+        if (places ? Math.abs(a.value - b.value) <= 0.55 * 10 ** -places : agree([a.plain, a.value], [b.plain, b.value]) || Math.abs(a.value - b.value) <= 0.006 * Math.abs(a.value)) continue;
         // 4774 J = 4.774 kJ is the same.
         const scale = Math.log10(Math.abs(a.value / b.value));
         if ((a.unit || b.unit) && Math.abs(scale - Math.round(scale)) < 0.003) continue;

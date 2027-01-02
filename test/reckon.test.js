@@ -44,6 +44,12 @@ test('the right number goes in and the model carries on from there', async () =>
   assert.equal((await reckoned(async (b) => (b.start ? { ok: false, why: 'long' } : { ok: true, text: '$1 + 1 = 3$' }), {})).text, '$1 + 1 = 3$');
 });
 
+test('an answer line for each part becomes one at the end', async () => {
+  const reply = async () => ({ ok: true, text: '(a) Count them.\nANSWER: (a) 3 pots\n\n(b) Count these.\n\nANSWER: (b) 7 cups' });
+  const { text, final } = await workOut({ reply, maths: () => [] }, { question: 'Look.\n(a) How many pots?\n(b) How many cups?' });
+  assert.deepEqual([final, text], ['(a) 3 pots; (b) 7 cups', '(a) Count them.\n\n(b) Count these.\n\n**Answer:** (a) 3 pots; (b) 7 cups']);
+});
+
 test('the last line says what was worked out for a part that was left to the end', async () => {
   const reply = async (body) => ({ ok: true, text: /Answer only part/.test(body.messages[0].parts[0].text) ? 'It is 7.\nANSWER: 7 cups' : '(a) Count them: 3.\nANSWER: (a) 3 pots; (b) 9 cups' });
   const { text, final } = await workOut({ reply, maths: () => [] }, { question: 'Look.\n(a) How many pots?\n(b) How many cups?' });

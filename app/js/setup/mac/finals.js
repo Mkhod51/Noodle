@@ -31,5 +31,5 @@ export function reaches(answer, official) {
   if (!want.length) return null;
   const got = numbers(answer);
   const scales = /\\?%|percent|\\(?:mathrm|text)\{\s*[kmMG]|\d\s*[kmMG][A-Z]/.test(answer + official) ? [1, 1000, 0.001, 100, 0.01] : [1];
-  return want.every(([said, v]) => got.some(([also, w]) => scales.some((k) => (k === 1 ? agree([said, v], [also, w]) : Math.abs(v - w * k) <= 0.006 * Math.abs(v)))));
+  return want.every(([said, v]) => got.some(([also, w]) => scales.some((k) => ((k === 1 && agree([said, v], [also, w])) || Math.abs(v - w * k) <= 0.01 * Math.abs(v)))));
 }

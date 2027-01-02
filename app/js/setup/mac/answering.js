@@ -20,6 +20,18 @@ function byPart(final, parts) {
   return new Map(marks.map((m, k) => [m[1].toLowerCase(), final.slice(m.index, marks[k + 1]?.index).replace(/[\s;,]+$/, '').trim()]));
 }
 
+// Some end every part with a line for its answer. They become one, at the end.
+function oneLast(said, parts) {
+  const lines = [...said.matchAll(/^[ *_#]*ANSWER[ *_]*:[ *_]*(.*)$/gm)];
+  if (lines.length < 2 || !parts.length) return said;
+  const all = new Map();
+  const gone = [];
+  for (const m of lines) { const each = byPart(m[1], parts); if (each) { gone.push(m); for (const [p, x] of each) all.set(p, x); } }
+  if (!gone.includes(lines.at(-1)) || !all.size) return said;
+  const rest = gone.reduceRight((text, m) => text.slice(0, m.index) + text.slice(m.index + m[0].length), said);
+  return `${rest.replace(/\n{3,}/g, '\n\n').trim()}\n\nANSWER: ${parts.flatMap((p) => all.get(p) || []).join('; ')}`;
+}
+
 // { text, final } as the student would see it, with `text` '' when it can't be shown. `slip` is set when a sum in it doesn't
 // come out. `ask` is { question, intro, before, name }.
 export async function workOut(tools, ask, seed) {
@@ -30,6 +42,7 @@ async function whole({ reply, maths }, ask, seed) {
   const parts = partsOf(ask.question);
   const one = async (only) => {
     const got = await reckoned(reply, w.askAnswer({ ...ask, parts: only, all: only.length === parts.length, seed }));
+    if (got.ok) got.text = oneLast(got.text, only);
     const text = got.ok ? w.safe(w.shown(got.text, ask.question)) : '';
     // With an earlier question beside it, some answer that one first and call this one (c).
     const other = ask.before && !parts.length && missingParts(text, ['a', 'b']).length < 2;
