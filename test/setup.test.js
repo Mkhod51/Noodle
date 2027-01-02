@@ -85,6 +85,7 @@ test('the formulas of a page printed from a browser go back into the gaps they l
 
 test('scraps of a PDF become lines, and ink becomes a box', () => {
   const item = (str, x, y, size = 10) => ({ str, width: str.length * 5, transform: [size, 0, 0, size, x, y] });
+  assert.equal(toLines([item('𝑥 + 𝜆ℎ in ℝ', 10, 700)], (x, y) => [x, 800 - y])[0].text, 'x + λh in ℝ');
   const got = toLines([item('x', 10, 700), item('2', 15, 704, 6), item('is', 24, 700), item('Next', 10, 680)], (x, y) => [x, 800 - y]);
   assert.deepEqual(got.map((l) => l.text), ['x2 is', 'Next']);
   const data = new Uint8ClampedArray(5 * 4 * 4).fill(255);

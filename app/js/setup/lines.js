@@ -101,10 +101,16 @@ function coded(lines) {
   return lines.map(({ bits, maths, ...l }, k) => ({ ...l, ...(code[k] !== null ? { code: code[k] } : maths && { maths }) }));
 }
 
+// Word and web pages write a formula's letters with the special italic ones in Unicode, which a search for "x" never finds and the
+// free model copies badly. Double-struck and script letters stay, because they mean something of their own.
+const SLANTED = /[\u{1d400}-\u{1d49b}\u{1d5a0}-\u{1d7ff}ℎ]/gu;
+const inPlainLetters = (item) => (item.str && item.str.search(SLANTED) >= 0 ? { ...item, str: item.str.replace(SLANTED, (c) => c.normalize('NFKC')) } : item);
+
 // A PDF gives its text in scraps. This joins them into lines, each with where it is on the page, and `maths` when it has
 // powers or indexes.
 // `place` turns a point in the PDF into one measured from the page's top left corner.
-export function toLines(items, place) {
+export function toLines(given, place) {
+  const items = given.map(inPlainLetters);
   const rows = refilled(items, place);
   if (rows) return coded(rows.map(asLine));
   const lines = [];
