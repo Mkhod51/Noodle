@@ -8,7 +8,7 @@ import { createEngine } from '../app/js/setup/engine.js';
 import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, shared, together, weigh } from '../app/js/setup/mac/matching.js';
-import { askCheck, finalOf, flat, mended, passes, quizFault, safe, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
+import { askCheck, finalOf, flat, mended, passes, quizFault, safe, sameIdea, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
@@ -147,6 +147,14 @@ test('a quiz question has to make sense, and be got right by a try that can’t 
   // Worked out, two choices can be the same. It only matters when one of them is the right one.
   for (const same of ['$2^{2}$', '$5 - 1$', '$400\\%$', '$(1 + 1) \\times 2$']) assert.equal(fault({ wrong: [same, '$5$', '$6$'] }), 'same', same);
   assert.equal(fault({ wrong: ['$\\frac{1}{2}$', '$0.5$', '$x^2$'] }), null);
+  // So can two with letters in them.
+  const twice = (right, other) => fault({ right, wrong: [other, 'none', 'all'] }) === 'same';
+  for (const [a, b] of [['$\\binom{n}{2} = \\frac{n(n-1)}{2}$', 'n(n-1)/2'], ['$2x + 4$', '$2(x+2)$'], ['$a_1 + a_2$', '$a_2 + a_1$'], ['$x^{2}$', '$x \\cdot x$']]) assert.ok(twice(a, b), a);
+  for (const [a, b] of [['$n-1$', '$1-n$'], ['$a_1$', '$a_2$'], ['the pot', 'pot the'], ['$O(n^2)$', '$O(n)$'], ['$A \\cup B$', '$AB$']]) assert.ok(!twice(a, b), a);
+  // One question on each idea is enough.
+  const edges = (ask, right = '$n(n-1)/2$') => ({ ...good, ask, right });
+  assert.ok(sameIdea(edges('How many handshakes are there between $n$ guests?'), edges('What is the number of handshakes when all guests shake hands?', '$\\frac{n(n-1)}{2}$')));
+  assert.ok(!sameIdea(edges('How many handshakes are there between $n$ guests?'), edges('How many cups do $n$ guests need?', '$n$')));
   for (const ask of ['What is the answer in the example?', 'What does Theorem 3.1 say?', 'How many cups are in the table above?']) assert.equal(fault({ ask }), 'page', ask);
   for (const ask of ['Which command removes all the rows of the table?', 'How is a page brought in from disk?', 'What is theft under section 2 of the Act?', 'According to the law of demand, what does a higher price do?']) assert.equal(fault({ ask }), null, ask);
   assert.equal(fault({ why: 'It is 5. Wait, no.' }), 'thinking');

@@ -64,7 +64,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
       const got = await shaped(w.askQuiz({ ...sub, pages, had, seed: round ? 20 + round : undefined }));
       for (const q of (got || []).map(w.tidyQuiz)) {
         had.push(q);
-        if (good.length < 3 && !w.quizFault(q, maths) && !good.some((x) => x.ask === q.ask)) good.push(q);
+        if (good.length < 3 && !w.quizFault(q, maths) && !good.some((x) => w.sameIdea(x, q))) good.push(q);
       }
     }
     return good;

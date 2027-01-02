@@ -39,7 +39,7 @@ const quiz = {
       const got = await talk.shaped(w.askQuiz({ ...sub, pages, had, seed: 20 + round }));
       for (const q of (got || []).map(w.tidyQuiz)) {
         had.push(q);
-        if (good.length < 3 && !good.some((x) => x.ask === q.ask) && await passes(q)) good.push(q);
+        if (good.length < 3 && !good.some((x) => w.sameIdea(x, q)) && await passes(q)) good.push(q);
       }
     }
     say(`Explaining the answers in the quiz on ${sub.name}`);
