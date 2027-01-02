@@ -81,7 +81,8 @@ function laid(bits, wide) {
   const left = bits[0].at;
   let text = '';
   for (const b of bits) text = text.padEnd(Math.round((b.at - left) / wide)) + b.text;
-  return { text: text.replace(/−/g, '-'), left };
+  // Some LaTeX draws the spaces in a string.
+  return { text: text.replace(/−/g, '-').replace(/␣/g, ' '), left };
 }
 
 const LOOKS = /[;{}=()[\]<>#:]|^\s*(?:return|else|end|begin|if|for|while|do|then|import|select|from|where)\b/i;
