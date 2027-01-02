@@ -1,8 +1,9 @@
 // The panels on the main menu, under and beside the modules.
-import { h } from '../dom.js';
-import { pinButton, reveal } from '../widgets.js';
+import { h, icon } from '../dom.js';
+import { isoDay, longDate } from '../dates.js';
+import { LEAST, MOST, beenOver, makePlan, pack, unpack } from '../plan.js';
+import { pinButton, reveal, tick } from '../widgets.js';
 import { activityText, strength } from '../activity.js';
-import { longDate } from '../dates.js';
 import { placeName } from '../refs.js';
 import { questionCard } from './documents.js';
 
@@ -101,4 +102,71 @@ export function dayPanel(pick, viewer, progress, openPlace, changed, checked) {
   const el = shelved('day', card.el, h('button', { type: 'button', class: 'soft panel-more', onclick: () => openPlace({ mod, sub }) }, `From ${mod.code}, ${sub.name}`));
   el.destroy = card.destroy;
   return el;
+}
+
+const timeOf = (n) => (n < 60 ? `${n} min` : [`${Math.floor(n / 60)} h`, n % 60 && `${n % 60} min`].filter(Boolean).join(' '));
+
+// "I have 45 minutes", then what to do with them. The plan stays for the day, and nothing in it changes unless you ask.
+// `changed(mod)` hears about every tick that is a real one.
+export function planPanel({ modules, progress, saved, results, openPlace, changed }) {
+  const today = () => isoDay(new Date());
+  const kept = () => saved.get('plan') || null;
+  const el = shelved('plan');
+  const ask = () => {
+    const input = h('input', { type: 'number', class: 'num', min: String(LEAST), max: String(MOST), step: '5', value: String(kept()?.minutes || 45), 'aria-label': 'Minutes you have' });
+    const say = h('p', { class: 'soft panel-hint', role: 'status' }, 'Noodle picks from your exam dates, what isn’t ticked, and what was shaky or lost you marks.');
+    const make = (e) => {
+      e.preventDefault();
+      const minutes = Math.min(MOST, Math.max(LEAST, Math.round(Number(input.value)) || 45));
+      const been = beenOver(kept(), today());
+      const plan = makePlan({ modules, progress, minutes, results: results(), been, today: today() });
+      if (!plan.length) { say.textContent = 'There’s nothing left to plan. Everything is ticked, skipped, or its exam is over.'; return; }
+      saved.set('plan', { day: today(), minutes, items: pack(plan), been });
+      show();
+    };
+    return [h('form', { class: 'plan-ask', onsubmit: make }, h('label', {}, 'I have', input, 'minutes'), h('button', { type: 'submit', class: 'btn primary' }, 'Plan it')), say];
+  };
+  const list = (items) => {
+    const sum = h('span', { class: 'soft num' });
+    const draw = () => {
+      const now = unpack(kept(), modules, progress);
+      const left = now.filter((x) => !x.done);
+      sum.textContent = left.length ? `${timeOf(left.reduce((n, x) => n + x.minutes, 0))} left` : 'All done for today';
+    };
+    const rows = items.map((x) => {
+      const { mod, sub, q } = x;
+      const name = q ? q.source : x.part ? `Start ${sub.name}` : x.own ? `${sub.name} again` : sub.name;
+      const toggle = () => {
+        if (x.own) {
+          const plan = kept();
+          x.done = !x.done;
+          saved.set('plan', { ...plan, items: plan.items.map((item, at) => (at === x.at ? { ...item, ticked: x.done } : item)) });
+        } else {
+          x.done = q ? progress.toggleAnswered(mod, q) : progress.toggleDone(mod, sub);
+          changed(mod);
+        }
+        li.dataset.done = String(x.done);
+        draw();
+        return x.done;
+      };
+      const li = h('li', { class: 'link', 'data-done': String(x.done) }, tick(`Done: ${name}`, x.done, toggle),
+        h('button', { type: 'button', onclick: () => openPlace({ mod, sub, ...(q && { q }) }) }, h('span', { class: 'link-name' }, name), h('span', { class: 'soft link-detail' }, `${mod.code}, ${q && !x.own ? `${sub.name}, ` : ''}${x.why}`)),
+        h('span', { class: 'soft num plan-time' }, timeOf(x.minutes)));
+      return li;
+    });
+    draw();
+    return [h('ul', { class: 'links' }, rows), h('div', { class: 'plan-foot' }, sum, h('button', { type: 'button', class: 'btn quiet', onclick: () => el.replaceChildren(...ask()) }, 'Plan again'))];
+  };
+  const show = () => {
+    const items = kept()?.day === today() ? unpack(kept(), modules, progress) : [];
+    el.replaceChildren(...(items.length ? list(items) : ask()));
+  };
+  show();
+  return el;
+}
+
+// How many things in today's plan are still to do.
+export function planLeft(saved, modules, progress) {
+  const plan = saved.get('plan');
+  return plan?.day === isoDay(new Date()) ? unpack(plan, modules, progress).filter((x) => !x.done).length : 0;
 }

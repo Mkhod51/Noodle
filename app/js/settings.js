@@ -32,7 +32,7 @@ export const ACCENTS = [
 ];
 
 // What the main menu can show under the modules, and what can be turned off.
-export const SHELVES = ['Revisit', 'Pinned', 'Recent', 'Question of the day', 'Note'];
+export const SHELVES = ['Today’s plan', 'Revisit', 'Pinned', 'Recent', 'Question of the day', 'Note'];
 
 // Each setting with a list has to be one of it. The first is what a new student starts with.
 const OPTIONS = {

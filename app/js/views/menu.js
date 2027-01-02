@@ -6,7 +6,7 @@ import { createViewer } from '../pdf.js';
 import { placeName, refOf, sameRef } from '../refs.js';
 import { SHELVES } from '../settings.js';
 import { questionOfTheDay, revisit } from '../suggest.js';
-import { activityPanel, dayPanel, notePanel, pinnedPanel, recentPanel, revisitPanel } from './panels.js';
+import { activityPanel, dayPanel, notePanel, pinnedPanel, planLeft, planPanel, recentPanel, revisitPanel } from './panels.js';
 
 // As in the logo, the big noodle hangs in from the top.
 const HERO = 'M60 -20V164a38 38 0 0 0 76 0V100a38 38 0 0 1 76 0V164a38 38 0 0 0 76 0V65a38 38 0 0 1 76 0V164a38 38 0 0 0 38 38H580';
@@ -20,6 +20,8 @@ export function menuView({ modules, progress, settings, places, recent, pins, ac
   let order = 0;
   const arrive = (el) => { if (!arrived) { el.classList.add('arrive'); el.style.setProperty('--order', order++); } return el; };
 
+  // Ticks in today's plan move the noodles above it.
+  const moved = new Map();
   const moduleCard = (mod) => {
     const p = progress.module(mod);
     const exam = progress.exam(mod);
@@ -27,6 +29,7 @@ export function menuView({ modules, progress, settings, places, recent, pins, ac
     const percent = percentText(strand.from, p.percent, 'mod-percent');
     const name = h('strong', { class: 'mod-name' }, mod.name || mod.code);
     const parts = { title: name, noodle: strand, percent };
+    moved.set(mod.id, () => { const now = progress.module(mod).percent; strand.set(now); percent.set(now); });
     if (from?.view === 'module' && from.mod === mod.id) for (const [n, part] of Object.entries(parts)) mark(part, n);
     return arrive(h('li', { class: 'mod-card' },
       h('button', { type: 'button', class: 'mod-open', onclick: () => { morph(parts); go({ view: 'module', mod: mod.id }); } },
@@ -59,6 +62,7 @@ export function menuView({ modules, progress, settings, places, recent, pins, ac
     const revisitState = { all: false };
     // Each is made the first time it is chosen, then kept, so an answer you opened stays open.
     const make = {
+      'Today’s plan': () => planPanel({ modules, progress, saved, results: () => saved.get('results') || [], openPlace, changed: (mod) => { moved.get(mod.id)?.(); if (days) days.update(); made.delete('Revisit'); } }),
       Revisit: () => revisitPanel(revisit(modules, progress), openPlace, revisitState),
       Pinned: () => pinnedPanel(pins, modules, openPlace, () => { made.delete('Pinned'); show('Pinned'); }),
       Recent: () => recentPanel(seen, openPlace),
@@ -69,7 +73,7 @@ export function menuView({ modules, progress, settings, places, recent, pins, ac
       },
       Note: () => notePanel(saved.get('note') || '', (text) => saved.set('note', text)),
     };
-    const counts = { Revisit: again.length, Pinned: pinned.length };
+    const counts = { 'Today’s plan': planLeft(saved, modules, progress), Revisit: again.length, Pinned: pinned.length };
     const names = SHELVES.filter((name) => !settings.get('hidden').includes(name));
     if (!names.length) return null;
     const body = h('div', { class: 'shelf-body' });

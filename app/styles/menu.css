@@ -94,3 +94,14 @@
   .menu-below { grid-template-columns: minmax(0, 1fr); gap: 34px; }
   .hero-title { font-size: 28px; }
 }
+
+/* Today's plan */
+.plan-ask { padding: 2px 0 12px; display: flex; align-items: center; gap: 14px; }
+.plan-ask label { display: flex; align-items: center; gap: 9px; font-size: 17px; }
+.plan-ask input { width: 76px; height: 40px; padding: 0 4px 0 12px; border: 0; border-radius: 9px; background: var(--panel); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.panel-plan .link > button:nth-child(2) { flex: 1; min-width: 0; padding: 7px 10px 7px 4px; display: flex; flex-direction: column; border-radius: 9px; transition: opacity 0.2s; }
+.panel-plan .link > .tick.tick { flex: none; padding: 0; transform: none; }
+.panel-plan .link[data-done='true'] > button:nth-child(2), .panel-plan .link[data-done='true'] .plan-time { opacity: 0.5; }
+.plan-time { flex: none; padding-right: 10px; font-size: 13px; }
+.plan-foot { padding-top: 8px; display: flex; align-items: center; justify-content: space-between; }
+.plan-foot .btn { margin-right: -2px; }
