@@ -129,7 +129,7 @@ export function sections(all, vectors = null) {
     s.skip = mine.every((p) => dull.includes(p.n)) || s.headings.some((h) => DULL.test(h.text)) || (s.from === all[0].n && s.to === s.from && all.length > 1 && long < (slides ? 250 : dull.includes(s.to + 1) ? 600 : 120));
     const [a, b] = [s.headings[0]?.page === s.from ? s.headings[0].i : 0, heads.find((h) => h.page > s.to)];
     const ends = pages.filter((p) => p.n >= s.from && p.n <= (b?.page === s.to + 1 ? b.page : s.to));
-    s.words = ends.map((p) => p.lines.filter((l) => l.i >= a && (!b || b.page > s.to + 1 || l.i < b.i)).map((l) => l.text).join('\n')).join('\n\n').trim();
+    s.words = ends.map((p) => p.lines.filter((l) => l.i >= a && (!b || b.page > s.to + 1 || l.i < b.i)).map((l) => l.maths || l.text).join('\n')).join('\n\n').trim();
     s.practice = !s.skip && s.headings.length > 0 && s.headings.every((h) => PRACTICE.test(h.text));
   }
   if (slides) return out;

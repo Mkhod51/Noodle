@@ -178,14 +178,13 @@ function overScan(layer, lines, scale) {
   spans.forEach((s, i) => { if (now[i]) s.span.style.transform = `scaleX(${s.wide / now[i]})`; });
 }
 
-// What a page says, as text, with its lines kept apart. Empty for a page that isn't there.
+// What a page says, as text, with its lines kept apart and its powers and indexes marked as in LaTeX. Empty for a page that isn't there.
 export async function pageText(file, number) {
   const doc = await open(file);
   if (number < 1 || number > doc.numPages) return '';
   const scan = await readingOf(file, number);
   if (scan) return scan.markdown || scan.lines.map((l) => l.text).join('\n');
-  const { items } = await (await doc.getPage(number)).getTextContent();
-  return items.map((i) => i.str + (i.hasEOL ? '\n' : '')).join('').trim();
+  return (await pageLines(file, number)).lines.map((l) => l.maths || l.text).join('\n');
 }
 
 // A page as a JPEG in base64, for the study assistant to look at, or only the part between two places across it, in points.

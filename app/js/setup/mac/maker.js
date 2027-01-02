@@ -47,12 +47,13 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
 
   const raw = (list, from) => list.map((i) => from[i - 1].text).join('\n');
   // Some lines of a file as text with its maths written out. A scan was typed out already, when it was read.
-  function typed(what, list, pages) {
+  async function typed(what, list, pages) {
     const from = linesOf(pages);
     const ready = pages.every((p) => p.careful) ? w.safe(w.asRead(list.map((i) => from[i - 1].text))) : '';
     if (ready && !maths(ready).length) return ready;
-    const words = raw(list, from);
-    return written(w.askTyped({ what, raw: words.slice(0, what === 'questions' ? 5000 : 6000) }), w.flat(words));
+    const words = list.map((i) => from[i - 1].maths || from[i - 1].text).join('\n');
+    const said = await written(w.askTyped({ what, raw: words.slice(0, what === 'questions' ? 5000 : 6000) }), w.flat(raw(list, from)));
+    return pages.some((p) => p.scan) ? said : w.level(said, words);
   }
 
   // ---------- Lectures ----------

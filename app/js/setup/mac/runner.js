@@ -88,7 +88,7 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
 
   async function wordsOn(ranges) {
     const out = [];
-    for (const { file, pages: [from, to] } of ranges) for (let n = from; n <= to; n += 1) out.push((await look(file, n)).lines.map((l) => l.text).join('\n'));
+    for (const { file, pages: [from, to] } of ranges) for (let n = from; n <= to; n += 1) out.push((await look(file, n)).lines.map((l) => l.maths || l.text).join('\n'));
     return out.join('\n\n');
   }
 

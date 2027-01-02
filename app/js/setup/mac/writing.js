@@ -7,7 +7,7 @@ const shape = (properties) => ({ type: 'object', properties, required: Object.ke
 const list = (items, n) => ({ type: 'array', minItems: n, maxItems: n, items });
 const say = (user) => [{ role: 'user', parts: [{ text: user }] }];
 
-const MATHS = 'Maths is LaTeX between single dollar signs. Formulas in the text were jumbled when they were taken out of a PDF: work out what each must be.';
+const MATHS = 'Maths is LaTeX between single dollar signs. Formulas in the text were jumbled when they were taken out of a PDF: work out what each must be. What was raised or lowered is marked ^{ } and _{ }, and anything without a mark was neither.';
 const line = (s) => String(s).replace(/\s*\n\s*/g, ' ').trim();
 
 // ---------- Lectures ----------
@@ -205,6 +205,9 @@ export const askTyped = ({ what, raw, seed }) => ({
   seed,
 });
 
+// Two letters side by side, such as the edge sa, that were typed out as s with a small a, though the page has them level.
+export const level = (typedOut, raw) => typedOut.replace(/(?<![\\\w])([A-Za-z])_(?:\{([A-Za-z]{1,2})\}|([A-Za-z]))(?![\w}])/g, (all, a, b, c) => (new RegExp(`(?<![A-Za-z])${a}${b ?? c}(?![A-Za-z])`).test(raw) && !raw.includes(`${a}_{${b ?? c}}`) ? `${a}${b ?? c}` : all));
+
 export const askPick = (subs, question) => ({
   kind: 'pick',
   system: `You file exam questions under the one subtopic whose method solves them. Judge by the technique needed, not by the story or by which distribution is mentioned.\n\nSUBTOPICS\n${listed(subs)}`,
@@ -282,12 +285,16 @@ const FINAL = /^[ *_#]*ANSWER[ *_]*:[ *_]*/gm;
 export const finalOf = (answer) => { const at = [...answer.matchAll(FINAL)].at(-1); return at ? answer.slice(at.index + at[0].length).trim() : ''; };
 // As the student sees it: the last line without the word that marked it.
 const SHOWN = '**Answer:** ';
+// "Here is the worked solution.", and a heading that only names the question.
+const GREETING = /^(?:here (?:is|are)|below (?:is|are)|sure|certainly|of course)\b[^\n]*\n+/i;
+const TITLE = /^[#*\s]*(?:(?:worked )?(?:solution|answer)s?(?: to| for)?\s*)?(?:problem|question|exercise)\s*[\d.]+\s*:?\s*(?:solution|answer)?[*:\s]*\n+/i;
 // `question` is given to leave out a first line that only says the question again.
 export const shown = (answer, question = '') => {
   const text = answer.replace(FINAL, () => SHOWN);
   const bones = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const [first] = text.trimStart().split('\n');
-  return bones(first).length > 12 && bones(question).includes(bones(first)) ? text.trimStart().slice(first.length).trimStart() : text;
+  const greeted = text.trimStart().replace(GREETING, '').replace(TITLE, '');
+  const [first] = greeted.split('\n');
+  return bones(first).length > 12 && bones(question).includes(bones(first)) ? greeted.slice(first.length).trimStart() : greeted;
 };
 export const beforeFinal = (answer) => (answer.includes(SHOWN) ? answer.slice(0, answer.lastIndexOf(SHOWN)).trim() : answer);
 export const finalShown = (answer) => (answer.includes(SHOWN) ? answer.slice(answer.lastIndexOf(SHOWN) + SHOWN.length).trim() : '');

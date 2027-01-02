@@ -64,6 +64,16 @@ test('replies are read whatever is around them', () => {
   assert.equal(areaOf('page 2, 60-45'), null);
 });
 
+test('what is raised or lowered on a line is marked', () => {
+  const item = (str, x, y, size = 10) => ({ str, width: str.length * 5, transform: [size, 0, 0, size, x, y] });
+  const maths = (...items) => toLines(items, (x, y) => [x, 800 - y])[0].maths;
+  assert.equal(maths(item('So', 10, 700), item(' ', 20, 700), item('5', 25, 700), item('3', 30, 704, 7), item(' ', 35, 700), item('= 125 and x', 40, 700), item('n', 95, 698, 7), item(' ', 100, 700), item('> 0', 105, 700)), 'So 5^{3} = 125 and x_{n} > 0');
+  assert.equal(maths(item('p =', 10, 700), item('2', 30, 704, 7), item('5', 30, 696, 7), item('.', 36, 700)), 'p = \\frac{2}{5}.');
+  // Plain words, and small ones beside them, are left as they are.
+  assert.equal(maths(item('The bear', 10, 700), item('from here', 52, 698, 7)), undefined);
+  assert.equal(maths(item('Plain words', 10, 700)), undefined);
+});
+
 test('the formulas of a page printed from a browser go back into the gaps they left', () => {
   const item = (str, x, y, size = 10) => ({ str, width: str.length * 5, transform: [size, 0, 0, size, x, y] });
   const words = [item('1. Differentiate', 10, 700), item('by hand.', 130, 700), item('2. Find', 10, 660), item('for', 80, 660), item('positive.', 110, 660), item('3. Solve', 10, 620), item('.', 90, 620), item('4. Rest.', 10, 580)];

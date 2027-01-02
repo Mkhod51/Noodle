@@ -238,7 +238,7 @@ function partText(step, p) {
     if (page.n === p.to + 1) body.push('NEXT PAGE (only to finish the last one)');
     body.push(p.lines ? `[page ${page.n}]` : `[${p.label} page ${page.n}]`);
     if (page.bare) body.push('(This page is a picture with hardly any text. Look at the page itself.)');
-    for (const l of page.lines) { i += 1; body.push(p.lines ? `${p.label}${i}| ${l.text}` : l.text); }
+    for (const l of page.lines) { i += 1; body.push(p.lines ? `${p.label}${i}| ${l.maths || l.text}` : l.maths || l.text); }
     if (at < p.pages.length - 1) body.push('');
   });
   return `${title}: ${name}, pages ${p.from} to ${p.to} of ${p.of}\n${body.join('\n')}`;

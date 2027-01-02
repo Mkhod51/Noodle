@@ -47,19 +47,54 @@ function refilled(items, place) {
   return null;
 }
 
+// A line's words with what is raised or lowered marked as in LaTeX, "5^{3}" and "a_{n}", or '' when nothing is. Without this
+// 5 to the 3 is read as 53. `bits` are { text, size, base, at, to } in the order they are read.
+const SMALL = /[\p{L}\d+\-−*=∗′'∞|/<>≤≥→]/u;
+function marked(bits) {
+  const size = Math.max(...bits.map((b) => b.size));
+  const big = bits.filter((b) => b.size > size * 0.9 && b.text.trim());
+  const groups = [];
+  let gap = false;
+  for (const b of bits) {
+    if (!b.text.trim()) { gap = true; continue; }
+    // Next to the nearest full-sized letters, because a line can drift. Small words, as in a label, are not an index.
+    const near = big.reduce((a, c) => (Math.abs(c.at - b.at) < Math.abs(a.at - b.at) ? c : a), big[0]);
+    const off = b.size < size * 0.86 && SMALL.test(b.text) && !/[a-z]{4}/i.test(b.text) ? (near.base - b.base) / size : 0;
+    const kind = off > 0.12 ? '^' : off < -0.05 ? '_' : '';
+    const text = `${gap && !/^\s/.test(b.text) ? ' ' : ''}${b.text}`;
+    gap = false;
+    const last = groups.at(-1);
+    if (last?.kind === kind) { last.text += text; last.to = b.to; } else groups.push({ kind, text, at: b.at, to: b.to });
+  }
+  let out = '';
+  for (let k = 0; k < groups.length; k += 1) {
+    const [g, next] = [groups[k], groups[k + 1]];
+    const inside = (x) => x.text.trim().replace(/[{}]/g, '\\$&');
+    const space = /^\s/.test(g.text) ? ' ' : '';
+    // One right over the other, with nothing before them to be a power or an index of.
+    if (g.kind === '^' && next?.kind === '_' && next.at < g.to - size * 0.1 && (space || !/[\p{L}\d)\]}|′]$/u.test(out))) { out += `${space}\\frac{${inside(g)}}{${inside(next)}}`; k += 1; } else out += g.kind ? `${space}${g.kind}{${inside(g)}}` : g.text;
+  }
+  out = out.replace(/\s+/g, ' ').trim();
+  return groups.some((g) => g.kind) ? out : '';
+}
+
 function asLine({ list, size }) {
   let end = null;
+  const bits = [];
   const text = list.map((s) => {
     const space = end !== null && (s.left - end > s.size * 0.18 || s.left < end - s.size * 0.3) ? ' ' : '';
     end = s.right;
+    bits.push({ text: space + s.item.str, size: s.size, base: s.base, at: s.left, to: s.right });
     return space + s.item.str;
   }).join('').replace(/\s+/g, ' ').trim();
+  const maths = marked(bits);
   const bold = list.filter((s) => s.item.bold).reduce((n, s) => n + s.item.str.length, 0) > text.length / 2;
   const box = [Math.min(...list.map((s) => s.left)), Math.min(...list.map((s) => s.base - s.size)), Math.max(...list.map((s) => s.right)), Math.max(...list.map((s) => s.base + s.size * 0.3))];
-  return { text, rect: box.map(round), size: round(size ?? Math.max(...list.map((s) => s.size))), ...(bold && { bold: true }) };
+  return { text, rect: box.map(round), size: round(size ?? Math.max(...list.map((s) => s.size))), ...(bold && { bold: true }), ...(maths && { maths }) };
 }
 
-// A PDF gives its text in scraps. This joins them into lines, each with where it is on the page.
+// A PDF gives its text in scraps. This joins them into lines, each with where it is on the page, and `maths` when it has
+// powers or indexes.
 // `place` turns a point in the PDF into one measured from the page's top left corner.
 export function toLines(items, place) {
   const rows = refilled(items, place);
@@ -74,12 +109,14 @@ export function toLines(items, place) {
     const [right] = place(x + item.width, y);
     // A power or an index sits a little off the line and still belongs to it. So does text further along the same line.
     const joins = line && Math.abs(base - line.base) < Math.max(size, line.size) * 0.55 && left > line.right - Math.max(size, line.size) * 1.5 && left - line.right < size * 12;
+    let space = '';
     if (!joins) {
       if (!item.str.trim()) continue;
-      line = { text: '', base, size, left, right, top: base - size, bottom: base + size * 0.3, thick: 0 };
+      line = { text: '', base, size, left, right, top: base - size, bottom: base + size * 0.3, thick: 0, bits: [] };
       lines.push(line);
-    } else if (item.str.trim() && left - line.right > size * 0.18 && !/\s$/.test(line.text) && !/^\s/.test(item.str)) line.text += ' ';
-    line.text += item.str;
+    } else if (item.str.trim() && left - line.right > size * 0.18 && !/\s$/.test(line.text) && !/^\s/.test(item.str)) space = ' ';
+    line.text += space + item.str;
+    line.bits.push({ text: space + item.str, size, base, at: left, to: right });
     if (item.bold) line.thick += item.str.length;
     if (item.str.trim()) {
       line.right = Math.max(line.right, right);
@@ -88,7 +125,7 @@ export function toLines(items, place) {
       if (size > line.size) { line.size = size; line.base = base; }
     }
   }
-  return lines.filter((l) => l.text.trim()).map((l) => ({ text: l.text.replace(/\s+/g, ' ').trim(), rect: [l.left, l.top, l.right, l.bottom].map(round), size: round(l.size), ...(l.thick > l.text.length / 2 && { bold: true }) }));
+  return lines.filter((l) => l.text.trim()).map((l) => ({ ...l, maths: marked(l.bits) })).map((l) => ({ text: l.text.replace(/\s+/g, ' ').trim(), rect: [l.left, l.top, l.right, l.bottom].map(round), size: round(l.size), ...(l.thick > l.text.length / 2 && { bold: true }), ...(l.maths && { maths: l.maths }) }));
 }
 
 // The lines that start with a number, at the edge the first of them is at.
