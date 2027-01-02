@@ -7,6 +7,7 @@
 import { parseQuestion } from '../../markdown.js';
 import { parseQuiz } from '../../quiz.js';
 import { missingParts, partsOf, workOut } from './answering.js';
+import { wantsCode, withItsCode } from './listings.js';
 import { wrongSums } from './sums.js';
 import * as w from './writing.js';
 
@@ -25,7 +26,8 @@ const quiz = {
   async run({ sub }, { talk, maths, textOf, wordsOn, mod, say }) {
     say(`Checking the quiz on ${sub.name}`);
     const file = `quiz/${sub.id}.md`;
-    const old = parseQuiz(await textOf(file)).map(shapeOf);
+    const was = parseQuiz(await textOf(file)).map(shapeOf);
+    const old = was.some((q) => wantsCode(q.ask)) ? await wordsOn(sub.notes).then((pages) => was.map((q) => withItsCode(q, pages))) : was;
     const passes = async (q) => {
       if (w.quizFault(q, maths)) return false;
       for (const seed of TRIES) { const said = await talk.reply(w.askCheck(q, seed)); if (!said.ok || !w.passes(q, said.text, seed)) return false; }
@@ -43,7 +45,7 @@ const quiz = {
     for (let round = 1; pages && round <= ROUNDS && good.length < 3; round += 1) {
       say(`Writing another quiz question on ${sub.name}`);
       const got = await talk.shaped(w.askQuiz({ ...sub, pages, had, seed: 20 + round }));
-      for (const q of (got || []).map(w.tidyQuiz)) {
+      for (const q of (got || []).map((x) => withItsCode(w.tidyQuiz(x), pages))) {
         had.push(q);
         if (good.length < 3 && !good.some((x) => w.sameIdea(x, q)) && await passes(q)) good.push(q);
       }

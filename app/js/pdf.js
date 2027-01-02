@@ -1,5 +1,5 @@
 // Draws course PDFs. Two shapes: a run of pages you scroll through, and one cropped question.
-import { mendMinus } from './setup/code.js';
+import { mendMinus, mendUnderscores } from './setup/code.js';
 import { isBold, isMono } from './setup/fonts.js';
 import { mayBeTall, withTallSigns } from './setup/formulas.js';
 import { inColumns, inkBox, inkOnPaper, toLines } from './setup/lines.js';
@@ -270,7 +270,7 @@ export async function pageLook(file, number) {
   const bold = (name) => isBold(fontOf(name));
   // Letters that are all as wide as each other, as program code is set in.
   const mono = (name) => isMono(fontOf(name)) && name;
-  return { width: view.width, height: view.height, lines: inColumns(toLines(withTallSigns(mendMinus(items, (name) => fontOf(name).isType3Font), fontOf).map((i) => (i.fontName ? { ...i, bold: bold(i.fontName), mono: mono(i.fontName) } : i)), (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
+  return { width: view.width, height: view.height, lines: inColumns(toLines(withTallSigns(mendUnderscores(mendMinus(items, (name) => fontOf(name).isType3Font), (name) => fontOf(name).name), fontOf).map((i) => (i.fontName ? { ...i, bold: bold(i.fontName), mono: mono(i.fontName) } : i)), (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
 }
 
 // How each page of a book starts, or its bookmarks when it has enough of them.

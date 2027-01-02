@@ -6,7 +6,7 @@ import { parseQuiz } from '../app/js/quiz.js';
 import { addFiles, emptySetup } from '../app/js/setup/steps.js';
 import { createEngine } from '../app/js/setup/engine.js';
 import { inColumns } from '../app/js/setup/lines.js';
-import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
+import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections, titleFrom } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, placeIn, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
 import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, sameFinal, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
@@ -514,6 +514,9 @@ test('a handout is named by what its title says after what it is, and never by t
   const head = (...texts) => ({ headings: texts.map((text) => ({ page: 1, text, level: 2 })) });
   assert.equal(nameFrom(head('AB101 Kitchens', 'Handout for week 4: Kettles and teapots', 'Filling it'), false), 'Kettles and teapots');
   assert.equal(nameFrom(head('AB101 Kitchens', 'Filling it', 'Boiling it'), false), 'Filling it and Boiling it');
+  // The title of numbered notes is the name of all of them, and not of the first part.
+  assert.equal(nameFrom(head('AB101 Kitchens', 'Notes: kettles and teapots', '1 Filling it'), false), 'Filling it');
+  assert.equal(titleFrom(head('AB101 Kitchens', 'Notes: kettles and teapots', '1 Filling it')), 'kettles and teapots');
 });
 
 test('a question is turned away when a wrong choice is right too, however it is written', () => {

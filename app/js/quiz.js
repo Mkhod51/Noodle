@@ -3,7 +3,7 @@
 //   + the right choice
 //   - a wrong one, usually three of them
 //   = why it is right
-// A line that starts with none of these carries on from the line above.
+// A line that starts with none of these carries on from the line above, and so does everything between lines of ```.
 import { courseText } from './course.js';
 
 // Extra practice with nothing to read has no quiz either.
@@ -17,8 +17,12 @@ export const quizText = (mod, sub) => courseText(quizFile(mod, sub), (text) => {
 export function parseQuiz(text) {
   const quiz = [];
   let add = null;
+  let code = false;
   for (const line of text.replace(/\r/g, '').split('\n')) {
-    const [, mark, rest] = /^([?+=-]) (.*)$/.exec(line) || [];
+    // A line of program code can start with any of them.
+    const fence = /^\s*(?:```|~~~)/.test(line);
+    const [, mark, rest] = (!code && !fence && /^([?+=-]) (.*)$/.exec(line)) || [];
+    if (fence) code = !code;
     const q = quiz.at(-1);
     if (mark === '?') {
       const now = { ask: rest, choices: [], why: '' };

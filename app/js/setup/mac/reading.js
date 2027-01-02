@@ -1,6 +1,6 @@
 // Reads lectures and problem sheets with plain code, no AI: where each subtopic starts, and where each question
 // starts and ends. A page is { n, width, height, lines: [{ text, rect, size?, bold?, side? }] }, as in pdf.js.
-import { saying } from '../code.js';
+import { withListings } from '../code.js';
 import { alike } from './matching.js';
 
 const bare = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -135,7 +135,7 @@ export function sections(all, vectors = null) {
     s.skip = mine.every((p) => dull.includes(p.n)) || s.headings.some((h) => DULL.test(h.text)) || (s.from === all[0].n && s.to === s.from && all.length > 1 && long < (slides ? 250 : dull.includes(s.to + 1) ? 600 : 120));
     const [a, b] = [s.headings[0]?.page === s.from ? s.headings[0].i : 0, heads.find((h) => h.page > s.to)];
     const ends = pages.filter((p) => p.n >= s.from && p.n <= (b?.page === s.to + 1 ? b.page : s.to));
-    s.words = ends.map((p) => p.lines.filter((l) => l.i >= a && (!b || b.page > s.to + 1 || l.i < b.i)).map(saying).join('\n')).join('\n\n').trim();
+    s.words = ends.map((p) => withListings(p.lines.filter((l) => l.i >= a && (!b || b.page > s.to + 1 || l.i < b.i)))).join('\n\n').trim();
     s.practice = !s.skip && s.headings.length > 0 && s.headings.every((h) => PRACTICE.test(h.text));
   }
   if (slides) return out;
@@ -206,10 +206,15 @@ const SAID = /^(?:we|in (?:summary|conclusion|this|other)|now|the (?:next|follow
 // A handout's own title says what it is about after what it is: "Handout for week 4: Kettles".
 const TITLED = /^(?:handout|worksheet|(?:lecture |class )?notes|week|unit|topic|lecture|reading)\b[^:]{0,30}:\s+(?=\S{3})/i;
 const CODE = /^[A-Z]{2,5}[- ]?\d{2,5}[A-Z]?\b/;
+export function titleFrom(section) {
+  const title = section.headings.find((h) => TITLED.test(h.text))?.text.replace(TITLED, '').trim();
+  return title && !VAGUE.test(title) && !SAID.test(title) && title.length < 70 ? title : '';
+}
 export function nameFrom(section, slides) {
-  const title = !slides && section.headings.find((h) => TITLED.test(h.text))?.text.replace(TITLED, '').trim();
-  if (title && !VAGUE.test(title) && !SAID.test(title) && title.length < 70) return title;
-  const said = section.headings.filter((h) => (slides ? h.strong && h.page > 1 : true)).map((h) => ({ ...h, name: h.text.replace(/^(?:chapter|section|part|lecture)?\s*\d+(?:\.\d+)*[.:]?\s+/i, '').replace(/[\s.:*]+$/, '').trim() }))
+  // Under the title of numbered notes, the first number is where its first part starts.
+  const title = !slides && !section.headings.some((h) => /^1(?:\.\d+)*[.:]?\s+\p{Lu}/u.test(h.text)) && titleFrom(section);
+  if (title) return title;
+  const said = section.headings.filter((h) => (slides ? h.strong && h.page > 1 : !TITLED.test(h.text))).map((h) => ({ ...h, name: h.text.replace(/^(?:chapter|section|part|lecture)?\s*\d+(?:\.\d+)*[.:]?\s+/i, '').replace(/[\s.:*]+$/, '').trim() }))
     .filter((h) => letters(h.name) && !CODE.test(h.name) && !VAGUE.test(h.name) && !SAID.test(h.name) && !SAID.test(h.text) && !/^(?:definition|theorem|lemma|proof|example|corollary|proposition|remark|exercise|problem)\b/i.test(h.name) && h.name.length < 70 && !/[=$\\{}]|\s[a-z]\s*[(,]/.test(h.name));
   // The chapter's title says less than the first heading under it.
   const deep = said.filter((h) => h.level > 1);

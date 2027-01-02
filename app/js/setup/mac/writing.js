@@ -2,6 +2,7 @@
 // It is a small model, so it only ever gets one small thing to do at a time. `kind` is for timing them, see ../pace.js.
 import { noCode } from '../code.js';
 import { readReply } from '../reply.js';
+import { parted, wantsCode } from './listings.js';
 import { agree, chances, worth, wrongOrder, wrongSums } from './sums.js';
 
 const text = (most) => ({ type: 'string', maxLength: most });
@@ -35,7 +36,7 @@ export const askTopic = ({ file, start, names }) => ({
 export const askQuiz = ({ name, goal, pages, had = [], seed }) => ({
   kind: 'quiz',
   system: `You write quizzes for students from lecture pages. ${MATHS}\n\nPAGES\n${pages.slice(0, 4800)}`,
-  messages: say(`Write exactly three multiple choice questions on "${name}"${goal ? ` (${goal})` : ''}. Each is about a different idea from the pages. It tests an idea, a condition or a small calculation, makes sense without the pages, and has one right choice and three wrong ones that are real mistakes. Every choice is under 15 words, and the right one is no longer or more careful than the wrong ones. Write every choice out in full, never as a letter such as A or B. "why" explains the answer to the student in one or two sentences.${had.length ? `\n\nAsk something different from these:\n${had.map((q) => `- ${q.ask.slice(0, 160)}`).join('\n')}` : ''}`),
+  messages: say(`Write exactly three multiple choice questions on "${name}"${goal ? ` (${goal})` : ''}. Each is about a different idea from the pages. It tests an idea, a condition or a small calculation, makes sense without the pages, and has one right choice and three wrong ones that are real mistakes. Every choice is under 15 words, and the right one is no longer or more careful than the wrong ones. Write every choice out in full, never as a letter such as A or B. "why" explains the answer to the student in one or two sentences.${/```/.test(pages) ? ' When a question is about code on the pages, say which by a name in it. The code is shown under your question.' : ''}${had.length ? `\n\nAsk something different from these:\n${had.map((q) => `- ${parted(q.ask)[0].slice(0, 160)}`).join('\n')}` : ''}`),
   schema: list(shape({ ask: text(500), right: text(220), wrong: list(text(220), 3), why: text(450) }), 3),
   most: 1500,
   seed,
@@ -101,10 +102,15 @@ const alsoRight = (q) => q.wrong.some((c) => equal(q.right, c));
 const gist = (text) => new Set((text.toLowerCase().replace(/\$[^$]*\$/g, ' ').match(/[a-z]{3,}/g) || []).filter((x) => !/^(the|and|for|from|that|this|with|which|what|when|where|how|many|does|has|have|are|following|statements?|best|correct(ly)?|describes?|true|about|must|each|every|represents?|specific|exact)$/.test(x)).map((x) => x.replace(/(ies|ing|ed|es|s|e)$/, '')));
 const within = (a, b) => { const [x, y] = [gist(a), gist(b)].sort((p, q) => p.size - q.size); return [...x].filter((t) => y.has(t)).length / (x.size || 1); };
 const numbers = (text) => new Set(text.match(/\d+(?:\.\d+)?/g) || []);
-export function sameIdea(a, b) {
+export function sameIdea(one, two) {
+  // Two questions on the same code can be different ones, and the same words about other code are another question.
+  const [[x1, code1], [x2, code2]] = [one, two].map((q) => parted(q.ask));
+  if (code1 && code2 && code1 !== code2) return false;
+  const [a, b] = [{ ...one, ask: x1 }, { ...two, ask: x2 }];
   const x = gist(a.ask).size < gist(b.ask).size ? gist(a.ask) : gist(b.ask);
   const share = within(a.ask, b.ask);
   const bones = (q) => q.ask.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (code1 && code1 === code2 && bones(a) === bones(b)) return true;
   if (bones(a) === bones(b) && (x.size > 2 || /\d|\$/.test(a.ask))) return true;
   // The same made-up story, with the same numbers in it.
   const [n, m] = [numbers(a.ask), numbers(b.ask)];
@@ -120,7 +126,7 @@ export function quizFault(q, maths) {
   const same = (list_) => new Set(list_).size < list_.length;
   if (!q.ask || !q.why || all.some((c) => !c)) return 'empty';
   if (same(all.map(plain)) || alsoRight(q)) return 'same';
-  if (PAGE.test(q.ask)) return 'page';
+  if (PAGE.test(parted(q.ask)[0]) || wantsCode(q.ask)) return 'page';
   if (THINKING.test(`${q.ask} ${q.why}`)) return 'thinking';
   if (wrongOrder(q.why) || wrongSums(q.why).length) return 'sums';
   if ([q.ask, q.why, ...all].some((t) => bare(t) || maths(t).length) || all.some((c) => SPOKEN.test(c))) return 'maths';
