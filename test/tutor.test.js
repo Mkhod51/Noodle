@@ -166,3 +166,9 @@ test('the small model is asked for one sentence when it gives a hint, with what 
   assert.match(hint('quiz', 'B?', true), /in one of the choices[\s\S]*So far I think:\n\nB\?$/);
   assert.doesNotMatch(hint('question', 'x = 2', false) + hint('quiz', '', false), /single sentence/);
 });
+
+test('the small model is told to keep to what the lecturer said', () => {
+  const ask = (kind, text) => request('lecture', [{ role: 'user', kind, text, about }], { small: true }).messages[0].parts.at(-1).text;
+  assert.match(ask('minute', ''), /^Explain simply[\s\S]*Only write a formula if the lecturer gave it/);
+  assert.match(ask(undefined, 'When is the exam?'), /^When is the exam\?\n\nOnly write/);
+});
