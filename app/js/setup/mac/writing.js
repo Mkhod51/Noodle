@@ -4,6 +4,7 @@ import { noCode } from '../code.js';
 import { readReply } from '../reply.js';
 import { parted, wantsCode } from './listings.js';
 import { agree, chances, worth, wrongOrder, wrongSums } from './sums.js';
+import { powers } from './typed.js';
 
 const text = (most) => ({ type: 'string', maxLength: most });
 const shape = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
@@ -150,7 +151,7 @@ function dollars(choice) {
 // Some models add to a wrong choice the reason it is wrong, which would give the answer away.
 const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incorrect|Wrong)\b.{10,}$/, '');
 // A name with an index, such as K_4 or a_{ij}, in the middle of a sentence and without its dollars.
-const indexed = (words) => words.split(/(\$\$[^$]*\$\$|\$[^$]*\$)/).map((part, k) => (k % 2 ? part : part.replace(/(?<![\w\\{^])([A-Za-z](?:_(?:[A-Za-z\d]|\{[\w, ]{1,8}\}))+)(?![\w{}^(])/g, '$$$1$$'))).join('');
+const indexed = (words) => powers(words).split(/(\$\$[^$]*\$\$|\$[^$]*\$|`[^`]*`)/).map((part, k) => (k % 2 ? part : part.replace(/(?<![\w\\{^])([A-Za-z](?:_(?:[A-Za-z\d]|\{[\w, ]{1,8}\}))+)(?![\w{}^(])/g, '$$$1$$'))).join('');
 const tidyChoice = (choice) => indexed(dollars(noReason(line(choice))));
 // When the right one is only a number or a formula, a wrong one is too, without the words after it.
 const wordless = (choice) => !/[a-z]{3,}/i.test(choice.replace(/\$[^$]*\$|\\[a-z]+/gi, '').replace(NAMED, ''));

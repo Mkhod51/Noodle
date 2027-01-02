@@ -54,7 +54,7 @@ app/main/chatgpt.cjs     Sign in with ChatGPT, and asking on the student's plan
 app/main/claude.cjs, app/addon/   the private socket and the extension the Claude app uses to reach it
 app/setup/               guide.md is what an AI is told; downloading.md is the student's download guide; fetching.md is what an AI is asked when it downloads the files
 app/js/setup/            steps.js cuts the work into parts and checks replies, engine.js runs them, crop.js cuts out questions, service.js joins it to the app
-app/js/setup/mac/        sets up a module with the free model: reading, matching, writing (its prompts), maker, runner (two passes: set up, then check in the background), checks, answering (one worked answer, every part of it), games (payoff tables, solved exactly), sums (finds sums that don't come out), listings (the code under a quiz question), finals (working for official answers that have none)
+app/js/setup/mac/        sets up a module with the free model: reading, matching, writing (its prompts), maker, runner (two passes: set up, then check in the background), checks, answering (one worked answer, every part of it), games (payoff tables, solved exactly), sums (finds sums that don't come out), listings (the code under a quiz question), finals (working for official answers that have none), typed (2^10 and sqrt(x) put into LaTeX)
 app/js/setup/pace.js     how long setting up has left
 app/js/setup/code.js     program code on a page, kept as it is laid out
 app/js/setup/formulas.js matrices, fractions, sums and integrals put back together from a PDF's scraps

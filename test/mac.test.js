@@ -429,6 +429,11 @@ test('a large formula is not part of a subtopic’s name', () => {
   assert.equal(name('mRNA'), 'mRNA');
 });
 
+test('powers and roots typed in a sentence are shown as maths, and code is left alone', () => {
+  const q = tidyQuiz({ ask: 'What is 2^10, and `2^10` in code?', right: 'sqrt(2gh)', wrong: ['2gh', 'about (1+r)^n of it', '√(x^12) cups'], why: 'So $v^2 = 2gh$, and v is sqrt(2gh), not e^(2x).' });
+  assert.deepEqual([q.ask, q.right, ...q.wrong, q.why], ['What is $2^{10}$, and `2^10` in code?', '$\\sqrt{2gh}$', '2gh', 'about $(1+r)^{n}$ of it', '$\\sqrt{x^{12}}$ cups', 'So $v^2 = 2gh$, and v is $\\sqrt{2gh}$, not $e^{2x}$.']);
+});
+
 test('a quiz choice that is only typed maths is shown as maths, and never says why it is wrong', () => {
   const { right, wrong } = tidyQuiz({ ask: 'Which?', why: 'So.', right: '6x cos(3x^2)', wrong: ['e^(2x) + C', 'x^10', 'my_var', '$2x$ - This squares the exponent first.'] });
   assert.deepEqual([right, ...wrong], ['$6x \\cos(3x^2)$', '$e^{2x} + C$', '$x^{10}$', 'my_var', '$2x$']);
