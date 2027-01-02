@@ -7,7 +7,7 @@ import { guessKind, looksDue, sheetFor } from '../app/js/setup/kinds.js';
 import { areaOf, ranges, readReply } from '../app/js/setup/reply.js';
 import { cropLines } from '../app/js/setup/crop.js';
 import { inkBox, toLines } from '../app/js/setup/lines.js';
-import { addFiles, emptySetup, readGuide } from '../app/js/setup/steps.js';
+import { addFiles, arrange, emptySetup, readGuide } from '../app/js/setup/steps.js';
 import { createEngine, fixPrompt } from '../app/js/setup/engine.js';
 import { createRunner } from '../app/js/setup/runner.js';
 import { createAnswers } from '../app/js/setup/claude.js';
@@ -190,6 +190,17 @@ test('a forgotten question is noticed, and an answer to work that still counts i
   const sheet = await engine.next('M1');
   const got = await engine.save('M1', `REPLY: ${sheet.code}\nSKIP: Q1\nQUESTION: 1\nSUBTOPIC: t01-01\nLINES: Q2-Q3\nTEXT:\nx\nANSWER:\ny\nEND`);
   assert.ok(got.problems[0].includes('Q4') && got.problems[0].includes('What is ATP'));
+});
+
+test('a sheet whose name has no Latin letters still gives its questions names a file can have', async () => {
+  FILES['M1/files/Упражнения.pdf'] = [['1. Explain energy']];
+  const { engine, saved } = start(['M1/files/Lecture 1.pdf', 'M1/files/Упражнения.pdf']);
+  await engine.edit('M1', ({ mod, setup }) => { setup.files['M1/files/Упражнения.pdf'].kind = 'sheet'; arrange(mod, setup); });
+  const notes = await engine.next('M1');
+  await engine.save('M1', `REPLY: ${notes.code}\nSKIP: F1 1\nTOPIC: Cells\n${sub('A', 'F1 2-3')}END`);
+  const sheet = await engine.next('M1');
+  assert.ok((await engine.save('M1', `REPLY: ${sheet.code}\nQUESTION: 1\nSUBTOPIC: t01-01\nLINES: Q1\nTEXT:\nExplain energy\nANSWER:\ny\nEND`)).ok);
+  assert.deepEqual(Object.keys(saved.texts).filter((f) => f.startsWith('questions/')), ['questions/sheet-1.md']);
 });
 
 test('files added later only add to the module', async () => {

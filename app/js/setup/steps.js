@@ -469,7 +469,7 @@ async function useQuestions(c) {
     }
     const question = await cut(c, sheet, { lines, areas: q.AREA }, where);
     if (!sub || !question.length) continue;
-    const id = freeId(`${slug(titleOf(sheet.file)).slice(0, 40)}-${slug(q.number) || 'q'}`, [...taken]);
+    const id = freeId(`${slug(titleOf(sheet.file)).slice(0, 40) || 'sheet'}-${slug(q.number) || 'q'}`, [...taken]);
     taken.add(id);
     sub.questions.push({ id, number: q.number, source: `${titleOf(sheet.file)}, question ${q.number}`, question, ...(answer.length && { answer }), ...(step.hold && { unanswered: true }) });
     next.texts[`questions/${id}.md`] = written({ text: q.TEXT, official: q.OFFICIAL, answer: q.ANSWER });
