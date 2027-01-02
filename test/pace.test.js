@@ -34,6 +34,9 @@ test('what is left comes from the files, and from what earlier ones turned into'
   assert.equal(planOf(mod, due).left.answer, 1);
   const scans = planOf(mod, setup, (f) => f === 'M/s2.pdf');
   assert.deepEqual([scans.left.page, scans.left.typed], [3, undefined]);
+  // Looking ahead found six parts in the second lecture, and seven questions on the second sheet, two with their answers.
+  const seen = planOf(mod, setup, undefined, (f) => ({ 'M/b.pdf': { parts: 6 }, 'M/s2.pdf': { questions: 7, solved: 2 } })[f]);
+  assert.deepEqual([seen.left.name, seen.left.pick, seen.left.answer, seen.left.typed], [6, 7, 6, 9]);
   const on = after({ done, left }, { name: 1, pick: 50 });
   assert.ok(on.left.name === 3 && on.left.pick > 0 && on.left.pick < 1);
   assert.equal(left.name, 4);

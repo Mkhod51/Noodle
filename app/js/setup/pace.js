@@ -37,8 +37,9 @@ export function createPace(kept = {}, keep = () => {}) {
 }
 
 // What the first pass over a module has done and has left, as { done, left } lists of how many of each kind. `scanned(file)`
-// says whether the free model reads the file's pages from pictures.
-export function planOf(mod, setup, scanned = () => false) {
+// says whether the free model reads the file's pages from pictures. `counted(file)` is what was found in it by looking ahead,
+// { parts } in a lecture and { questions, solved } in a sheet, or nothing.
+export function planOf(mod, setup, scanned = () => false, counted = () => null) {
   const [done, left] = [{}, {}];
   const put = (list, kind, n) => { if (n > 0) list[kind] = (list[kind] || 0) + n; };
   const files = Object.entries(setup.files).map(([file, f]) => ({ file, ...f, got: f.read || 0, more: f.pages - (f.read || 0) }));
@@ -54,7 +55,7 @@ export function planOf(mod, setup, scanned = () => false) {
   const perPage = total(sheets, 'got') && questions.length ? questions.length / total(sheets, 'got') : 2;
   for (const f of files.filter((x) => scanned(x.file))) { put(done, 'page', f.got); if (course.includes(f) || sheets.includes(f) || (f.kind === 'solutions' && pairOf(setup, f.file))) put(left, 'page', f.more); }
 
-  const coming = total(course, 'more') / perSub;
+  const coming = course.reduce((n, f) => n + (f.more / f.pages) * (counted(f.file)?.parts ?? f.pages / perSub), 0);
   put(done, 'name', subs.length); put(done, 'quiz', subs.length * 1.2); put(done, 'topic', course.filter((f) => f.got).length);
   put(left, 'name', coming); put(left, 'quiz', coming * 1.2); put(left, 'topic', course.filter((f) => f.more).length);
   const ready = subs.filter((s) => setup.examples?.[s.id]?.length).length;
@@ -63,12 +64,16 @@ export function planOf(mod, setup, scanned = () => false) {
 
   for (const f of sheets) {
     const mine = questions.filter((q) => q.question[0].file === f.file);
-    const more = f.more * perPage;
+    const ahead = counted(f.file);
+    const more = ahead ? (ahead.questions * f.more) / f.pages : f.more * perPage;
+    const shown = ahead ? (ahead.solved * f.more) / f.pages : 0;
     const solved = files.find((s) => s.kind === 'solutions' && pairOf(setup, s.file) === f.file);
     for (const [list, n] of [[done, mine.length], [left, more]]) {
       put(list, 'pick', n); put(list, 'again', n);
       if (!scanned(f.file)) put(list, 'typed', n);
-      if (!f.due) put(list, solved ? 'typed' : 'answer', list === done ? n - mine.filter((q) => q.unanswered).length : n);
+      if (f.due) continue;
+      if (list === done) put(list, solved ? 'typed' : 'answer', n - mine.filter((q) => q.unanswered).length);
+      else { put(list, 'typed', solved ? n : shown); put(list, 'answer', solved ? 0 : n - shown); }
     }
     if (!f.due) put(left, solved?.more ? 'typed' : 'answer', mine.filter((q) => q.unanswered).length);
   }

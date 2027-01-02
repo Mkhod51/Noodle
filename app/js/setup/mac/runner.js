@@ -46,6 +46,27 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
     const [had, more] = [pace.time(done), pace.time(left)];
     tell({ percent: Math.max(state.percent, Math.min(99, Math.floor((100 * had) / (had + more || 1)))), time: pace.knows() ? more : null, later: pace.knows() ? pace.time(plan.checks) : null });
   }
+  // What is in the files still to come, by looking through them while the free model is busy, which makes the time left right.
+  const counts = new Map();
+  let made = null;
+  function replan() {
+    const [mod, setup] = made;
+    plan = planOf(mod, setup, scan, (file) => counts.get(file));
+    plan.checks = checkingOf([...unchecked(mod), ...Array.from({ length: Math.round(plan.left.name || 0) }, () => ({ kind: 'quiz' })), ...Array.from({ length: Math.round(plan.left.answer || 0) }, () => ({ kind: 'answer' }))]);
+    estimate();
+  }
+  async function lookAhead(code, mine) {
+    const { setup } = await engine.look(code, SIZES.file);
+    const [notes, rest] = [['notes'], ['sheet', 'paper']].map((kinds) => Object.entries(setup.files).filter(([file, f]) => kinds.includes(f.kind) && !f.read && !counts.has(file) && (f.scans || 0) < f.pages * MOSTLY));
+    for (const [file, f] of [...rest, ...notes]) {
+      try {
+        const pages = [];
+        for (let n = 1; n <= f.pages; n += 1) { if (mine !== turn || stopped) return; pages.push({ n, ...await page(file, n, { ask, say: () => {}, scan: false }) }); }
+        counts.set(file, maker.count(pages, f.kind));
+      } catch { /* The guess from its pages will do. */ }
+      if (mine === turn && plan && made && !state.checking) replan();
+    }
+  }
   const maker = createMaker({ talk, embed: go(mac.embed), page: look, maths, textOf: (q) => questionOf(state.code, q), say });
 
   // One part of the first pass. Gives whether there is more.
@@ -54,10 +75,9 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
     files = setup.files;
     if (!step) { tell({ done: true, percent: 100, time: 0, title: '' }); return false; }
     asked = {};
-    plan = planOf(mod, setup, scan);
-    plan.checks = checkingOf([...unchecked(mod), ...Array.from({ length: Math.round(plan.left.name || 0) }, () => ({ kind: 'quiz' })), ...Array.from({ length: Math.round(plan.left.answer || 0) }, () => ({ kind: 'answer' }))]);
+    made = [mod, setup];
     tell({ title: step.title, note: '' });
-    estimate();
+    replan();
     const { text, also } = await maker.make(step, mod, setup);
     const saved = await engine.save(code, text, SIZES.file, { also, fewer: true });
     if (!saved.ok) throw Object.assign(new Error(saved.problems[0]), { why: 'stuck', problems: saved.problems });
@@ -118,7 +138,7 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
         if (e.why !== 'stopped') tell({ why: e.why || 'other', problems: e.problems || [e.message] });
       }
       await Promise.resolve(mac.awake(null)).catch(() => {});
-      plan = null;
+      [plan, made] = [null, null];
       tell({ busy: false, checking: false, note: '' });
     })();
     return working;
@@ -133,6 +153,8 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
       remember({ code, paused: false });
       await begin({ code, checking: false, paused: false, note: 'Starting', done: false, percent: 0, time: null, later: null }, async () => {
         await mac.awake('setup');
+        counts.clear();
+        lookAhead(code, turn).catch(() => {});
         while (!stopped && await part(code)) { /* on to the next */ }
       });
       if (stopped || state.why) return;

@@ -70,6 +70,15 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     return good;
   }
 
+  // What is in a file, without asking any model, to say how long it will take.
+  function count(pages, kind) {
+    if (kind === 'notes' || kind === 'textbook') return { parts: wordless(pages) ? 1 : sections(pages).filter((s) => !s.skip && !s.practice).length };
+    const [front, back] = halves(pages);
+    const found = findQuestions(front);
+    const answered = back ? findSolutions(pages, found.map((q) => q.number)).size : found.filter((q) => q.solution.length).length;
+    return { questions: found.length, solved: answered };
+  }
+
   async function notes(step, mod) {
     const out = [];
     const whole = [];
@@ -334,6 +343,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
 
   const makers = { notes, textbook, questions, solutions, answers };
   return {
+    count,
     // The reply to a part, and what else to save with it.
     async make(step, mod, setup) {
       const { body, also } = await makers[step.type](step, mod, setup);
