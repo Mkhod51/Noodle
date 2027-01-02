@@ -29,6 +29,12 @@ const BREAK = /\\\\|\\implies|\\Rightarrow|\\Longrightarrow|\\iff|\\q?quad|\\the
 const ODD = /\\neq?\b|[<>]|\\[lg]eq?\b|\\equiv|\\pm|\\not|\\[cl]?dots|\\infty|\|/;
 const BARE = /^-?[\d, ]*\d(?:\.\d+)?$/;
 
+// A number has to be right to its last place, give or take a little that was rounded before it. Anything else, nearly.
+function fits([left, a], [right, b]) {
+  const places = /^-?\d+\.(\d+)$/.exec(right)?.[1].length;
+  return places ? Math.abs(a - b) <= 0.55 * 10 ** -places : agree([left, a], [right, b]) || Math.abs(a - b) <= 0.006 * Math.abs(a);
+}
+
 // The places between the breaks in some maths: [{ text, at }].
 function pieces(text, at, rule) {
   const out = [];
@@ -38,12 +44,28 @@ function pieces(text, at, rule) {
   return out;
 }
 
+// Sums in a sentence, outside of any maths: "2 × 9.8 × 3 = 58".
+const SPOKEN = /(?<![\d.^/*+(:_=-]\s?|\b[A-Za-z]\s?|\w|[−×])\d[\d.]*(?:\s*[-−+×*/]\s*\d[\d.]*)+\s*[=≈]\s*-?\d+(?:\.\d+)?(?![\w/%:]|\.\d|\s*[-−+×*/^=≈])/g;
+const squeezed = (text) => text.replace(/[\s$*{}]|\\[,;:! ]/g, '').replace(/\\times|\\cdot|·/g, '×').replace(/\\approx|≈/g, '=');
+
 // The first sum that doesn't come out, as { from, to, value, left }: where its wrong side is, and what it should be. Or null.
-export function firstSlip(words) {
+// One that `given`, what the model was asked, has in it is being talked about and not worked out, such as a wrong choice.
+export function firstSlip(words, given = '') {
   if (OTHER.test(noCode(words))) return null;
   // Code keeps its place but says nothing.
   const text = words.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/g, (m) => ' '.repeat(m.length));
-  for (const m of text.matchAll(/\$\$([\s\S]+?)\$\$|\$([^$]+)\$/g)) {
+  const had = squeezed(given);
+  const maths = /\$\$([\s\S]+?)\$\$|\$([^$]+)\$/g;
+  const spoken = [...text.replace(maths, (m) => ';'.repeat(m.length)).matchAll(SPOKEN)];
+  for (const m of [...text.matchAll(maths), ...spoken].sort((a, b) => a.index - b.index)) {
+    if (spoken.includes(m)) {
+      const [left, right] = m[0].split(/[=≈]/);
+      const [a, b] = [side(left).value, side(right).value];
+      // "Rows 3 - 5 = 3 rows" is not a sum.
+      if (a === null || b === null || a < 0 || fits([left.trim(), a], [right.trim(), b]) || had.includes(squeezed(m[0]))) continue;
+      const from = m.index + m[0].length - right.trimStart().length;
+      return { from, to: m.index + m[0].length, value: a, left };
+    }
     const double = m[1] !== undefined;
     for (const sum of pieces(double ? m[1] : m[2], m.index + (double ? 2 : 1), BREAK)) {
       if (ODD.test(sum.text)) continue;
@@ -51,9 +73,7 @@ export function firstSlip(words) {
       for (let k = 1; k < sides.length; k += 1) {
         const [a, b] = [sides[k - 1], sides[k]];
         if (a.value === null || b.value === null || BARE.test(a.plain)) continue;
-        // A number has to be right to its last place, give or take a little that was rounded before it. Anything else, nearly.
-        const places = /^-?\d+\.(\d+)$/.exec(b.plain)?.[1].length;
-        if (places ? Math.abs(a.value - b.value) <= 0.55 * 10 ** -places : agree([a.plain, a.value], [b.plain, b.value]) || Math.abs(a.value - b.value) <= 0.006 * Math.abs(a.value)) continue;
+        if (fits([a.plain, a.value], [b.plain, b.value]) || (had && had.includes(squeezed(`${a.text}=${b.text}`)))) continue;
         // 4774 J = 4.774 kJ is the same.
         const scale = Math.log10(Math.abs(a.value / b.value));
         if ((a.unit || b.unit) && Math.abs(scale - Math.round(scale)) < 0.003) continue;
@@ -78,9 +98,10 @@ export function figure(value, left = '') {
 
 // Asks, and puts each wrong sum right until there are none. `ask` takes a body, whose `start` is what the reply starts with.
 export async function reckoned(ask, body, most = 12) {
+  const given = (body.messages || []).flatMap((m) => m.parts || []).map((p) => p.text || '').join('\n');
   let got = await ask(body);
   for (let n = 0; got.ok && n < most; n += 1) {
-    const slip = firstSlip(got.text);
+    const slip = firstSlip(got.text, given);
     if (!slip) break;
     const start = got.text.slice(0, slip.from) + figure(slip.value, slip.left);
     const more = await ask({ ...body, kind: 'more', start });

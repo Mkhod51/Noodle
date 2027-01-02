@@ -26,6 +26,12 @@ test('what is right, rounded, in other units or not a sum is left alone', () => 
   for (const t of ['$3 \\times 1.37 = 4.1$', '$2.5 \\times 4 \\text{ m} = 1000 \\text{ cm}$', '$4774 \\text{ J} = 4.77 \\text{ kJ}$', '$x = 3 \\times 2 = y$', '$7 + 8 = 3 \\pmod{12}$', '`3 * 4 = 13`', '$5 \\neq 6$', '$1 + 1 \\leq 3 = 3$', '```\nx = 2 * 3 = 7\n```', 'rows 3 to 5', '$1{,}200 \\times 2 = 2{,}400$']) assert.equal(right(t), null, t);
 });
 
+test('a sum in a sentence counts, and one that was in the question doesn’t', () => {
+  assert.deepEqual(right('The box needs 2 × 9.8 × 3 = 6 joules.'), ['6', '58.8']);
+  for (const t of ['Rows 3 - 5 = 3 rows', 'From 1.5 + 2 = 3.5 it follows', 'In 3 + 4 = 7 + 1 steps']) assert.equal(right(t), null, t);
+  assert.equal(firstSlip('A is wrong, since $3 \\times 4 = 13$ is not true.', 'Which is right?\nA. 3 × 4 = 13'), null);
+});
+
 test('the right number goes in and the model carries on from there', async () => {
   const asked = [];
   const ask = async (body) => {

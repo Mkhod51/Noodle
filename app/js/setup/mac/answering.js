@@ -1,6 +1,5 @@
 // Gets one worked answer from the free model, with an answer to every part of the question, and leaves the judging of it to
 // whoever asked.
-import { reckoned } from './reckon.js';
 import { wrongSums } from './sums.js';
 import * as w from './writing.js';
 
@@ -41,7 +40,7 @@ export async function workOut(tools, ask, seed) {
 async function whole({ reply, maths }, ask, seed) {
   const parts = partsOf(ask.question);
   const one = async (only) => {
-    const got = await reckoned(reply, w.askAnswer({ ...ask, parts: only, all: only.length === parts.length, seed }));
+    const got = await reply(w.askAnswer({ ...ask, parts: only, all: only.length === parts.length, seed }));
     if (got.ok) got.text = oneLast(got.text, only);
     const text = got.ok ? w.safe(w.shown(got.text, ask.question)) : '';
     // With an earlier question beside it, some answer that one first and call this one (c).

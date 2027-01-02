@@ -1,4 +1,5 @@
 // Asks the free model things, and keeps what it said until the work is saved, so that stopping loses little.
+import { reckoned } from './reckon.js';
 import * as w from './writing.js';
 
 // Something only the student can put right, such as a model that isn't there. The runner says so and stops.
@@ -13,7 +14,7 @@ const keyOf = (body) => {
 
 // `kept` is somewhere that outlives Noodle closing: { get(key), set(key, value), clear() }. heard(kind) hears of each reply.
 export function createTalk({ ask, maths, kept = new Map(), heard = () => {} }) {
-  async function reply(body) {
+  async function once(body) {
     const key = keyOf(body);
     const had = kept.get(key);
     if (had) { heard(body.kind); return had; }
@@ -25,6 +26,9 @@ export function createTalk({ ask, maths, kept = new Map(), heard = () => {} }) {
     heard(body.kind);
     return got;
   }
+  // Anything that is worked out goes through the calculator.
+  const WORKED = new Set(['answer', 'check', 'why']);
+  const reply = (body) => (WORKED.has(body.kind) ? reckoned(once, body) : once(body));
   return {
     reply,
     // A reply in a fixed shape, or null when the model can't manage it.
