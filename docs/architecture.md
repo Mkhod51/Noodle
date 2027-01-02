@@ -312,7 +312,7 @@ A page with no text of its own, or only the hidden text some scanners add, is re
 1. `askBox` in `views/ask.js` is the chat. A question and a quiz question have one under them, a page has one in the pane's dock, and the lecture card is one. Nothing is sent until a button or Enter is pressed. Lectures differ from step 3 on, see below.
 2. `chat.send()` in `chat.js` adds the turn and calls `about()`. That gives `aboutQuestion()` (question, official answer, our answer) or `aboutPage()` (a JPEG of the page, its text and the text around it), both in `tutor.js`. It is attached only when it differs from last time.
 3. `main.js` picks who answers and calls `request(prompt, turns, options)` in `tutor.js` to build `{ system, messages }`.
-4. `connect()` in `chat.js` gives the call an id and calls `aiAsk(id, who, body)`.
+4. `connect()` in `chat.js` gives the call an id and calls `aiAsk(id, who, body)`. For the free model, `sure()` in `sure.js` stands in front of it. It works out each sum before you see it, and when one is wrong it stops the reply, puts the right number in and asks again with `start`, so the model carries on from there. A number the student wrote is left alone.
 5. `app/main/asking.cjs` sends `mac` to `engine.ask()` and a company to `online.ask()`. It refuses a company to anything but the main page, keys each request by page and id, and stops it if the page goes away.
 6. Pieces come back on `ai:text`. `readable()` hides private notes and unfinished maths. `stream.js` lets the words out at a steady pace and splits them into blocks, so only the block being written is drawn again. `toReplyHtml()` in `markdown.js` draws each one. With motion off, words show as soon as they arrive.
 

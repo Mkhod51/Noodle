@@ -50,7 +50,8 @@ const squeezed = (text) => text.replace(/[\s$*{}]|\\[,;:! ]/g, '').replace(/\\ti
 
 // The first sum that doesn't come out, as { from, to, value, left }: where its wrong side is, and what it should be. Or null.
 // One that `given`, what the model was asked, has in it is being talked about and not worked out, such as a wrong choice.
-export function firstSlip(words, given = '') {
+// `quoted(text)` can know better than that whether a wrong side is somebody else's.
+export function firstSlip(words, given = '', quoted = () => false) {
   if (OTHER.test(noCode(words))) return null;
   // Code keeps its place but says nothing.
   const text = words.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/g, (m) => ' '.repeat(m.length));
@@ -62,7 +63,7 @@ export function firstSlip(words, given = '') {
       const [left, right] = m[0].split(/[=≈]/);
       const [a, b] = [side(left).value, side(right).value];
       // "Rows 3 - 5 = 3 rows" is not a sum.
-      if (a === null || b === null || a < 0 || fits([left.trim(), a], [right.trim(), b]) || had.includes(squeezed(m[0]))) continue;
+      if (a === null || b === null || a < 0 || fits([left.trim(), a], [right.trim(), b]) || had.includes(squeezed(m[0])) || quoted(right)) continue;
       const from = m.index + m[0].length - right.trimStart().length;
       return { from, to: m.index + m[0].length, value: a, left };
     }
@@ -73,7 +74,7 @@ export function firstSlip(words, given = '') {
       for (let k = 1; k < sides.length; k += 1) {
         const [a, b] = [sides[k - 1], sides[k]];
         if (a.value === null || b.value === null || BARE.test(a.plain)) continue;
-        if (fits([a.plain, a.value], [b.plain, b.value]) || (had && had.includes(squeezed(`${a.text}=${b.text}`)))) continue;
+        if (fits([a.plain, a.value], [b.plain, b.value]) || (had && had.includes(squeezed(`${a.text}=${b.text}`))) || quoted(b.text)) continue;
         // 4774 J = 4.774 kJ is the same.
         const scale = Math.log10(Math.abs(a.value / b.value));
         if ((a.unit || b.unit) && Math.abs(scale - Math.round(scale)) < 0.003) continue;

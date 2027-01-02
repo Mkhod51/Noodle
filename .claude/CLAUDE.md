@@ -85,6 +85,7 @@ app/js/quiz.js           reads a subtopic's quiz; views/quiz.js shows it
 app/js/lectures.js       reads a module's lectures.json and groups it by week
 app/js/tutor.js          what the assistant is told: instructions, the question or page, the conversation
 app/js/chat.js           keeps each conversation; views/ask.js shows it, and stream.js paces a reply as it arrives
+app/js/sure.js           works out the sums in the free model's replies as they arrive, and has it carry on from the right number
 app/js/progress.js       ticks, skips, questions done, question labels, confidence, exam dates
 app/js/activity.js       what was ticked on each day, for the grid on the main menu
 app/js/refs.js, places.js   saved pointers (recent, pins); tabs, scroll, open answers and Continue

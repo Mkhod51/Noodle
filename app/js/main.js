@@ -11,6 +11,7 @@ import { createRefs } from './refs.js';
 import { createSettings, assistant } from './settings.js';
 import { watchModel } from './model.js';
 import { connect, createChats } from './chat.js';
+import { sure } from './sure.js';
 import { readRequest, request, problem, NAMES } from './tutor.js';
 import { createListener } from './listen.js';
 import { createScanner } from './scan.js';
@@ -51,6 +52,7 @@ const model = watchModel(window.noodle, ai.mac, changed);
 const sent = new WeakMap();
 
 const connected = connect(window.noodle);
+const replies = sure(connected);
 const tutor = {
   ...model,
   listen: createListener(window.noodle),
@@ -77,7 +79,7 @@ const tutor = {
     const who = tutor.who();
     sent.set(turns[turns.length - 1], who);
     const options = who === 'mac' ? { small: true, pictures: model.sees() } : {};
-    return connected(who, request(prompt, turns, options), onText);
+    return replies(who, request(prompt, turns, options), onText);
   }),
   openSettings: () => go({ view: 'settings', focus: 'key' }),
 };
