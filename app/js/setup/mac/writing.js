@@ -329,12 +329,14 @@ const SHOWN = '**Answer:** ';
 // "Here is the worked solution.", and a heading that only names the question.
 const GREETING = /^(?:here (?:is|are)|below (?:is|are)|sure|certainly|of course)\b[^\n]*\n+/i;
 const TITLE = /^[#*\s]*(?:(?:worked )?(?:solution|answer)s?(?: to| for)?\s*)?(?:problem|question|exercise)\s*[\d.]+\s*:?\s*(?:solution|answer)?[*:\s]*\n+/i;
+// "(a) x = \frac{1}{2}, (b) 3" gets its dollars part by part.
+const eachPart = (final) => final.split(/((?:^|[;,.]?\s+)\([a-z]\)\s*)/).map((t, k) => (k % 2 || !bare(t) ? t : dollars(t))).join('');
 // It was given a part of the notes, which the student doesn't see beside it.
 const NOTED = /(\b[Tt]he (?:theorem|lemma|definition|fact|result|formula)) (?:provided|given)(?: in the (?:lecture )?notes)?(?=[,.])/g;
 // `question` is given to leave out a first line that only says the question again.
 export const shown = (answer, question = '') => {
   // A last line that is only maths often comes without its dollars.
-  const text = answer.replace(FINAL, () => SHOWN).replace(/([^\n])\n(?=\*\*Answer:\*\* )/g, '$1\n\n').replace(NOTED, '$1').replace(/^(\*\*Answer:\*\* )(.+)$/m, (all, mark, final) => (bare(final) ? mark + dollars(final) : all));
+  const text = answer.replace(FINAL, () => SHOWN).replace(/([^\n])\n(?=\*\*Answer:\*\* )/g, '$1\n\n').replace(NOTED, '$1').replace(/^(\*\*Answer:\*\* )(.+)$/m, (all, mark, final) => (bare(final) ? mark + eachPart(final) : all));
   const bones = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '');
   const greeted = text.trimStart().replace(GREETING, '').replace(TITLE, '').replace(/^(?!1[.)])\d+[.)]\s+/, '');
   const [first] = greeted.split('\n');
@@ -355,8 +357,10 @@ export const mended = (x) => (typeof x === 'string'
 export function safe(words) {
   let out = words.replace(/^```\w*\n([\s\S]*?)\n```\s*$/, '$1').replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => `$$${m.trim()}$$`).replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => `$${m.trim()}$`).trim();
   out = out.split('\n').map((l) => (/^\s*(\*\*)?END(\*\*)?\s*:?\s*$/.test(l) || readReply(`REPLY: x\n${l}\nEND`).length > 2 ? l.replace(/[A-Z]{3,}/, (w) => w[0] + w.slice(1).toLowerCase()) : l)).join('\n');
-  return dollared(out);
+  return primed(dollared(out));
 }
+// KaTeX can't read v'_1^2, a dash and then a power with an index between them, and can read {v'_1}^2.
+const primed = (words) => words.replace(/\$\$[^$]+\$\$|\$[^$\n]+\$/g, (m) => m.replace(/([A-Za-z]'+_(?:\w|\{[^{}]*\}))(?=\^)/g, '{$1}'));
 // Words the free model has already read from a scan, maths and all, put back together from the lines they were on.
 export const asRead = (lines) => lines.filter((l) => l !== '·').reduce((text, l) => (!text ? l : `${text}${/^(?:\(?(?:[a-z]|[ivx]{2,4})[.)]|\(?\d{1,2}[.)]|[-*•])\s/i.test(l) ? '\n\n' : ' '}${l}`), '');
 // Text that can't go wrong, for when the maths can't be made to work.
