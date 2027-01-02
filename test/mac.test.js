@@ -156,8 +156,8 @@ test('a quiz question has to make sense, and be got right by a try that can’t 
   const edges = (ask, right = '$n(n-1)/2$') => ({ ...good, ask, right });
   assert.ok(sameIdea(edges('How many handshakes are there between $n$ guests?'), edges('What is the number of handshakes when all guests shake hands?', '$\\frac{n(n-1)}{2}$')));
   assert.ok(!sameIdea(edges('How many handshakes are there between $n$ guests?'), edges('How many cups do $n$ guests need?', '$n$')));
-  for (const ask of ['What is the answer in the example?', 'What does Theorem 3.1 say?', 'How many cups are in the table above?']) assert.equal(fault({ ask }), 'page', ask);
-  for (const ask of ['Which command removes all the rows of the table?', 'How is a page brought in from disk?', 'What is theft under section 2 of the Act?', 'According to the law of demand, what does a higher price do?']) assert.equal(fault({ ask }), null, ask);
+  for (const ask of ['What is the answer in the example?', 'What does Theorem 3.1 say?', 'How many cups are in the table above?', 'How long is the way from the kettle to the cup in this network?']) assert.equal(fault({ ask }), 'page', ask);
+  for (const ask of ['Which command removes all the rows of the table?', 'How is a page brought in from disk?', 'What is theft under section 2 of the Act?', 'According to the law of demand, what does a higher price do?', 'A graph joins every cup to one pot. How many leaves has this graph?', 'In this graph, ab = 1 and bc = 2. How long is the way from a to c?']) assert.equal(fault({ ask }), null, ask);
   assert.equal(fault({ why: 'It is 5. Wait, no.' }), 'thinking');
   assert.equal(fault({ right: '$\\frac{4$' }), 'maths');
   // Maths without its dollars would show as it is typed. A choice that is nothing else gets them, and a sentence is written again.

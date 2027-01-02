@@ -68,6 +68,9 @@ export function passes(q, reply, seed) {
 // Leans on something only the pages show. Tables, pages and sections are often what a question is about, as in a database or
 // a law, so those count only when they are pointed at.
 const PAGE = /\b(the|this|our|above|previous|provided|given)\s+([\w'’-]+\s+){0,5}(example|scenario|case study|passage|lecture|notes|slides?)\b|\b(in|from|by|to) the text\b|\b(this|our|above|previous|provided|given) (table|figure|page|text)\b|\bthe (table|figure|page|graph|diagram) (above|below|shown|provided|given)\b|\b(theorem|example|definition|figure|table)\s+\d+\.\d|\b(example|figure)\s+\d|\b(as described|described above|as (shown|defined|discussed) (in|above)|example provided)\b/i;
+// "What is the distance in this graph?", with no graph in the question.
+const THING = /\b(?:this|the (?:given|above|following|shown))\s+(?:\w+\s+)?(graph|network|tree|diagram|matrix|circuit|game|dataset|data|list|array|table)\b/i;
+const unseen = (ask) => { const m = THING.exec(ask); return !!m && !/[\d$`[{]/.test(ask) && !ask.slice(0, m.index).toLowerCase().includes(m[1].toLowerCase()); };
 const THINKING = /\bwait,|\b(let me|let's|correction|re-?calculate|none of the options|but the question asks)\b/i;
 // A formula read out loud, such as "n times n minus 1".
 const SPOKEN = /\b(?!a\b|i\b)[a-z]\s+(times|minus|plus|squared|cubed|divided by)\b|\b(minus|plus|divided by)\s+(?!a\b|i\b)[a-z]\b/i;
@@ -131,7 +134,7 @@ export function quizFault(q, maths) {
   const same = (list_) => new Set(list_).size < list_.length;
   if (!q.ask || !q.why || all.some((c) => !c)) return 'empty';
   if (same(all.map(plain)) || alsoRight(q)) return 'same';
-  if (PAGE.test(parted(q.ask)[0]) || wantsCode(q.ask)) return 'page';
+  if (PAGE.test(parted(q.ask)[0]) || unseen(q.ask) || wantsCode(q.ask)) return 'page';
   if (THINKING.test(`${q.ask} ${q.why}`)) return 'thinking';
   if (wrongOrder(q.why) || wrongSums(q.why).length) return 'sums';
   if ([q.ask, q.why, ...all].some((t) => bare(t) || maths(t).length) || all.some((c) => SPOKEN.test(c))) return 'maths';
