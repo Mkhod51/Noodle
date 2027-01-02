@@ -4,7 +4,7 @@ import { noCode } from '../code.js';
 import { readReply } from '../reply.js';
 import { parted, wantsCode } from './listings.js';
 import { agree, chances, worth, wrongOrder, wrongSums } from './sums.js';
-import { powers } from './typed.js';
+import { dollared, powers } from './typed.js';
 
 const text = (most) => ({ type: 'string', maxLength: most });
 const shape = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
@@ -324,7 +324,7 @@ export const mended = (x) => (typeof x === 'string'
 export function safe(words) {
   let out = words.replace(/^```\w*\n([\s\S]*?)\n```\s*$/, '$1').replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => `$$${m.trim()}$$`).replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => `$${m.trim()}$`).trim();
   out = out.split('\n').map((l) => (/^\s*(\*\*)?END(\*\*)?\s*:?\s*$/.test(l) || readReply(`REPLY: x\n${l}\nEND`).length > 2 ? l.replace(/[A-Z]{3,}/, (w) => w[0] + w.slice(1).toLowerCase()) : l)).join('\n');
-  return out;
+  return dollared(out);
 }
 // Words the free model has already read from a scan, maths and all, put back together from the lines they were on.
 export const asRead = (lines) => lines.filter((l) => l !== '·').reduce((text, l) => (!text ? l : `${text}${/^(?:\(?(?:[a-z]|[ivx]{2,4})[.)]|\(?\d{1,2}[.)]|[-*•])\s/i.test(l) ? '\n\n' : ' '}${l}`), '');

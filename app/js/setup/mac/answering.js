@@ -1,5 +1,6 @@
 // Gets one worked answer from the free model, with an answer to every part of the question, and leaves the judging of it to
 // whoever asked.
+import { reckoned } from './reckon.js';
 import { wrongSums } from './sums.js';
 import * as w from './writing.js';
 
@@ -12,6 +13,13 @@ export function partsOf(question) {
 // The parts an answer never gets to. Saying only what one comes to, on the last line, is not an answer to it.
 export const missingParts = (answer, parts) => parts.filter((p) => !new RegExp(`(?:^|\\n|\\s)[#*_ ]*(?:part\\s+)?\\(?${p}[).:]`, 'i').test(w.beforeFinal(answer)));
 
+// What the last line says each part comes to, "(a) 4 J; (b) 5 m", as a Map of the part to that, or null when it can't be told.
+function byPart(final, parts) {
+  const marks = [...final.matchAll(/(?:^|(?<=[\s;,.]))[*_]*(?:part\s+)?\(?([a-z])\)[*_:]*/gi)].filter((m) => parts.includes(m[1].toLowerCase()));
+  if (!marks.length || final.slice(0, marks[0].index).trim()) return null;
+  return new Map(marks.map((m, k) => [m[1].toLowerCase(), final.slice(m.index, marks[k + 1]?.index).replace(/[\s;,]+$/, '').trim()]));
+}
+
 // { text, final } as the student would see it, with `text` '' when it can't be shown. `slip` is set when a sum in it doesn't
 // come out. `ask` is { question, intro, before, name }.
 export async function workOut(tools, ask, seed) {
@@ -21,7 +29,7 @@ export async function workOut(tools, ask, seed) {
 async function whole({ reply, maths }, ask, seed) {
   const parts = partsOf(ask.question);
   const one = async (only) => {
-    const got = await reply(w.askAnswer({ ...ask, parts: only, all: only.length === parts.length, seed }));
+    const got = await reckoned(reply, w.askAnswer({ ...ask, parts: only, all: only.length === parts.length, seed }));
     const text = got.ok ? w.safe(w.shown(got.text, ask.question)) : '';
     // With an earlier question beside it, some answer that one first and call this one (c).
     const other = ask.before && !parts.length && missingParts(text, ['a', 'b']).length < 2;
@@ -35,6 +43,9 @@ async function whole({ reply, maths }, ask, seed) {
   if (!rest.text) return rest;
   const name = (words, list) => (list.length && missingParts(words, list).length === list.length ? `(${list[0]}) ${words}` : words);
   // The last line says what every part comes to, and often did already.
-  const final = missingParts(first.final, left).length ? `${first.final} ${name(rest.final, left)}` : first.final;
+  // When it did, the part that was worked out after that is right and the line was a guess.
+  const guess = byPart(first.final, parts);
+  const kept = guess && parts.filter((p) => !left.includes(p)).flatMap((p) => guess.get(p) || []).join('; ');
+  const final = kept ? `${kept}; ${name(rest.final, left)}` : missingParts(first.final, left).length ? `${first.final} ${name(rest.final, left)}` : first.final;
   return { text: [w.beforeFinal(first.text), name(w.beforeFinal(rest.text), left), w.shown(`ANSWER: ${final}`)].join('\n\n'), final };
 }

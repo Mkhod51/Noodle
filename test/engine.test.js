@@ -27,6 +27,16 @@ function make(answer, more = {}) {
   return { engine, ask, seen };
 }
 
+test('a reply can carry on from a start, whether or not the server says the start again', async () => {
+  for (const pieces of [[' more', ' tea'], ['Two cups', ' more', ' tea']]) {
+    const { engine, seen } = make(() => reply(...pieces.map((p) => line(p)), line('.', 'stop')));
+    let text = '';
+    await engine.ask(1, { ...body, start: 'Two cups' }, (t) => { text += t; });
+    assert.equal(text, ' more tea.');
+    assert.deepEqual(seen.asked[0].body.messages.at(-1), { role: 'assistant', content: 'Two cups' });
+  }
+});
+
 test('it starts once, on this Mac only, with a password that is not on the command line', async () => {
   const { ask, seen, engine } = make(() => reply(line('Not '), line('quite', 'stop'), 'data: [DONE]\n\n'));
   assert.deepEqual(await ask(), { ok: true, text: 'Not quite' });
