@@ -33,7 +33,11 @@ const quiz = {
     };
     const good = [];
     const gone = [];
-    for (const q of old) if (await passes(q)) good.push(q); else gone.push(q.ask);
+    for (const q of old) {
+      // One that asks the same again isn't wrong, so the student isn't told.
+      if (good.some((x) => w.sameIdea(x, q))) continue;
+      if (await passes(q)) good.push(q); else gone.push(q.ask);
+    }
     const had = [...old];
     const pages = good.length < 3 ? await wordsOn(sub.notes) : '';
     for (let round = 1; pages && round <= ROUNDS && good.length < 3; round += 1) {
@@ -45,7 +49,10 @@ const quiz = {
       }
     }
     say(`Explaining the answers in the quiz on ${sub.name}`);
-    for (const q of good) { const why = w.tidyQuiz({ ...q, why: await talk.written(w.askWhy(q), q.why) }).why; if (!w.quizFault({ ...q, why }, maths)) q.why = why; }
+    for (const q of good) {
+      const said = await talk.written(w.askWhy(q), '', (why) => w.quizFault({ ...q, why }, maths));
+      q.why = said ? w.tidyQuiz({ ...q, why: said }).why : w.onlyRight(q);
+    }
     return {
       gone,
       change(now) {

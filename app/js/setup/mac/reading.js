@@ -151,7 +151,8 @@ function dips(vectors) {
 // How much each clue counts for starting a subtopic at a slide, learned from 21 openly licensed lectures from several
 // universities, divided by hand. `unseen` stands in for the matching model's two when it wasn't asked.
 const COUNTS = { always: -2.3, divides: 1.5, fresh: 1.35, said: -1.95, again: 0.3, goesOn: -0.8, afterTitle: -0.85, dip: 4.3, lowest: 0.85, unseen: 1 };
-const LONG = { usual: 7, strict: 0.4, least: 2 };
+// A lecture on only a few slides still has a few ideas in it, so its subtopics are shorter.
+const LONG = { most: 7, usual: (slides) => Math.min(7, Math.max(2.5, slides / 4)), strict: 0.4, least: 2 };
 
 // Weighs up the clues for a cut before each slide, then finds the set of cuts that fits them best with lengths that make sense.
 function slideStarts(every, allHeads, everyVector) {
@@ -161,24 +162,29 @@ function slideStarts(every, allHeads, everyVector) {
   const dip = everyVector && dips(kept.map((k) => everyVector[k]));
   const names = heads.map((h) => words(h.text));
   const near = (from, to) => new Set(names.slice(Math.max(0, from), Math.max(0, to)).flatMap((s) => [...s]));
+  const n = pages.length;
+  const usual = LONG.usual(n);
+  // Subtopics that are shorter than in the lectures these were learned from start more often.
+  const often = Math.log((LONG.most - 1) / (usual - 1));
   const odds = pages.map((p, k) => {
     if (!k) return 0;
     const h = heads[k];
-    return COUNTS.always + (h.strong ? COUNTS.divides : 0) + (h.fresh ? COUNTS.fresh : 0)
+    // A picture by itself belongs with what was being said.
+    if (!p.lines.some((l) => letters(l.text))) return -5;
+    return COUNTS.always + often + (h.strong ? COUNTS.divides : 0) + (h.fresh ? COUNTS.fresh : 0)
       + COUNTS.said * share(names[k], near(k - 4, k)) + COUNTS.again * share(names[k], near(k + 1, k + 5))
       + (/\b(examples?|proof|cont\.?|continued|summary|exercises?|questions?|optional|recall|solution|analysis)\b/i.test(h.text) ? COUNTS.goesOn : 0)
       // A title slide belongs with what comes after it.
       + (heads[k - 1].strong ? COUNTS.afterTitle : 0)
       + (dip ? COUNTS.dip * dip[k].by + (dip[k].lowest ? COUNTS.lowest : 0) : COUNTS.unseen);
   });
-  const n = pages.length;
   const best = [0];
   const back = [0];
   for (let to = 1; to <= n; to += 1) {
     best[to] = -Infinity;
     for (let from = 0; from < to; from += 1) {
       if (from && to - from < LONG.least) continue;
-      const score = best[from] + (from ? odds[from] : 0) - LONG.strict * (Math.log(to - from) - Math.log(LONG.usual)) ** 2;
+      const score = best[from] + (from ? odds[from] : 0) - LONG.strict * (Math.log(to - from) - Math.log(usual)) ** 2;
       if (score > best[to]) { best[to] = score; back[to] = from; }
     }
   }
@@ -191,9 +197,14 @@ const VAGUE = /^(?:introduction|overview|summary|recap|review|motivation|definit
 // Words in big type that are a sentence, or only a number, and not a name.
 const SAID = /^(?:we|in (?:summary|conclusion|this|other)|now|the (?:next|following|above)|let|this|these|here|so|then|suppose|assume|recall|note|notice|consider|it|there (?:is|are|was|were)|if|thus|hence|therefore|finally|as)\b|^(?:chapter|section|part|lecture|week|unit|topic)\s*[\d.]*$|(?:\S+\s+){9}|\.\.\.$|…$/i;
 // The name a lecture's own headings give a subtopic, leaving out the title of the whole lecture on the first slide, or '' when they don't say what it is about.
+// A handout's own title says what it is about after what it is: "Handout for week 4: Kettles".
+const TITLED = /^(?:handout|worksheet|(?:lecture |class )?notes|week|unit|topic|lecture|reading)\b[^:]{0,30}:\s+(?=\S{3})/i;
+const CODE = /^[A-Z]{2,5}[- ]?\d{2,5}[A-Z]?\b/;
 export function nameFrom(section, slides) {
+  const title = !slides && section.headings.find((h) => TITLED.test(h.text))?.text.replace(TITLED, '').trim();
+  if (title && !VAGUE.test(title) && !SAID.test(title) && title.length < 70) return title;
   const said = section.headings.filter((h) => (slides ? h.strong && h.page > 1 : true)).map((h) => ({ ...h, name: h.text.replace(/^(?:chapter|section|part|lecture)?\s*\d+(?:\.\d+)*[.:]?\s+/i, '').replace(/[\s.:*]+$/, '').trim() }))
-    .filter((h) => letters(h.name) && !VAGUE.test(h.name) && !SAID.test(h.name) && !SAID.test(h.text) && !/^(?:definition|theorem|lemma|proof|example|corollary|proposition|remark|exercise|problem)\b/i.test(h.name) && h.name.length < 70 && !/[=$\\{}]|\s[a-z]\s*[(,]/.test(h.name));
+    .filter((h) => letters(h.name) && !CODE.test(h.name) && !VAGUE.test(h.name) && !SAID.test(h.name) && !SAID.test(h.text) && !/^(?:definition|theorem|lemma|proof|example|corollary|proposition|remark|exercise|problem)\b/i.test(h.name) && h.name.length < 70 && !/[=$\\{}]|\s[a-z]\s*[(,]/.test(h.name));
   // The chapter's title says less than the first heading under it.
   const deep = said.filter((h) => h.level > 1);
   const list = (deep.length ? deep : said).map((h) => h.name);

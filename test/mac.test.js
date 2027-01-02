@@ -9,7 +9,7 @@ import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, placeIn, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
-import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, level, mended, muses, passes, quizFault, safe, sameIdea, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
+import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
@@ -489,4 +489,28 @@ test('words with no maths in them are told from ones with maths, so that nobody 
 test('typing out that goes on to make things up is turned away', () => {
   assert.equal(invents('3. B\n(a) The expression $x^{2}$ is a perfect square trinomial. The quadratic formula follows.', '3. B n = 4'), true);
   assert.equal(invents('The function $\\frac{1}{x}$ is differentiable everywhere else.', 'The function 1 x is differen-\ntiable everywhere else.'), false);
+});
+
+test('two quiz questions that ask the same are seen, and a reason says nothing about the other choices', () => {
+  const q = (ask, right, why = 'So.') => ({ ask, right, wrong: ['It melts', '12', '9'], why });
+  assert.equal(sameIdea(q('What marks the change from a cold kettle to a boiling kettle?', 'Bubbles rise'), q('Which event marks the change from a cold kettle to a boiling kettle in a kitchen?', 'Bubbles rise to the top of the water')), true);
+  assert.equal(sameIdea(q('Ann boils 0.4 litres and Ben boils 0.7 litres of water. How much is that?', '1.1'), q('Ann boils 0.4 litres and Ben boils 0.7 litres of water. Who boils more?', 'Ben')), true);
+  assert.equal(sameIdea(q('Ann boils 0.4 litres and Ben boils 0.7 litres of water. How much is that?', '1.1'), q('Ann boils 0.2 litres and Ben boils 0.7 litres of water. How much is that?', '0.9')), false);
+  assert.equal(onlyRight(q('How hot?', '10', 'Four and six make 10. 12 counts a cup twice. The other options are guesses.')), 'Four and six make 10.');
+  assert.equal(onlyRight(q('How hot?', '10', 'The choice is easy.')), 'The choice is easy.');
+  assert.equal(tidyQuiz(q('How hot?', '10', 'The text states that water boils at 100.')).why, 'Water boils at 100.');
+  assert.equal(tidyQuiz(q('How hot?', '10', "According to the section 'Heat and steam,' it boils. As stated in the notes, steam rises.")).why, 'It boils. Steam rises.');
+});
+
+test('a lecture on only a few slides still has a few subtopics', () => {
+  const titles = ['Kettles', 'Filling it', 'Filling a big one', 'Boiling', 'Boiling in the hills', 'Pouring', 'Pouring slowly', 'Cleaning', 'Cleaning the lid', 'Storing'];
+  const pages = made(titles.map((t) => [`# ${t}`, words, words])).map((p) => ({ ...p, width: 960, height: 540 }));
+  const got = sections(pages, titles.map((_, k) => [0, 1, 2, 3, 4].map((n) => (n === Math.floor(k / 2) ? 1 : 0.2))));
+  assert.ok(got.length >= 3 && got.length <= 5, String(got.length));
+});
+
+test('a handout is named by what its title says after what it is, and never by the course code', () => {
+  const head = (...texts) => ({ headings: texts.map((text) => ({ page: 1, text, level: 2 })) });
+  assert.equal(nameFrom(head('AB101 Kitchens', 'Handout for week 4: Kettles and teapots', 'Filling it'), false), 'Kettles and teapots');
+  assert.equal(nameFrom(head('AB101 Kitchens', 'Filling it', 'Boiling it'), false), 'Filling it and Boiling it');
 });

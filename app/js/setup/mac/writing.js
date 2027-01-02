@@ -86,11 +86,17 @@ function equal(a, b) {
 const alsoRight = (q) => q.wrong.some((c) => equal(q.right, c));
 
 // Whether two questions on a quiz are about the same thing, so that one of them is enough.
-const gist = (text) => new Set((text.toLowerCase().replace(/\$[^$]*\$/g, ' ').match(/[a-z]{3,}/g) || []).filter((x) => !/^(the|and|for|that|this|with|which|what|when|where|how|many|does|has|have|are|following|statements?|best|correct(ly)?|describes?|true|about|must|each|every|represents?|specific|exact)$/.test(x)).map((x) => x.replace(/(ies|ing|ed|es|s|e)$/, '')));
+const gist = (text) => new Set((text.toLowerCase().replace(/\$[^$]*\$/g, ' ').match(/[a-z]{3,}/g) || []).filter((x) => !/^(the|and|for|from|that|this|with|which|what|when|where|how|many|does|has|have|are|following|statements?|best|correct(ly)?|describes?|true|about|must|each|every|represents?|specific|exact)$/.test(x)).map((x) => x.replace(/(ies|ing|ed|es|s|e)$/, '')));
+const within = (a, b) => { const [x, y] = [gist(a), gist(b)].sort((p, q) => p.size - q.size); return [...x].filter((t) => y.has(t)).length / (x.size || 1); };
+const numbers = (text) => new Set(text.match(/\d+(?:\.\d+)?/g) || []);
 export function sameIdea(a, b) {
-  const [x, y] = [gist(a.ask), gist(b.ask)].sort((p, q) => p.size - q.size);
-  const share = [...x].filter((t) => y.has(t)).length / (x.size || 1);
-  if (plain(a.right) === plain(b.right) || equal(a.right, b.right)) return share >= 0.5;
+  const x = gist(a.ask).size < gist(b.ask).size ? gist(a.ask) : gist(b.ask);
+  const share = within(a.ask, b.ask);
+  // The same made-up story, with the same numbers in it.
+  const [n, m] = [numbers(a.ask), numbers(b.ask)];
+  if (n.size > 1 && n.size === m.size && [...n].every((d) => m.has(d)) && share >= 0.5) return true;
+  const longer = Math.min(gist(a.right).size, gist(b.right).size) > 1 && within(a.right, b.right) === 1;
+  if (plain(a.right) === plain(b.right) || equal(a.right, b.right) || longer) return share >= 0.5;
   return x.size > 2 && share === 1 && !/\b(following|statements?)\b/i.test(`${a.ask} ${b.ask}`) && !/\d/.test(`${a.right}${b.right}`);
 }
 
@@ -129,7 +135,17 @@ const wordless = (choice) => !/[a-z]{3,}/i.test(choice.replace(/\$[^$]*\$|\\[a-z
 const noWords = (choice) => choice.replace(/^(\$[^$]+\$|[^\s,;:(]+)\s*(?:[,;:(]|\s[-–—]\s)\s*[a-z]{2,}\s.{8,}$/i, '$1');
 // Some write the choices, and even the answer, inside the question as well.
 const noChoices = (ask) => ask.replace(/(\S.{15,}?)\s*\b(?:Choices|Options|(?:Right |Correct )?[Aa]nswers?|Why|Explanation)\s*:.*$/, '$1');
-export const tidyQuiz = (q) => ({ ask: noChoices(line(q.ask)), right: tidyChoice(q.right), wrong: q.wrong.map((c) => tidyChoice(wordless(q.right) ? noWords(line(c)) : c)), why: line(q.why) });
+// A student who reads the reason isn't looking at the text it was written from.
+const SOURCE = '(?:text|section|notes?|lecture|passage|slides?|pages?|material|document)';
+const ownWords = (why) => why.replace(new RegExp(`(^|[.;] )(?:the (?:provided |given )?${SOURCE} (?:explicitly |clearly )?(?:states?|says?|explains?|notes?|describes?|mentions?|defines?|shows?|specif(?:y|ies)) that|(?:according to|as (?:stated|described|explained|mentioned|noted|shown) in) (?:the|this) (?:provided |given )?${SOURCE}(?: (?:['‘“"][^'’”"]*['’”"]|on [^,]{3,40}))?,?) (\\S)`, 'gi'), (_, start, c) => start + c.toUpperCase());
+// What a reason says about the right answer, without what it says about the others, which is where small models slip.
+export function onlyRight(q) {
+  const others = q.wrong.map(plain).filter((c) => c.length > 1 && !plain(`${q.ask} ${q.right}`).includes(c));
+  const said = q.why.match(/\S.*?(?:[.!?](?=\s+[A-Z$\d])|$)/g) || [];
+  const kept = said.filter((s) => !/\b(?:choices?|options?|incorrect|distractors?|other answers?|the others?)\b/i.test(s) && (plain(s).includes(plain(q.right)) || !others.some((c) => plain(s).includes(c))));
+  return kept.length ? kept.join(' ') : said[0] || '';
+}
+export const tidyQuiz = (q) => ({ ask: noChoices(line(q.ask)), right: tidyChoice(q.right), wrong: q.wrong.map((c) => tidyChoice(wordless(q.right) ? noWords(line(c)) : c)), why: ownWords(line(q.why)) });
 
 // The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
 // the question often says something false about the other choices.
