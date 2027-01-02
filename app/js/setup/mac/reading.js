@@ -136,10 +136,10 @@ function dips(vectors) {
   return close.map((c, k) => ({ by: k ? around(k - 4, k + 1) + around(k, k + 5) - 2 * c : 0, lowest: c <= Math.min(close[k - 1] ?? 1, close[k + 1] ?? 1) }));
 }
 
-// How much each clue counts for starting a subtopic at a slide, learned from 56 lectures divided by hand. `unseen` stands in
-// for the matching model's two when it wasn't asked.
-const COUNTS = { always: -2.95, divides: 1.2, fresh: 1.25, said: -2.4, again: 1.5, goesOn: -0.65, afterTitle: -1.1, dip: 4, lowest: 0.9, unseen: 1.5 };
-const LONG = { usual: 7, strict: 0.8, least: 2 };
+// How much each clue counts for starting a subtopic at a slide, learned from 21 openly licensed lectures from several
+// universities, divided by hand. `unseen` stands in for the matching model's two when it wasn't asked.
+const COUNTS = { always: -2.3, divides: 1.5, fresh: 1.35, said: -1.95, again: 0.3, goesOn: -0.8, afterTitle: -0.85, dip: 4.3, lowest: 0.85, unseen: 1 };
+const LONG = { usual: 7, strict: 0.4, least: 2 };
 
 // Weighs up the clues for a cut before each slide, then finds the set of cuts that fits them best with lengths that make sense.
 function slideStarts(every, allHeads, everyVector) {
