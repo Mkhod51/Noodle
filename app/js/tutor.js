@@ -80,6 +80,9 @@ const HINTING = 'Give me one small hint: a single sentence about only the very n
 // It lets the right choice slip by using its words.
 const NUDGING = 'Give me one small hint: a single sentence about the idea I should recall first, and nothing after it. Do not use any word that is in one of the choices, do not apply the idea, and do not say or imply which choice is right.';
 
+// In a lecture it adds formulas nobody gave, and takes a date or homework for something misheard.
+const HEEDING = 'Only write a formula if the lecturer gave it, and never one of your own. If the transcript has the answer, give it plainly, whatever it is about, such as a date. Do not write about the transcript itself.';
+
 // It explains a quiz answer well from the reason it was given, and makes mistakes when it thinks up examples of its own.
 const EXPLAINING = `Use only the reason in <why_it_is_right>, and say it more slowly, in simpler words. Work through its own example or numbers one step at a time. Do not add another example or any claim that is not in it. Never say what my mistake was, because you cannot know. Under 100 words.`;
 
@@ -168,6 +171,7 @@ function words({ kind, text, quote }, small, prompt) {
     minute: ['Explain simply what the lecturer said in the last minute, and why it matters here.', text].filter(Boolean).join('\n\n'),
     slide: ['Explain what is on the slide simply.', text].filter(Boolean).join('\n\n'),
   }[kind] || text;
+  if (small && prompt === 'lecture') return `${asked}\n\n${HEEDING}`;
   return quote ? `About this part of the page:\n\n${quote}\n\n${asked}` : asked;
 }
 
