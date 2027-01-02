@@ -228,15 +228,24 @@ export const askAgain = (subs, question) => ({
 // ---------- Answers ----------
 
 // "In the same network", "the graph in Question 3": a question that can't be answered without an earlier one.
-const BACK = /\b(?:in|for|with|from|using|use|of|on|to|under|as|consider|take)\s+(?:the|this|that|these|those)\s+same\b|\b(?:previous|preceding|last|earlier)\s+(?:question|exercise|problem|part)s?\b|\b(?:as|from|of|in)\s+(?:before|above)\b|^\W*(?:now\s+)?(?:repeat|redo)\b/i;
+const BACK = /\b(?:previous|preceding|last|earlier)\s+(?:question|exercise|problem|part)s?\b|\b(?:as|from|of|in)\s+(?:before|above)\b|^\W*(?:now\s+)?(?:repeat|redo)\b/i;
 const OTHER = /\b(?:question|exercise|problem|q)s?\.?\s*(\d+(?:\.\d+)*)/gi;
+const SAME = /\b(?:in|for|with|from|using|use|of|on|to|under|as|consider|take)\s+(?:the|this|that|these|those)\s+same\s+([\w$\\-]+)(?![\w$\\-]|\s+as\b)/i;
+// "The same kettle" near the start, when no kettle has been in the question yet. Further on it is the question's own.
+function sameAsBefore(words) {
+  const m = SAME.exec(words.slice(0, 260));
+  return !!m && !words.slice(0, m.index).toLowerCase().includes(m[1].toLowerCase().replace(/s$/, ''));
+}
+// A question without its own number, title and marks: "Question 4: Problem 1 (20 points)".
+const LABEL = /^\W*(?:(?:question|exercise|problem|q)\.?\s*(?:\d+(?:\.\d+)*[a-z]?)?|\d+(?:\.\d+)*[a-z]?(?=[.):\s])|[([]\s*\d+\s*(?:points?|marks?|pts?|%)?\s*[)\]])(?=\W|$)\W*/i;
+function bareQuestion(words) { let out = words; for (let k = 0; k < 5 && LABEL.test(out); k += 1) out = out.replace(LABEL, ''); return out; }
 // What to read before each of a sheet's questions, or ''. `list` is [{ number, text }] in order.
 export function leansOn(list) {
   const out = [];
   for (const [k, { number, text: words }] of list.entries()) {
-    const own = words.replace(/^\W*(?:(?:question|exercise|problem|q)\.?\s*)?[\d.]+[a-z]?\W*/i, '');
+    const own = bareQuestion(words);
     const named = [...own.matchAll(OTHER)].map((m) => list.findIndex((x) => String(x.number) === m[1])).filter((i) => i >= 0 && i < k && list[i].number !== number);
-    const from = [...new Set(named.length ? named : k && BACK.test(own) ? [k - 1] : [])];
+    const from = [...new Set(named.length ? named : k && (BACK.test(own) || sameAsBefore(own)) ? [k - 1] : [])];
     out.push(from.map((i) => [out[i], list[i].text].filter(Boolean).join('\n\n')).join('\n\n').slice(0, 2400));
   }
   return out;

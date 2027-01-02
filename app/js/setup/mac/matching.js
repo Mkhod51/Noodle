@@ -49,7 +49,9 @@ export function together(rows, topics, { position = null, alone = false } = {}) 
     now = base.map((r, i) => {
       const near = rows.map((_, j) => (j === i ? 0 : Math.exp(-Math.abs(j - i) / 6)));
       const all = sum(near) || 1;
-      const usual = Array.from({ length: count }, (_, t) => 0.15 / count + 0.85 * sum(near.map((n, j) => (n / all) * byTopic[j][t])));
+      // One or two others say less about the sheet than ten do.
+      const trust = (0.95 * all) / (all + 0.7);
+      const usual = Array.from({ length: count }, (_, t) => (1 - trust) / count + trust * sum(near.map((n, j) => (n / all) * byTopic[j][t])));
       return chances(r.map((v, k) => v + 0.6 * Math.log(usual[topics[k]]) - (position === null ? 0 : (((topics[k] + 0.5) / count - position) ** 2 / (2 * 0.12 ** 2)) * 0.25)));
     });
   }

@@ -440,6 +440,8 @@ test('a question that leans on an earlier one is answered with that one beside i
   const got = leansOn(list);
   assert.deepEqual([got[0], got[1], got[3], got[4]], ['', list[0].text, '', list[0].text]);
   assert.equal(got[2], `${list[0].text}\n\n${list[1].text}`);
+  const alone = ['Question 2: Problem 1 (20 Points) Alice flips a coin.', '2. Draw a line with the same length as shown below.', '2. Count the pairs of socks. Then work on the same pairs again.', '2. Find the depth of the tree with $n$ leaves, and its width for the same $n$.'];
+  for (const text of alone) assert.deepEqual(leansOn([list[0], { number: '2', text }]), ['', ''], text);
   const { messages } = askAnswer({ question: list[1].text, intro: '', before: got[1], name: 'Kettles' });
   assert.match(messages[0].parts[0].text, /^THE EARLIER QUESTION[^\n]*\n1\. A kettle holds/);
   assert.equal(muses('So it is 4. Wait, let me check.') && muses('Is it full? No, it is not.'), true);
