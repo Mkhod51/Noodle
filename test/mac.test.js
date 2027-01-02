@@ -528,6 +528,10 @@ test('a question that leans on an earlier one is answered with that one beside i
   assert.equal(shown('It takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n\n**Answer:** 4');
   assert.equal(shown('Here are the worked solutions for the problems.\n\n### Problem 2\n\nIt takes 4 minutes.\nANSWER: 4'), 'It takes 4 minutes.\n\n**Answer:** 4');
   assert.equal(shown('2. Boil it. By the theorem provided, it is hot.\nANSWER: 4'), 'Boil it. By the theorem, it is hot.\n\n**Answer:** 4');
+  assert.equal(shown('Boil it.\n\nANSWER: (a) \\frac{2m}{n} v, (b) 4'), 'Boil it.\n\n**Answer:** (a) $\\frac{2m}{n} v$, (b) 4');
+  assert.equal(safe("So $m v'_1^2 = v'_{2}^2$, not v'_1."), "So $m {v'_1}^2 = {v'_{2}}^2$, not v'_1.");
+  assert.deepEqual(mathsProblems("$m {v'_1}^2$"), []);
+  assert.deepEqual(tidyQuiz({ ...good, right: '9 4', wrong: ['1 3, because the kettle was first.', '4 4', '9 1, since it is hot today.'] }).wrong, ['1 3', '4 4', '9 1']);
   assert.equal(shown('1. Boil it.\n2. Pour it.\n\nANSWER: 4'), '1. Boil it.\n2. Pour it.\n\n**Answer:** 4');
   assert.equal(level('Edges $s_a = 3$, $a_{bc}$ and $x_i$.', 'Edges sa = 3, abc and x_{i}.'), 'Edges $sa = 3$, $abc$ and $x_i$.');
   assert.equal(level('There is one when $n$ is $^{+}$even.', 'There is one when n is\neven.'), 'There is one when $n$ is even.');
