@@ -200,8 +200,8 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
       if (code && (await modules()).some((m) => m.code === code)) { await runner.start(code); return; }
       if (paused) tell({ paused: true }); else await runner.check();
     },
-    // The subtopic the student has open is checked next.
-    open(code, sub) { wanted = { code, sub }; },
+    // The subtopic the student has open is checked next, or the module.
+    open(code, sub = null) { wanted = { code, sub }; },
   };
   return runner;
 }

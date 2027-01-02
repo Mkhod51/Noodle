@@ -211,10 +211,10 @@ function draw(within = false) {
   if (from?.view === 'settings' && !['settings', 'lecture'].includes(place.view)) window.noodle.lectureClose();
   shown = place;
   const common = { modules, progress, settings, places, recent, pins, activity, saved, tutor, checked, openPlace, go, back, folder, update, setup, reload, state: place, from };
+  // What you have open is checked before the rest: a subtopic's quiz and answers, or the whole module's.
+  if (['module', 'study'].includes(place.view)) setup.onMac.open(mod.code, place.sub);
   if (place.view === 'module') screen = { el: moduleView({ ...common, mod }) };
   else if (place.view === 'study') {
-    // Its quiz and answers are checked before the rest of the module's.
-    if (place.sub) setup.onMac.open(mod.code, place.sub);
     screen = studyView({ ...common, mod, sub: mod.subtopics.find((s) => s.id === place.sub), file: place.file, question: place.question });
   } else if (place.view === 'lecture') screen = lectureView({ ...common, mod, id: place.lecture });
   else if (place.view === 'settings') screen = settingsView(common);
