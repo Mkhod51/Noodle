@@ -63,24 +63,76 @@ export function passes(q, reply, seed) {
 // a law, so those count only when they are pointed at.
 const PAGE = /\b(the|this|our|above|previous|provided|given)\s+([\w'’-]+\s+){0,5}(example|scenario|case study|passage|lecture|notes|slides?)\b|\b(in|from|by|to) the text\b|\b(this|our|above|previous|provided|given) (table|figure|page|text)\b|\bthe (table|figure|page|graph|diagram) (above|below|shown|provided|given)\b|\b(theorem|example|definition|figure|table)\s+\d+\.\d|\b(example|figure)\s+\d|\b(as described|described above|as (shown|defined|discussed) (in|above)|example provided)\b/i;
 const THINKING = /\bwait,|\b(let me|let's|correction|re-?calculate|none of the options|but the question asks)\b/i;
+// A formula read out loud, such as "n times n minus 1".
+const SPOKEN = /\b(?!a\b|i\b)[a-z]\s+(times|minus|plus|squared|cubed|divided by)\b|\b(minus|plus|divided by)\s+(?!a\b|i\b)[a-z]\b/i;
 const plain = (s) => s.toLowerCase().replace(/\s+|\$|\\left|\\right|\.$/g, '');
-// What a choice that is only numbers comes to, or null: "\frac{1}{2}", "0.5", "50\%" and "1 - 0.5" are the same choice.
-export function worth(s) {
-  let t = s.replace(/\\\$|\$|,(?=\d{3})|\\,|\s*\b(dollars|percent)\b/g, '').trim().replace(/−/g, '-').replace(/×|\\times|\\cdot/g, '*');
+// What a choice that is only maths comes to, or null, with each letter in it standing for a number: "\frac{1}{2}", "0.5",
+// "50\%" and "1 - 0.5" are the same choice, and so are "\frac{n(n-1)}{2}" and "n(n-1)/2".
+export function worth(said, letters = () => NaN) {
+  const inside = /^\s*\$[^$]+\$\s*\.?\s*$/.test(said);
+  let t = said.replace(/\\\$|\$|,(?=\d{3})|\\[,;! ]|\\(left|right)|\s*\b(dollars|percent)\b/g, '').trim().replace(/−/g, '-').replace(/×|\\times|\\cdot|·/g, '*').replace(/\\[dt]frac/g, '\\frac');
   const percent = /%$/.test(t);
-  t = t.replace(/[%\\\s]+$/, '').replace(/\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}/g, '(($1)/($2))').replace(/\^\{([^{}]+)\}/g, '^($1)');
-  const parts = t.match(/\d+(?:\.\d+)?|[-+*/()^]|\S/g) || [];
+  t = t.replace(/[%\\\s.]+$/, '').replace(/_\{?\w\}?|'/g, (m) => { const at = m.codePointAt(m.length > 2 ? 2 : 1); return at ? `~${at}~` : '~'; });
+  // Words are not letters that stand for numbers.
+  if (/[A-Za-z]{4}/.test(t.replace(/\\[a-z]+/g, '')) || (!inside && /[A-Za-z]{2}/.test(t.replace(/\\[a-z]+/g, '')))) return null;
+  const parts = t.match(/\\[a-zA-Z]+|\d+(?:\.\d+)?|[A-Za-z](?:~\d*~?)*|[-+*/()^{}!]|\S/g) || [];
   let at = 0;
+  const take = (what) => parts[at] === what && !!(at += 1);
+  const closed = (open, close) => { if (!take(open)) return NaN; const v = sum(); return take(close) ? v : NaN; };
+  const group = () => (parts[at] === '{' ? closed('{', '}') : one());
   const sum = () => { let v = product(); while ('+-'.includes(parts[at] || '?')) v = parts[at++] === '+' ? v + product() : v - product(); return v; };
-  const product = () => { let v = signed(); while ('*/'.includes(parts[at] || '?')) v = parts[at++] === '*' ? v * signed() : v / signed(); return v; };
-  const signed = () => (parts[at] === '-' ? (at += 1, -signed()) : parts[at] === '+' ? (at += 1, signed()) : power());
-  const power = () => { const v = one(); return parts[at] === '^' ? (at += 1, v ** signed()) : v; };
-  const one = () => { const p = parts[at++]; if (p !== '(') return p && /^\d/.test(p) ? Number(p) : NaN; const v = sum(); return parts[at++] === ')' ? v : NaN; };
+  // Things side by side are multiplied.
+  const product = () => {
+    let v = signed();
+    for (;;) {
+      if (take('*')) v *= signed(); else if (take('/')) v /= signed(); else if (/^(\d|[A-Za-z]|\(|\\(frac|binom|sqrt))/.test(parts[at] || '')) v *= power(); else return v;
+    }
+  };
+  const signed = () => (take('-') ? -signed() : take('+') ? signed() : power());
+  const power = () => {
+    let v = one();
+    while (take('!')) v = Number.isInteger(v) && v >= 0 && v < 20 ? Array.from({ length: v }, (_, k) => k + 1).reduce((a, b) => a * b, 1) : NaN;
+    return take('^') ? v ** (parts[at] === '{' ? group() : signed()) : v;
+  };
+  const one = () => {
+    const p = parts[at];
+    if (p === '(') return closed('(', ')');
+    if (p === '{') return closed('{', '}');
+    at += 1;
+    if (p === '\\frac') { const a = group(); return a / group(); }
+    if (p === '\\sqrt') return Math.sqrt(group());
+    if (p === '\\binom') { const a = group(); const b = group(); return Number.isInteger(b) && b >= 0 && b < 50 ? Array.from({ length: b }, (_, k) => (a - k) / (k + 1)).reduce((x, y) => x * y, 1) : NaN; }
+    return p && /^\d/.test(p) ? Number(p) : p && /^[A-Za-z]/.test(p) ? letters(p) : NaN;
+  };
   const v = sum();
   return at === parts.length && Number.isFinite(v) ? v / (percent ? 100 : 1) : null;
 }
+// Three lots of numbers for the letters. What agrees on all of them is the same thing written another way.
+const TRIES = [5, 3, 8].map((by, k) => (name) => 2 + (([...name].reduce((n, c) => n * 7 + c.codePointAt(0), k) * by) % 11));
+// Capitals are often matrices or sets, where the order counts.
+const ordered = (t) => new Set(t.replace(/\\[a-z]+/gi, '').match(/[A-Z]/g) || []).size > 1;
+// An equation is its sides, without the name it may start with, as in "x = 5".
+function worths(choice) {
+  const sides = choice.replace(/\$/g, '').split('=');
+  if (ordered(choice)) return [];
+  return (sides.length > 1 ? sides.map((x) => `$${x}$`) : [choice]).filter((x, k) => k || sides.length < 2 || !/^\W*[a-z](_\{?\w\}?)?(\(\w\))?\W*$/i.test(x)).map((x) => TRIES.map((letters) => worth(x, letters)));
+}
+function equal(a, b) {
+  const [x, y] = [worths(a), worths(b)];
+  const same = (p, q) => !!p && !!q && p.every((v, i) => v !== null && q[i] !== null && Math.abs(v - q[i]) < 1e-9 * Math.max(1, Math.abs(v)));
+  return x.length > 1 && y.length > 1 ? same(x[0], y[0]) && same(x.at(-1), y.at(-1)) : x.some((p) => y.some((q) => same(p, q)));
+}
 // Wrong choices that are equal to each other do no harm.
-const alsoRight = (q) => { const right = worth(q.right); return right !== null && q.wrong.map(worth).some((v) => v !== null && Math.abs(v - right) < 1e-9); };
+const alsoRight = (q) => q.wrong.some((c) => equal(q.right, c));
+
+// Whether two questions on a quiz are about the same thing, so that one of them is enough.
+const gist = (text) => new Set((text.toLowerCase().replace(/\$[^$]*\$/g, ' ').match(/[a-z]{3,}/g) || []).filter((x) => !/^(the|and|for|that|this|with|which|what|when|where|how|many|does|has|have|are|following|statements?|best|correct(ly)?|describes?|true|about|must|each|every|represents?|specific|exact)$/.test(x)).map((x) => x.replace(/(ies|ing|ed|es|s|e)$/, '')));
+export function sameIdea(a, b) {
+  const [x, y] = [gist(a.ask), gist(b.ask)].sort((p, q) => p.size - q.size);
+  const share = [...x].filter((t) => y.has(t)).length / (x.size || 1);
+  if (plain(a.right) === plain(b.right) || equal(a.right, b.right)) return share >= 0.5;
+  return x.size > 2 && share === 1 && !/\b(following|statements?)\b/i.test(`${a.ask} ${b.ask}`) && !/\d/.test(`${a.right}${b.right}`);
+}
 
 // What can be seen to be wrong with a quiz question without knowing the subject. `maths` is mathsProblems.
 export function quizFault(q, maths) {
@@ -90,19 +142,28 @@ export function quizFault(q, maths) {
   if (same(all.map(plain)) || alsoRight(q)) return 'same';
   if (PAGE.test(q.ask)) return 'page';
   if (THINKING.test(`${q.ask} ${q.why}`)) return 'thinking';
-  if ([q.ask, q.why, ...all].some((t) => bare(t) || maths(t).length)) return 'maths';
+  if ([q.ask, q.why, ...all].some((t) => bare(t) || maths(t).length) || all.some((c) => SPOKEN.test(c))) return 'maths';
   return null;
 }
 
 // Whether there is LaTeX outside the dollars, which would show as it is typed.
 const bare = (words) => /\\[a-z]{2,}/i.test(words.replace(/\$\$[^$]*\$\$|\$[^$]*\$/g, ''));
-// A choice that is only maths often comes without its dollars.
+// A choice that is only maths often comes without its dollars, and with its powers typed, such as 3x^2 cos(x^10).
+const NAMED = /\b(arcsin|arccos|arctan|sin|cos|tan|ln|log|exp)\b/g;
+const POWER = /\^(?:\(([^()]*)\)|(-?[\d.]{2,}|-\w))/g;
 function dollars(choice) {
-  if (choice.includes('$') || !bare(choice)) return choice;
-  const words = choice.replace(/\\text\{[^}]*\}|\\[a-z]+/gi, '');
-  return /[a-z]{3,}/i.test(words) ? choice : `$${choice}$`;
+  const latex = bare(choice);
+  // A formula in letters, such as n(n-1)/2 or |V| - 1, and not 5 m/s or C++.
+  const formula = /[a-z]/i.test(choice) && /[\w)|]\s*[-+*/=(]\s*[\w(|]/.test(choice) && !/\d\s+[a-z]|[a-z]{2}|[^\x20-\x7e]/i.test(choice.replace(NAMED, '('));
+  if (choice.includes('$') || !(latex || formula || /[\w)}]\^[\w({-]/.test(choice))) return choice;
+  const words = choice.replace(/\\text\{[^}]*\}|\\[a-z]+/gi, '').replace(NAMED, '');
+  if (/[a-z]{3,}/i.test(words)) return choice;
+  return `$${latex ? choice : choice.replace(NAMED, '\\$1').replace(/\s*\*\s*/g, ' \\cdot ').replace(POWER, (_, a, b) => `^{${a ?? b}}`)}$`;
 }
-export const tidyQuiz = (q) => ({ ask: line(q.ask), right: dollars(line(q.right)), wrong: q.wrong.map((c) => dollars(line(c))), why: line(q.why) });
+// Some models add to a wrong choice the reason it is wrong, which would give the answer away.
+const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incorrect|Wrong)\b.{10,}$/, '');
+const tidyChoice = (choice) => dollars(noReason(line(choice)));
+export const tidyQuiz = (q) => ({ ask: line(q.ask), right: tidyChoice(q.right), wrong: q.wrong.map(tidyChoice), why: line(q.why) });
 
 // The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
 // the question often says something false about the other choices.

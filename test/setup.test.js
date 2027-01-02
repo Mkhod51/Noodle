@@ -64,6 +64,15 @@ test('replies are read whatever is around them', () => {
   assert.equal(areaOf('page 2, 60-45'), null);
 });
 
+test('the formulas of a page printed from a browser go back into the gaps they left', () => {
+  const item = (str, x, y, size = 10) => ({ str, width: str.length * 5, transform: [size, 0, 0, size, x, y] });
+  const words = [item('1. Differentiate', 10, 700), item('by hand.', 130, 700), item('2. Find', 10, 660), item('for', 80, 660), item('positive.', 110, 660), item('3. Solve', 10, 620), item('.', 90, 620), item('4. Rest.', 10, 580)];
+  const maths = [item('f(x)', 95, 700), item('1', 62, 664, 7), item('x', 62, 655, 7), item('x', 98, 660), item('e', 53, 620), item('2', 58, 624, 7), item('= 5', 65, 620)];
+  const place = (x, y) => [x, 800 - y];
+  assert.deepEqual(toLines([...words, ...maths], place).map((l) => l.text), ['1. Differentiate f(x) by hand.', '2. Find 1 x for x positive.', '3. Solve e2 = 5 .', '4. Rest.']);
+  assert.equal(toLines([...words, item('A second column', 300, 700), item('goes on', 300, 660), item('to here', 300, 620)], place).length, 7);
+});
+
 test('scraps of a PDF become lines, and ink becomes a box', () => {
   const item = (str, x, y, size = 10) => ({ str, width: str.length * 5, transform: [size, 0, 0, size, x, y] });
   const got = toLines([item('x', 10, 700), item('2', 15, 704, 6), item('is', 24, 700), item('Next', 10, 680)], (x, y) => [x, 800 - y]);

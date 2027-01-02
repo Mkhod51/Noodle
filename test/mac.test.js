@@ -8,7 +8,7 @@ import { createEngine } from '../app/js/setup/engine.js';
 import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, shared, together, weigh } from '../app/js/setup/mac/matching.js';
-import { askCheck, finalOf, flat, mended, passes, quizFault, safe, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
+import { askCheck, finalOf, flat, mended, passes, quizFault, safe, sameIdea, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
@@ -147,6 +147,14 @@ test('a quiz question has to make sense, and be got right by a try that can’t 
   // Worked out, two choices can be the same. It only matters when one of them is the right one.
   for (const same of ['$2^{2}$', '$5 - 1$', '$400\\%$', '$(1 + 1) \\times 2$']) assert.equal(fault({ wrong: [same, '$5$', '$6$'] }), 'same', same);
   assert.equal(fault({ wrong: ['$\\frac{1}{2}$', '$0.5$', '$x^2$'] }), null);
+  // So can two with letters in them.
+  const twice = (right, other) => fault({ right, wrong: [other, 'none', 'all'] }) === 'same';
+  for (const [a, b] of [['$\\binom{n}{2} = \\frac{n(n-1)}{2}$', 'n(n-1)/2'], ['$2x + 4$', '$2(x+2)$'], ['$a_1 + a_2$', '$a_2 + a_1$'], ['$x^{2}$', '$x \\cdot x$']]) assert.ok(twice(a, b), a);
+  for (const [a, b] of [['$n-1$', '$1-n$'], ['$a_1$', '$a_2$'], ['the pot', 'pot the'], ['$O(n^2)$', '$O(n)$'], ['$A \\cup B$', '$AB$']]) assert.ok(!twice(a, b), a);
+  // One question on each idea is enough.
+  const edges = (ask, right = '$n(n-1)/2$') => ({ ...good, ask, right });
+  assert.ok(sameIdea(edges('How many handshakes are there between $n$ guests?'), edges('What is the number of handshakes when all guests shake hands?', '$\\frac{n(n-1)}{2}$')));
+  assert.ok(!sameIdea(edges('How many handshakes are there between $n$ guests?'), edges('How many cups do $n$ guests need?', '$n$')));
   for (const ask of ['What is the answer in the example?', 'What does Theorem 3.1 say?', 'How many cups are in the table above?']) assert.equal(fault({ ask }), 'page', ask);
   for (const ask of ['Which command removes all the rows of the table?', 'How is a page brought in from disk?', 'What is theft under section 2 of the Act?', 'According to the law of demand, what does a higher price do?']) assert.equal(fault({ ask }), null, ask);
   assert.equal(fault({ why: 'It is 5. Wait, no.' }), 'thinking');
@@ -392,4 +400,34 @@ test('the time left goes down as it works, and the percentage only goes up', asy
   assert.ok(new Set(percents).size > 8 && percents.at(-1) === 100, String(percents));
   const times = seen.map(([, t]) => t).filter((t) => t !== null);
   assert.ok(times.length > 5 && times.at(-1) === 0);
+});
+
+test('a large formula is not part of a subtopic’s name', () => {
+  const name = (...list) => nameFrom({ headings: list.map((text) => ({ text, strong: true, level: 2 })) }, false);
+  assert.equal(name('The chain rule', 'kekx'), 'The chain rule');
+  assert.equal(name('Integration by substitution', 'cos(3x) dx'), 'Integration by substitution');
+  assert.equal(name('2.1 The product rule', '2.2 Stationary points'), 'The product rule and Stationary points');
+  assert.equal(name('mRNA'), 'mRNA');
+});
+
+test('a quiz choice that is only typed maths is shown as maths, and never says why it is wrong', () => {
+  const { right, wrong } = tidyQuiz({ ask: 'Which?', why: 'So.', right: '6x cos(3x^2)', wrong: ['e^(2x) + C', 'x^10', 'my_var', '$2x$ - This squares the exponent first.'] });
+  assert.deepEqual([right, ...wrong], ['$6x \\cos(3x^2)$', '$e^{2x} + C$', '$x^{10}$', 'my_var', '$2x$']);
+  const { wrong: more } = tidyQuiz({ ask: 'Which?', why: 'So.', right: '5', wrong: ['|V| - 1', 'n(n-1)/2', '5 m/s', 'C++', 'f(x) is odd', 'A', '2*x'] });
+  assert.deepEqual(more, ['$|V| - 1$', '$n(n-1)/2$', '5 m/s', 'C++', 'f(x) is odd', 'A', '$2 \\cdot x$']);
+  const q = { ask: 'How many edges?', right: 'n times n minus 1 divided by 2', wrong: ['5', '6', '7'], why: 'So.' };
+  assert.equal(quizFault(q, () => []), 'maths');
+  assert.equal(quizFault({ ...q, right: 'It happens three times a day' }, () => []), null);
+});
+
+test('numbered equations, questions in a grid, parts with no number of their own and letters', () => {
+  const page = (...lines) => { const list = lines.map(([x, y, text]) => ({ text, rect: [x, y, x + text.length * 5, y + 12], size: 10 })); return [{ n: 1, width: 600, height: 800, lines: inColumns(list, 600, 800) }]; };
+  const found = (...lines) => findQuestions(page(...lines)).map((q) => q.number).join(' ');
+  assert.equal(found(...[1, 2, 3, 4].flatMap((n) => [[60, n * 80, `${n}. Say where this line goes up, and why it does`], [220, n * 80 + 20, 'f(x) = 2x + 1'], [520, n * 80 + 20, `(${n})`]])), '1 2 3 4');
+  const grid = [1, 2, 3, 4, 5].flatMap((row) => [[50, row * 60, `${2 * row - 1}. Work out the cost of a red kettle`], [62, row * 60 + 16, 'and say if it is worth buying it now'], [315, row * 60, `${2 * row}. Work out the cost of a blue kettle`], [327, row * 60 + 16, 'and say if it is worth buying it now']]);
+  assert.equal(found(...grid), '1 2 3 4 5 6 7 8 9 10');
+  assert.deepEqual(findQuestions(page(...grid))[1].lines, [3, 4]);
+  assert.equal(found([60, 60, '1(a) Boil a kettle.'], [60, 80, '1(b) Explain the steam.'], [60, 100, '2(a) Boil another.'], [60, 120, '2(b) Compare them.'], [60, 140, '3 Describe a kettle.']), '1 2 3');
+  assert.equal(found([60, 60, 'Exercise A'], [60, 80, 'Boil a kettle.'], [60, 100, 'Exercise B'], [60, 120, 'Boil another.']), 'A B');
+  assert.deepEqual(findQuestions(page([60, 60, '1. Boil a kettle.'], [60, 80, '2. Boil another.'], [60, 100, 'References'], [60, 120, '[1] Kettles, 2020.']))[1].lines, [2]);
 });

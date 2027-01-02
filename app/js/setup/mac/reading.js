@@ -196,7 +196,10 @@ export function nameFrom(section, slides) {
     .filter((h) => letters(h.name) && !VAGUE.test(h.name) && !SAID.test(h.name) && !SAID.test(h.text) && !/^(?:definition|theorem|lemma|proof|example|corollary|proposition|remark|exercise|problem)\b/i.test(h.name) && h.name.length < 70 && !/[=$\\{}]|\s[a-z]\s*[(,]/.test(h.name));
   // The chapter's title says less than the first heading under it.
   const deep = said.filter((h) => h.level > 1);
-  const names = [...new Set((deep.length ? deep : said).map((h) => h.name))].slice(0, slides ? 1 : 2);
+  const list = (deep.length ? deep : said).map((h) => h.name);
+  // A large formula on a line of its own, such as "cos(3x) dx", looks like a heading, but a real one starts with a capital.
+  const real = list.filter((n) => /^[\p{Lu}\d]/u.test(n));
+  const names = [...new Set(real.length ? real : list)].slice(0, slides ? 1 : 2);
   const both = names.join(names.some((n) => / and /.test(n)) ? ', ' : ' and ');
   return both.length < 80 ? both : names[0];
 }
@@ -216,7 +219,10 @@ const WORDS = 'one two three four five six seven eight nine ten eleven twelve'.s
 const ROMAN = 'i ii iii iv v vi vii viii ix x xi xii xiii xiv xv'.split(' ');
 const STYLES = [
   ...NAMES.map((w) => ({ kind: 'named', rule: new RegExp(`^\\W{0,3}${w}\\.?\\s*([A-Z]?\\d+(?:\\.\\d+)*(?![\\d])|(?:${WORDS.join('|')}|[IVX]+)\\b)`, 'i') })),
+  { kind: 'letter', rule: /^\W{0,3}(?:Question|Exercise|Problem|Task|Activity|QUESTION|EXERCISE|PROBLEM|TASK)\s+([A-Z])\b(?!\s+[a-z]+ing\b)/ },
   { kind: 'dot', rule: /^\W{0,3}(\d+)\s*[.):](?:\s|$)/ },
+  // Sheets with no line for the question itself, which start at its first part.
+  { kind: 'part', rule: /^\W{0,3}(\d+)\s*(?:\(?[aA][).]|\(?i\)|(?=\s[A-Z]))/ },
   { kind: 'brackets', rule: /^\W{0,3}\((\d+)\)(?:\s|$)/ },
   { kind: 'plain', rule: /^\W{0,3}(\d+)\s+(?=[A-Z(])/ },
   { kind: 'decimal', rule: /^\W{0,3}(\d+\.\d+)\b/ },
@@ -227,12 +233,19 @@ function numberOf(said) {
   const at = [WORDS, ROMAN].map((list) => list.indexOf(said.toLowerCase())).find((i) => i >= 0);
   return at === undefined ? said : String(at + 1);
 }
+// Where a number comes in the count: 3 for "3", "1.3" and "C".
+const place = (number) => (/^[A-Z]$/.test(number) ? number.charCodeAt(0) - 64 : Number(number.split('.').at(-1).replace(/\D/g, '')));
+// The number of an equation, at the other end of its line.
+const ofEquation = (l, all) => /^\(\d+(?:\.\d+)*[a-z]?\)$/.test(l.text) && all.some((o) => o !== l && !o.side === !l.side && o.rect[2] < l.rect[0] && o.rect[1] < l.rect[3] && o.rect[3] > l.rect[1]);
 // Numbers often start again after one of these.
 const SECTION = /^\W*(?:section|part)\s+(?:[A-Z]|\d{1,2}|[IVX]+)\b(?!\s+of\b).{0,80}$/i;
 // With a capital, because a sentence can run on to a line that starts with "solutions."
 const SOLVED = /^\W*(?:(?:Sample|Model|Official|Worked|SAMPLE|MODEL) )?(?:Solutions?|Answers?|Ans|Sol|SOLUTIONS?|ANSWERS?)\b\s*(?:[.:(]|to\b|\d|$)/;
 // A heading for what comes next, left at the end of the question before it.
 const HEADING = /^\W*\d*\.?\s*(?:un)?assessed\s+(?:problems|exercises|questions).{0,30}$|^\W*(?:section|part)\s+[A-Z\d]\b.{0,60}$|^\W*(?:(?:un)?assessed|further|extra|optional|harder|warm[- ]?up)?\s*(?:exercises|problems|questions)\W*$|^\W*end of (?:paper|questions?|exam).{0,20}$/i;
+
+// What can come after the last question, and isn't part of it.
+const AFTER = /^\W*(?:\d+\.?\s+)?(?:references|bibliography|further reading|works cited)\W*$/i;
 
 // A heading that says the rest of the file is answers.
 const ANSWERS = /^\W*(?:\d+\.?\s+)?(?:full |sample |model |official |worked )?(?:solutions|answers)(?:\s+(?:to|for)\s+(?!(?:exercise|question|problem|q)\b\.?\s*\d).{0,50})?\W*$/i;
@@ -266,7 +279,7 @@ export function mainQuestions(all) {
   for (const { kind, rule } of STYLES) {
     const found = pages.flatMap((p, at) => p.lines.flatMap((l) => {
       const m = rule.exec(l.text);
-      return m && !(kind === 'named' && /continue|starts on|overleaf/i.test(l.text)) ? [{ i: l.i, at, y: l.rect[1], x: l.rect[0] - (l.side ? across[at] || l.side : 0), number: numberOf(m[1]), last: Number(numberOf(m[1]).split('.').at(-1).replace(/\D/g, '')), text: l.text, bold: !!l.bold }] : [];
+      return m && !(kind === 'named' && /continue|starts on|overleaf/i.test(l.text)) && !ofEquation(l, p.lines) ? [{ i: l.i, at, y: l.rect[1], x: l.rect[0] - (l.side ? across[at] || l.side : 0), number: kind === 'letter' ? m[1] : numberOf(m[1]), last: place(kind === 'letter' ? m[1] : numberOf(m[1])), text: l.text, bold: !!l.bold }] : [];
     }));
     for (const left of new Set(found.map((f) => Math.round(f.x)))) {
       const column = found.filter((f) => Math.abs(f.x - left) <= (/^[\w(]/.test(f.text) ? 9 : 20));
@@ -314,6 +327,8 @@ export function findQuestions(all, starts = mainQuestions(all)) {
   const taken = new Set();
   return starts.map((s, k) => {
     const mine = lines.filter((l) => l.i >= s.i && l.i < (starts[k + 1]?.i ?? Infinity));
+    const after = mine.findIndex((l, i) => i && AFTER.test(l.text));
+    if (after > 0) mine.length = after;
     while (mine.length > 1 && HEADING.test(mine.at(-1).text)) mine.pop();
     const out = { number: s.number, lines: [], solution: [] };
     // Two papers in one file can both have a question 1.
