@@ -8,10 +8,34 @@ const DULL = new Set('about after also answer because been before both could doe
 const words = (text) => new Set((text.toLowerCase().match(/\p{L}{4,}/gu) || []).filter((x) => !DULL.has(x)).map((x) => x.replace(/(?:ies|es|s|ed|ing)$/, '')));
 
 // A page in pieces of some lines each, so that one paragraph that matters doesn't need its whole page.
+// Code is never cut in two.
 function pieces(page, size = 600) {
   const out = [''];
-  for (const line of page.split('\n')) { if (out.at(-1).length > size) out.push(''); out[out.length - 1] += `${out.at(-1) && '\n'}${line}`; }
+  let code = false;
+  for (const line of page.split('\n')) {
+    if (out.at(-1).length > size && !code) out.push('');
+    out[out.length - 1] += `${out.at(-1) && '\n'}${line}`;
+    if (line.trim().startsWith('```')) code = !code;
+  }
   return out.filter((x) => x.trim());
+}
+
+// Pages too long to read at once, as three stretches from their start, middle and end, so that a quiz isn't only about how they
+// start. Another `turn` gives other stretches.
+export function stretches(text, most = 6000, turn = 0) {
+  if (text.length <= most) return text;
+  const all = pieces(text, 300);
+  const size = most / 3;
+  const at = (k) => Math.floor((((k + turn * 0.4) % 3) / 3) * text.length);
+  const taken = new Set();
+  for (const k of [0, 1, 2]) {
+    let [from, used] = [0, 0];
+    for (const [i, x] of all.entries()) {
+      if (from >= at(k) && used + x.length <= size && !taken.has(i)) { taken.add(i); used += x.length; } else if (used) break;
+      from += x.length + 1;
+    }
+  }
+  return [...taken].sort((a, b) => a - b).map((i, n, list) => `${n && list[n - 1] !== i - 1 ? '…\n' : ''}${all[i]}`).join('\n');
 }
 
 // What `own`, the pages a question belongs to, and `others` in the module say about it, in their own order, up to `most` letters.

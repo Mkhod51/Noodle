@@ -2,6 +2,7 @@
 // It is a small model, so it only ever gets one small thing to do at a time. `kind` is for timing them, see ../pace.js.
 import { noCode } from '../code.js';
 import { readReply } from '../reply.js';
+import { stretches } from './course.js';
 import { parted, wantsCode } from './listings.js';
 import { agree, chances, worth, wrongOrder, wrongSums } from './sums.js';
 import { dollared, powers } from './typed.js';
@@ -36,7 +37,7 @@ export const askTopic = ({ file, start, names }) => ({
 
 export const askQuiz = ({ name, goal, pages, had = [], seed }) => ({
   kind: 'quiz',
-  system: `You write quizzes for students from lecture pages. ${MATHS}\n\nPAGES\n${pages.slice(0, 4800)}`,
+  system: `You write quizzes for students from lecture pages. ${MATHS}\n\nPAGES\n${stretches(pages, 6000, seed > 20 ? seed - 20 : 0)}`,
   messages: say(`Write exactly three multiple choice questions on "${name}"${goal ? ` (${goal})` : ''}. Each is about a different idea from the pages. It tests an idea, a condition or a small calculation, makes sense without the pages, and has one right choice and three wrong ones that are real mistakes. Every choice is under 15 words, and the right one is no longer or more careful than the wrong ones. Write every choice out in full, never as a letter such as A or B. "why" explains the answer to the student in one or two sentences.${/```/.test(pages) ? ' When a question is about code on the pages, say which by a name in it. The code is shown under your question.' : ''}${had.length ? `\n\nAsk something different from these:\n${had.map((q) => `- ${parted(q.ask)[0].slice(0, 160)}`).join('\n')}` : ''}`),
   schema: list(shape({ ask: text(500), right: text(220), wrong: list(text(220), 3), why: text(450) }), 3),
   most: 1500,

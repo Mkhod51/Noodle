@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { courseOn, nearest, quotesPages, wordy } from '../app/js/setup/mac/course.js';
+import { courseOn, nearest, quotesPages, stretches, wordy } from '../app/js/setup/mac/course.js';
 import * as w from '../app/js/setup/mac/writing.js';
 
 test('a question of words is told from a sum, a proof or code', () => {
@@ -44,4 +44,18 @@ test('the pages come before the question, and only when there are some', () => {
   assert.match(text(w.askWhy(q, 'The town built it.')), /^PAGES\n/);
   assert.match(text(w.askAnswer({ question: 'Who built it?', pages: 'The town built it.' })), /^PAGES FROM THE COURSE\nThe town/);
   assert.match(text(w.askAnswer({ question: 'Who built it?' })), /^QUESTION/);
+});
+
+test('a quiz on long pages is written from their start, middle and end, and another one from elsewhere', () => {
+  const long = Array.from({ length: 300 }, (_, i) => `Line ${i} says a little about the mill.`).join('\n');
+  const has = (text) => [...text.matchAll(/Line (\d+)/g)].map((m) => Number(m[1]));
+  const first = stretches(long, 3000);
+  assert.ok(first.length <= 3100 && first.length > 2000, String(first.length));
+  const seen = has(first);
+  assert.ok(seen[0] === 0 && seen.some((n) => n > 95 && n < 130) && seen.at(-1) > 195);
+  assert.equal(first.split('…').length, 3);
+  assert.ok(has(stretches(long, 3000, 1)).filter((n) => seen.includes(n)).length < 20);
+  assert.equal(stretches('Short.'), 'Short.');
+  const code = `${'words\n'.repeat(60)}\`\`\`\n${'x = 1\n'.repeat(80)}\`\`\`\n${'words\n'.repeat(600)}`;
+  assert.equal((stretches(code, 3000).match(/```/g) || []).length % 2, 0);
 });
