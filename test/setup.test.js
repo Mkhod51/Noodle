@@ -29,6 +29,20 @@ test('files are recognised by their names, then by their folders', () => {
   assert.equal(sheetFor('Answers.pdf', ['Sheet 1.pdf', 'Sheet 2.pdf']), null);
 });
 
+test('a lecture can have any of the other words in its title', () => {
+  for (const name of ['Lecture 10 Solutions of linear equations', 'Chapter 7 Exercise and health', 'lecture_5_problem_solving', 'Seminar 3 slides', 'Lec 4 - Exam technique', 'Paper chromatography']) assert.equal(guessKind(`${name}.pdf`), 'notes', name);
+  for (const name of ['Lecture 4 exercises', 'Chapter 2 practice problems', 'Revision questions', 'ES1', 'Example class 2']) assert.equal(guessKind(`${name}.pdf`), 'sheet', name);
+  for (const name of ['PS2sol', 'Sheet1Solutions', 'Tutorial4_ans', 'Chapter 3 solutions', 'Solutions of Sheet 2', '2018 Feedback and solutions']) assert.equal(guessKind(`${name}.pdf`), 'solutions', name);
+  for (const name of ['MA106 2018-19', 'Exam 2019', 'Topic 3 exam questions']) assert.equal(guessKind(`${name}.pdf`), 'paper', name);
+  for (const name of ['Formula sheet', 'Assessment brief', 'Coursework marking criteria']) assert.equal(guessKind(`${name}.pdf`), 'other', name);
+});
+
+test('solutions find their sheet however the two are named, and never another kind of sheet', () => {
+  const sheets = ['MA106_PS3.pdf', 'MA106_PS10.pdf', 'Tutorial 3.pdf', 'Exam 2019.pdf'];
+  for (const [name, sheet] of Object.entries({ 'PS3 solutions': 0, 'ps03_Solutions_v2': 0, 'Problem set 3 solutions (1)': 0, 'PS10sol': 1, 'Tutorial3_ans': 2, '2019 mark scheme': 3 })) assert.equal(sheetFor(`${name}.pdf`, sheets), sheets[sheet], name);
+  for (const name of ['Homework 3 solutions', 'PS4 solutions', 'Solutions 3', 'Solutions']) assert.equal(sheetFor(`${name}.pdf`, sheets), null, name);
+});
+
 test('replies are read whatever is around them', () => {
   const got = readReply('Sure!\n\n```text\nREPLY: ab12\n**QUESTION:** 3\nLINES: Q1-Q4\nTEXT:\nRun this.\n~~~sql\nBEGIN\nEND\n~~~\n```python\nx = 1\n```\nANSWER: It is $x$.\nEND\n```\nAnything else?');
   assert.deepEqual(got.map((x) => x.key), ['REPLY', 'QUESTION', 'LINES', 'TEXT', 'ANSWER', 'END']);
