@@ -172,7 +172,14 @@ export function onlyRight(q) {
   const kept = said.filter((s) => !/\b(?:choices?|options?|incorrect|distractors?|other answers?|the others?)\b/i.test(s) && (plain(s).includes(plain(q.right)) || !others.some((c) => plain(s).includes(c))));
   return kept.length ? kept.join(' ') : said[0] || '';
 }
-export const tidyQuiz = (q) => ({ ask: indexed(noChoices(line(q.ask))), right: tidyChoice(q.right), wrong: q.wrong.map((c) => tidyChoice(wordless(q.right) ? noWords(line(c)) : c)), why: indexed(ownWords(line(q.why))) });
+// "Six, because every pair is joined" beside "Four, since there are four corners": the numbers are enough, and the reasons tell.
+function bareChoices(q) {
+  const all = [q.right, ...q.wrong].map((c) => /^(.{1,80}?),? (?:because|since) .{8,}$/.exec(line(c))?.[1]);
+  if (q.wrong.length < 3 || all.some((c) => !c) || new Set(all.map(plain)).size < all.length) return q;
+  return { ...q, right: all[0], wrong: all.slice(1) };
+}
+export const tidyQuiz = (given) => tidied(bareChoices(given));
+const tidied = (q) => ({ ask: indexed(noChoices(line(q.ask))), right: tidyChoice(q.right), wrong: q.wrong.map((c) => tidyChoice(wordless(q.right) ? noWords(line(c)) : c)), why: indexed(ownWords(line(q.why))) });
 
 // The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
 // the question often says something false about the other choices.

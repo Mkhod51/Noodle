@@ -458,6 +458,9 @@ test('a quiz choice that is only typed maths is shown as maths, and never says w
   const told = tidyQuiz({ ask: 'What is the probability that both lamps are red? Choices: 0.4 0.3 Why: The sum is 0.4.', right: '0.4', wrong: ['0.3, calculated by subtracting the overlap', '$\\frac{1}{2}$ (forgetting the second lamp)', '0.2'], why: 'So.' });
   assert.deepEqual([told.ask, ...told.wrong], ['What is the probability that both lamps are red?', '0.3', '$\\frac{1}{2}$', '0.2']);
   assert.equal(tidyQuiz({ ask: 'Is it connected?', right: 'Yes, because there is a path', wrong: ['No, because it has a cycle in it'], why: '' }).wrong[0], 'No, because it has a cycle in it');
+  const reasons = (...wrong) => tidyQuiz({ ask: 'How many cups?', right: 'There are six cups because every pair shares one.', wrong, why: 'So.' });
+  assert.deepEqual(reasons('There are four cups since there are four guests.', 'There are nine cups, because each guest brings one.', 'There are ten cups because some are spare.').wrong, ['There are four cups', 'There are nine cups', 'There are ten cups']);
+  assert.equal(reasons('There are six cups because nobody drinks.', 'There are nine cups, because each guest brings one.', 'There are ten cups because some are spare.').right, 'There are six cups because every pair shares one.');
   const worked = tidyQuiz({ ask: 'How much does it cost?', right: 'The total cost is 20 pounds, found by multiplying the two numbers.', wrong: ['15 pounds, calculated by using the average price instead.', '$10$ pounds obtained by dividing one by the other', 'Found by asking the cook for 3 cups'], why: 'So.' });
   assert.deepEqual([worked.right, ...worked.wrong], ['20 pounds', '15 pounds', '$10$ pounds', 'Found by asking the cook for 3 cups']);
   const q = { ask: 'How many edges?', right: 'n times n minus 1 divided by 2', wrong: ['5', '6', '7'], why: 'So.' };
