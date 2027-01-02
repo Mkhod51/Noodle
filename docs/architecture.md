@@ -266,6 +266,7 @@ Formats in full: [adding-a-module.md](adding-a-module.md) and [writing-answers.m
 **This Mac.** `js/setup/mac/` writes the same reply an AI would, but most of it is plain code, because the free model is small. It never sees `guide.md`.
 
 - `../lines.js` turns a PDF's scraps of text into lines: two columns one after the other, questions in a grid read across, and the formulas of a page printed from a web browser put back in the gaps they left.
+- `../formulas.js` puts formulas back together before that, by where their pieces are: matrices, cases, fractions, binomials, and the limits of sums and integrals each become one scrap in LaTeX. TeX's font for big signs has no letters in it, so a PDF says "X" for a sum. Its signs are known by their place in the font instead. Anything that isn't clearly one of these stays as it was.
 - `../code.js` finds program code on a page, by its letters all being as wide as each other, and keeps its indents. Nobody types it out: it is taken out of a question or an answer first and put back after.
 - `../fonts.js` says which fonts in a PDF are bold, and which are for program code.
 - `reading.js` finds where each subtopic starts (headings in notes, and in slides, title slides, titles that change, and where what the slides are about changes, going by the matching model), where each question starts and ends (the way of numbering that counts up over the most of the sheet, which may start again in each section or carry on from the sheet before), and which answer goes with which question.

@@ -1,6 +1,7 @@
 // Draws course PDFs. Two shapes: a run of pages you scroll through, and one cropped question.
 import { mendMinus } from './setup/code.js';
 import { isBold, isMono } from './setup/fonts.js';
+import { mayBeTall, withTallSigns } from './setup/formulas.js';
 import { inColumns, inkBox, inkOnPaper, toLines } from './setup/lines.js';
 import * as pdfjs from '../../node_modules/pdfjs-dist/build/pdf.min.mjs';
 
@@ -245,13 +246,17 @@ export async function pageLines(file, number) {
   return lineCache.get(key);
 }
 
+const fontsOf = (page) => (name) => (page.commonObjs.has(name) ? page.commonObjs.get(name) : {});
+
 async function readLines(file, number) {
   const page = await (await open(file)).getPage(number);
   const view = page.getViewport({ scale: 1 });
   const scan = await readingOf(file, number);
   if (scan) return { width: view.width, height: view.height, lines: scan.lines, scan: true };
   const { items } = await page.getTextContent();
-  return { width: view.width, height: view.height, lines: inColumns(toLines(items, (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
+  // The same lines as pageLook finds, because questions are told apart by the numbers of their lines.
+  if (mayBeTall(items)) await page.getOperatorList();
+  return { width: view.width, height: view.height, lines: inColumns(toLines(mayBeTall(items) ? withTallSigns(items, fontsOf(page)) : items, (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
 }
 
 // The same page with its bold lines marked, for finding headings. It takes longer, because the fonts have to be read.
@@ -261,11 +266,11 @@ export async function pageLook(file, number) {
   const scan = await readingOf(file, number);
   if (scan) return { width: view.width, height: view.height, lines: scan.lines, scan: true };
   const [{ items }] = await Promise.all([page.getTextContent(), page.getOperatorList()]);
-  const fontOf = (name) => (page.commonObjs.has(name) ? page.commonObjs.get(name) : {});
+  const fontOf = fontsOf(page);
   const bold = (name) => isBold(fontOf(name));
   // Letters that are all as wide as each other, as program code is set in.
   const mono = (name) => isMono(fontOf(name)) && name;
-  return { width: view.width, height: view.height, lines: inColumns(toLines(mendMinus(items, (name) => fontOf(name).isType3Font).map((i) => (i.fontName ? { ...i, bold: bold(i.fontName), mono: mono(i.fontName) } : i)), (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
+  return { width: view.width, height: view.height, lines: inColumns(toLines(withTallSigns(mendMinus(items, (name) => fontOf(name).isType3Font), fontOf).map((i) => (i.fontName ? { ...i, bold: bold(i.fontName), mono: mono(i.fontName) } : i)), (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
 }
 
 // How each page of a book starts, or its bookmarks when it has enough of them.

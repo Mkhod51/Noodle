@@ -57,6 +57,7 @@ app/js/setup/            steps.js cuts the work into parts and checks replies, e
 app/js/setup/mac/        sets up a module with the free model: reading, matching, writing (its prompts), maker, runner (two passes: set up, then check in the background), checks, answering (one worked answer, every part of it), games (payoff tables, solved exactly), sums (finds sums that don't come out)
 app/js/setup/pace.js     how long setting up has left
 app/js/setup/code.js     program code on a page, kept as it is laid out
+app/js/setup/formulas.js matrices, fractions, sums and integrals put back together from a PDF's scraps
 app/js/setup/reader.js, app/js/scans.js   reads scanned pages and turns them into lines and Markdown
 app/js/checked.js        what was looked at before it was checked, and what turned out wrong
 app/main/background.cjs  lets the student's own questions go ahead of setting up

@@ -1,5 +1,6 @@
 import { gutter } from '../scans.js';
 import { codeOf, codeOn, markSpread, pitches } from './code.js';
+import { joinFormulas } from './formulas.js';
 
 const round = (n) => Math.round(n * 10) / 10;
 
@@ -62,7 +63,7 @@ function marked(bits) {
     const near = big.reduce((a, c) => (Math.abs(c.at - b.at) < Math.abs(a.at - b.at) ? c : a), big[0]);
     const off = b.size < size * 0.86 && SMALL.test(b.text) && !/[a-z]{4}/i.test(b.text) ? (near.base - b.base) / size : 0;
     const kind = off > 0.12 ? '^' : off < -0.05 ? '_' : '';
-    const text = `${gap && !/^\s/.test(b.text) ? ' ' : ''}${b.text}`;
+    const text = `${gap && !/^\s/.test(b.text) ? ' ' : ''}${b.maths ? `${/^\s/.test(b.text) ? ' ' : ''}${b.maths}` : b.text}`;
     gap = false;
     const last = groups.at(-1);
     if (last?.kind === kind) { last.text += text; last.to = b.to; } else groups.push({ kind, text, at: b.at, to: b.to });
@@ -76,7 +77,7 @@ function marked(bits) {
     if (g.kind === '^' && next?.kind === '_' && next.at < g.to - size * 0.1 && (space || !/[\p{L}\d)\]}|′]$/u.test(out))) { out += `${space}\\frac{${inside(g)}}{${inside(next)}}`; k += 1; } else out += g.kind ? `${space}${g.kind}{${inside(g)}}` : g.text;
   }
   out = out.replace(/\s+/g, ' ').trim();
-  return groups.some((g) => g.kind) ? out : '';
+  return groups.some((g) => g.kind) || bits.some((b) => b.maths) ? out : '';
 }
 
 function asLine({ list, size }) {
@@ -85,7 +86,7 @@ function asLine({ list, size }) {
   const text = list.map((s) => {
     const space = end !== null && (s.left - end > s.size * 0.18 || s.left < end - s.size * 0.3) ? ' ' : '';
     end = s.right;
-    bits.push({ text: space + s.item.str, size: s.size, base: s.base, at: s.left, to: s.right, mono: s.item.mono, str: s.item.str });
+    bits.push({ text: space + s.item.str, size: s.size, base: s.base, at: s.left, to: s.right, mono: s.item.mono, str: s.item.str, maths: s.item.maths });
     return space + s.item.str;
   }).join('').replace(/\s+/g, ' ').trim();
   const maths = marked(bits);
@@ -110,7 +111,7 @@ const inPlainLetters = (item) => (item.str && item.str.search(SLANTED) >= 0 ? { 
 // powers or indexes.
 // `place` turns a point in the PDF into one measured from the page's top left corner.
 export function toLines(given, place) {
-  const items = given.map(inPlainLetters);
+  const items = joinFormulas(given.map(inPlainLetters), marked);
   const rows = refilled(items, place);
   if (rows) return coded(rows.map(asLine));
   const lines = [];
@@ -130,12 +131,14 @@ export function toLines(given, place) {
       lines.push(line);
     } else if (item.str.trim() && left - line.right > size * 0.18 && !/\s$/.test(line.text) && !/^\s/.test(item.str)) space = ' ';
     line.text += space + item.str;
-    line.bits.push({ text: space + item.str, size, base, at: left, to: right, mono: item.mono, str: item.str });
+    line.bits.push({ text: space + item.str, size, base, at: left, to: right, mono: item.mono, str: item.str, maths: item.maths });
     if (item.bold) line.thick += item.str.length;
     if (item.str.trim()) {
       line.right = Math.max(line.right, right);
-      line.top = Math.min(line.top, base - size);
-      line.bottom = Math.max(line.bottom, base + size * 0.3);
+      // A matrix is as tall as its brackets.
+      const [top, bottom] = item.tall?.map((v) => place(x, v)[1]) ?? [base - size, base + size * 0.3];
+      line.top = Math.min(line.top, top);
+      line.bottom = Math.max(line.bottom, bottom);
       if (size > line.size) { line.size = size; line.base = base; }
     }
   }
