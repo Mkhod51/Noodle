@@ -322,12 +322,14 @@ const SHOWN = '**Answer:** ';
 // "Here is the worked solution.", and a heading that only names the question.
 const GREETING = /^(?:here (?:is|are)|below (?:is|are)|sure|certainly|of course)\b[^\n]*\n+/i;
 const TITLE = /^[#*\s]*(?:(?:worked )?(?:solution|answer)s?(?: to| for)?\s*)?(?:problem|question|exercise)\s*[\d.]+\s*:?\s*(?:solution|answer)?[*:\s]*\n+/i;
+// It was given a part of the notes, which the student doesn't see beside it.
+const NOTED = /(\b[Tt]he (?:theorem|lemma|definition|fact|result|formula)) (?:provided|given)(?: in the (?:lecture )?notes)?(?=[,.])/g;
 // `question` is given to leave out a first line that only says the question again.
 export const shown = (answer, question = '') => {
   // A last line that is only maths often comes without its dollars.
-  const text = answer.replace(FINAL, () => SHOWN).replace(/^(\*\*Answer:\*\* )(.+)$/m, (all, mark, final) => (bare(final) ? mark + dollars(final) : all));
+  const text = answer.replace(FINAL, () => SHOWN).replace(/([^\n])\n(?=\*\*Answer:\*\* )/g, '$1\n\n').replace(NOTED, '$1').replace(/^(\*\*Answer:\*\* )(.+)$/m, (all, mark, final) => (bare(final) ? mark + dollars(final) : all));
   const bones = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const greeted = text.trimStart().replace(GREETING, '').replace(TITLE, '');
+  const greeted = text.trimStart().replace(GREETING, '').replace(TITLE, '').replace(/^(?!1[.)])\d+[.)]\s+/, '');
   const [first] = greeted.split('\n');
   return bones(first).length > 12 && bones(question).includes(bones(first)) ? greeted.slice(first.length).trimStart() : greeted;
 };
