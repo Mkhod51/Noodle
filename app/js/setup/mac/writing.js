@@ -59,8 +59,9 @@ export function passes(q, reply, seed) {
   return said !== undefined && [...new Set(said.match(/\b[A-D]\b/g) || [])].join('') === LETTERS[place(q, seed)];
 }
 
-// Leans on something only the pages show.
-const PAGE = /\b(the|this|our|above|previous|provided|given)\s+([\w'’-]+\s+){0,5}(example|scenario|case study|text|passage|lecture|notes?|pages?|slides?|table|figure)\b|\b(theorem|example|definition|figure|table|section)\s+\d|\b(as described|described above|as (shown|defined|discussed) (in|above)|example provided|according to)\b/i;
+// Leans on something only the pages show. Tables, pages and sections are often what a question is about, as in a database or
+// a law, so those count only when they are pointed at.
+const PAGE = /\b(the|this|our|above|previous|provided|given)\s+([\w'’-]+\s+){0,5}(example|scenario|case study|passage|lecture|notes|slides?)\b|\b(in|from|by|to) the text\b|\b(this|our|above|previous|provided|given) (table|figure|page|text)\b|\bthe (table|figure|page|graph|diagram) (above|below|shown|provided|given)\b|\b(theorem|example|definition|figure|table)\s+\d+\.\d|\b(example|figure)\s+\d|\b(as described|described above|as (shown|defined|discussed) (in|above)|example provided)\b/i;
 const THINKING = /\bwait,|\b(let me|let's|correction|re-?calculate|none of the options|but the question asks)\b/i;
 const plain = (s) => s.toLowerCase().replace(/\s+|\$|\\left|\\right|\.$/g, '');
 // What a choice that is only numbers comes to, or null: "\frac{1}{2}", "0.5", "50\%" and "1 - 0.5" are the same choice.

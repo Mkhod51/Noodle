@@ -15,9 +15,14 @@ import { createAnswers } from '../app/js/setup/claude.js';
 const guide = fs.readFileSync(new URL('../app/setup/guide.md', import.meta.url), 'utf8');
 
 test('files are recognised by their names, then by their folders', () => {
-  const is = { 'Lecture_03.pdf': 'notes', 'ProblemSheet2.pdf': 'sheet', 'Sheet 2 Solutions.pdf': 'solutions', 'ps4.pdf': 'sheet', 'ps4_sols.pdf': 'solutions', 'Exam 2023.pdf': 'paper', '2022.pdf': 'paper', 'Past papers/CS1 2021.pdf': 'paper', 'Week 4/trees.pdf': 'notes', 'Module handbook.pdf': 'other', 'cw1.pdf': 'sheet', 'something.pdf': 'notes' };
+  const is = { 'Lecture_03.pdf': 'notes', 'ProblemSheet2.pdf': 'sheet', 'Sheet 2 Solutions.pdf': 'solutions', 'ps4.pdf': 'sheet', 'ps4_sols.pdf': 'solutions', 'Exam 2023.pdf': 'paper', '2022.pdf': 'paper', 'Past papers/CS1 2021.pdf': 'paper', 'Week 4/trees.pdf': 'notes', 'Module handbook.pdf': 'other', 'cw1.pdf': 'sheet', 'something.pdf': 'notes', 'L1_slides_FINAL (1).pdf': 'notes', 'Final 2023.pdf': 'paper', 'exercises2.pdf': 'sheet', 'module info.pdf': 'other' };
   for (const [name, kind] of Object.entries(is)) assert.equal(guessKind(name), kind, name);
   assert.equal(guessKind('something.pdf', 600), 'textbook');
+  // A name that says nothing leaves it to what the first page says, and then to the folder.
+  const says = (...lines) => guessKind('Week 4/IMG_2041.pdf', 2, { lines, wide: false });
+  assert.deepEqual([says('Extra practice: cups'), says('Kettles', 'Time allowed: 1 hour'), says('Kettles: Solutions'), says('Kettles are for boiling water.'), says('K1', 'Exercise 1 Boil it.', 'Exercise 2 Pour it.', 'Exercise 3 Drink it.')], ['sheet', 'paper', 'solutions', 'notes', 'sheet']);
+  assert.equal(guessKind('wk4v3.pdf', 20, { lines: ['Exercises for later'], wide: true }), 'notes');
+  assert.ok(looksDue('a.pdf', { lines: ['Kettles', 'Worth 15% of the module. Hand in by noon.'] }) && !looksDue('a.pdf', { lines: ['Hand in is not needed'] }));
   assert.ok(looksDue('Coursework 1.pdf') && !looksDue('Sheet 1.pdf'));
   assert.equal(sheetFor('ps4_sols.pdf', ['ps3.pdf', 'ps4.pdf']), 'ps4.pdf');
   assert.equal(sheetFor('Answers 2.pdf', ['Sheet 1.pdf', 'Sheet 2.pdf']), 'Sheet 2.pdf');

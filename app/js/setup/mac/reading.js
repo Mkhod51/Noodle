@@ -26,6 +26,8 @@ export function withoutFurniture(pages) {
   return pages.map((p) => ({
     ...p,
     lines: p.lines.map((l) => { i += 1; return { ...l, i: l.i ?? i }; }).filter((l) => {
+      // One question to a page looks like a header too.
+      if (/^\W{0,3}(question|exercise|problem|q)\W{0,2}\d/i.test(l.text)) return true;
       if (again(l, p) && p.width < p.height) return false;
       const edge = l.rect[1] < p.height * 0.12 || l.rect[3] > p.height * 0.88;
       // A list of the lecture's parts down the side of every slide.
@@ -40,8 +42,16 @@ export function withoutFurniture(pages) {
 const DULL = /^(table of )?contents$|^references$|^bibliography$|^index$|^further reading$|^acknowledge?ments?$/i;
 // Questions at the end of a lecture, and their answers.
 const PRACTICE = /^(?:\d+(?:\.\d+)*\.?\s+)?(?:(?:solutions|answers)(?: to .*)?|(?:further |extra |practice |challenge )?(?:exercises|problems|questions))\W*$/i;
-// Two pages of contents have lots of lines that end in a page number.
-const isContents = (p) => p.lines.length > 5 && p.lines.filter((l) => /(\.\s*){3,}\s*\d+$|\s\d{1,3}$/.test(l.text)).length > p.lines.length * 0.6;
+// Most lines on a page of contents end in a page number. Without the dots that lead to them, they have to go up, near the
+// start of the file, because code and tables of numbers end in numbers too.
+function isContents(p, pages) {
+  if (p.lines.length < 6) return false;
+  const ends = p.lines.flatMap((l) => { const m = /((?:\.\s*){3,})?\s*(?<!\S)(\d{1,3})$|((?:\.\s*){3,})(\d{1,3})$/.exec(l.text); return m && (m[1] || m[3] || (letters(l.text) && !/[=<>]/.test(l.text))) ? [{ dots: !!(m[1] || m[3]), n: Number(m[2] || m[4]) }] : []; });
+  if (ends.length <= p.lines.length * 0.6) return false;
+  if (ends.filter((e) => e.dots).length > ends.length * 0.4) return true;
+  const up = ends.slice(1).filter((e, k) => e.n >= ends[k].n).length;
+  return p.n - pages[0].n < Math.max(4, pages.length * 0.1) && up >= (ends.length - 1) * 0.9 && ends.at(-1).n > ends[0].n;
+}
 
 function titleOf(p) {
   if (!p.lines.length) return { text: '', size: 0, at: 0 };
@@ -76,7 +86,7 @@ export function headings(all) {
   const lengths = new Map();
   for (const l of pages.flatMap((p) => p.lines)) lengths.set(Math.round(sizeOf(l) * 2) / 2, (lengths.get(Math.round(sizeOf(l) * 2) / 2) || 0) + l.text.length);
   const body = [...lengths].sort((a, b) => b[1] - a[1])[0]?.[0] || 10;
-  return pages.flatMap((p) => (isContents(p) ? [] : p.lines.flatMap((l) => {
+  return pages.flatMap((p) => (isContents(p, pages) ? [] : p.lines.flatMap((l) => {
     const { text } = l;
     if (text.length > 90 || !letters(text)) return [];
     const number = NUMBERED.exec(text)?.[1];
@@ -100,7 +110,7 @@ export function sections(all, vectors = null) {
   const last = all.at(-1).n;
   const slides = isSlides(all);
   const starts = slides ? slideStarts(pages, heads, vectors) : [...new Set(heads.filter((h) => !DULL.test(h.text)).map((h) => h.page))];
-  const dull = pages.filter((p) => isContents(p) || (heads.filter((h) => h.page === p.n).length === 1 && DULL.test(heads.find((h) => h.page === p.n).text)) || (!slides && !p.lines.length)).map((p) => p.n);
+  const dull = pages.filter((p) => isContents(p, pages) || (heads.filter((h) => h.page === p.n).length === 1 && DULL.test(heads.find((h) => h.page === p.n).text)) || (!slides && !p.lines.length)).map((p) => p.n);
   const cuts = [...new Set([all[0].n, ...starts, ...dull.flatMap((n) => [n, n + 1])])].filter((n) => n <= last).sort((a, b) => a - b);
   const most = slides ? 20 : 8;
   const out = cuts.flatMap((from, k) => {
@@ -110,11 +120,13 @@ export function sections(all, vectors = null) {
     const step = Math.ceil((to - from + 1) / pieces);
     return Array.from({ length: pieces }, (_, i) => [from + i * step, Math.min(to, from + (i + 1) * step - 1)]);
   }).filter(([from, to]) => to >= from).map(([from, to]) => ({ from, to, headings: heads.filter((h) => h.page >= from && h.page <= to && h.text) }));
+  // A title slide with a lot on it, such as its licence, goes with what comes after it.
+  if (slides && out.length > 1 && out[0].to === out[0].from && !dull.includes(out[0].from) && !dull.includes(out[1].from)) out.splice(0, 2, { from: out[0].from, to: out[1].to, headings: [...out[0].headings, ...out[1].headings] });
   for (const s of out) {
     const mine = pages.filter((p) => p.n >= s.from && p.n <= s.to);
     const long = mine.reduce((n, p) => n + p.lines.reduce((m, l) => m + l.text.length, 0), 0);
     // Pages with nothing to learn on them: contents, references, and a title page.
-    s.skip = mine.every((p) => dull.includes(p.n)) || s.headings.some((h) => DULL.test(h.text)) || (s.from === all[0].n && s.to === s.from && all.length > 1 && long < (slides ? 250 : 120));
+    s.skip = mine.every((p) => dull.includes(p.n)) || s.headings.some((h) => DULL.test(h.text)) || (s.from === all[0].n && s.to === s.from && all.length > 1 && long < (slides ? 250 : dull.includes(s.to + 1) ? 600 : 120));
     const [a, b] = [s.headings[0]?.page === s.from ? s.headings[0].i : 0, heads.find((h) => h.page > s.to)];
     const ends = pages.filter((p) => p.n >= s.from && p.n <= (b?.page === s.to + 1 ? b.page : s.to));
     s.words = ends.map((p) => p.lines.filter((l) => l.i >= a && (!b || b.page > s.to + 1 || l.i < b.i)).map((l) => l.text).join('\n')).join('\n\n').trim();
@@ -176,14 +188,17 @@ function slideStarts(every, allHeads, everyVector) {
 }
 
 const VAGUE = /^(?:introduction|overview|summary|recap|review|motivation|definitions?|theorems?|lemma|proof|examples?|remarks?|notes?|background|outline|discussion|conclusion|results?|warning|problems?|solutions?|goal|copyright|key ideas?)?\W*\d*\W*$/i;
-// The name a lecture's own headings give a subtopic, or '' when they don't say what it is about.
+// Words in big type that are a sentence, or only a number, and not a name.
+const SAID = /^(?:we|in (?:summary|conclusion|this|other)|now|the (?:next|following|above)|let|this|these|here|so|then|suppose|assume|recall|note|notice|consider|it|there (?:is|are|was|were)|if|thus|hence|therefore|finally|as)\b|^(?:chapter|section|part|lecture|week|unit|topic)\s*[\d.]*$|(?:\S+\s+){9}|\.\.\.$|…$/i;
+// The name a lecture's own headings give a subtopic, leaving out the title of the whole lecture on the first slide, or '' when they don't say what it is about.
 export function nameFrom(section, slides) {
-  const said = section.headings.filter((h) => (slides ? h.strong : true)).map((h) => ({ ...h, name: h.text.replace(/^(?:chapter|section|part|lecture)?\s*\d+(?:\.\d+)*[.:]?\s+/i, '').replace(/[\s.:*]+$/, '').trim() }))
-    .filter((h) => letters(h.name) && !VAGUE.test(h.name) && !/^(?:definition|theorem|lemma|proof|example|corollary|proposition|remark|exercise|problem)\b/i.test(h.name) && h.name.length < 70 && !/[=$\\{}]|\s[a-z]\s*[(,]/.test(h.name));
+  const said = section.headings.filter((h) => (slides ? h.strong && h.page > 1 : true)).map((h) => ({ ...h, name: h.text.replace(/^(?:chapter|section|part|lecture)?\s*\d+(?:\.\d+)*[.:]?\s+/i, '').replace(/[\s.:*]+$/, '').trim() }))
+    .filter((h) => letters(h.name) && !VAGUE.test(h.name) && !SAID.test(h.name) && !SAID.test(h.text) && !/^(?:definition|theorem|lemma|proof|example|corollary|proposition|remark|exercise|problem)\b/i.test(h.name) && h.name.length < 70 && !/[=$\\{}]|\s[a-z]\s*[(,]/.test(h.name));
   // The chapter's title says less than the first heading under it.
   const deep = said.filter((h) => h.level > 1);
   const names = [...new Set((deep.length ? deep : said).map((h) => h.name))].slice(0, slides ? 1 : 2);
-  return names.join(' and ').length < 80 ? names.join(' and ') : names[0];
+  const both = names.join(names.some((n) => / and /.test(n)) ? ', ' : ' and ');
+  return both.length < 80 ? both : names[0];
 }
 
 // The chapters of a long file, which become its topics: [{ page, text }], or none when it is one lecture.
@@ -226,11 +241,14 @@ export function halves(all) {
 // The main questions of a sheet: the way of numbering, and the left edge, whose numbers count up over the most of it.
 export function mainQuestions(all) {
   let pages = withoutFurniture(all);
-  const head = pages.flatMap((p) => p.lines).find((l) => /^(exercises|problems|questions|review questions)\W*$/i.test(l.text));
+  // A heading the questions come after. One that is there again and again belongs to each question.
+  const heads = pages.flatMap((p) => p.lines).filter((l) => /^(exercises|problems|questions|review questions)\W*$/i.test(l.text));
+  const head = heads.length < 3 && heads[0];
   if (head) pages = pages.map((p) => ({ ...p, lines: p.lines.filter((l) => l.i > head.i) }));
   const height = all[0]?.height || 800;
   let best = [];
   let top = 0;
+  let named = null;
   for (const { kind, rule } of STYLES) {
     const found = pages.flatMap((p, at) => p.lines.flatMap((l) => {
       const m = rule.exec(l.text);
@@ -255,9 +273,12 @@ export function mainQuestions(all) {
       if (!got.length) continue;
       const spread = (got.at(-1).at + got.at(-1).y / height) - (got[0].at + got[0].y / height);
       const score = got.length * 0.35 + (10 * spread) / all.length + ({ named: 1.5, decimal: -3 }[kind] || 0) + (got.filter((g) => g.bold).length > got.length / 2 ? 1 : 0) - left / 400;
+      if (kind === 'named' && got.length >= 3 && spread > (named?.spread || 0)) named = { got, spread };
       if (score > top) { top = score; best = got; }
     }
   }
+  // "Exercise 1", "Exercise 2" all the way through are the questions, however many lists are inside them.
+  if (named && best.length > named.got.length && named.spread > all.length * 0.6) return named.got;
   return best;
 }
 

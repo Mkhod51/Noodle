@@ -16,13 +16,14 @@ export const emptySetup = () => ({ files: {}, checks: [] });
 
 // ---------- What a new file gives before any AI has seen it ----------
 
-// Puts files into a module: one topic for each lecture file, so there is something to study straight away.
+// Puts files into a module: one topic for each lecture file, so there is something to study straight away. `start` is what
+// a file's first page says, when it could be read.
 export function addFiles(mod, setup, files) {
-  for (const { file, from = file, pages } of files) {
+  for (const { file, from = file, pages, start } of files) {
     if (setup.files[file]) continue;
-    const kind = guessKind(from, pages);
+    const kind = guessKind(from, pages, start);
     // Work that sounds assessed starts as still to hand in. The student can untick it.
-    setup.files[file] = { kind, pages, ...(kind === 'sheet' && looksDue(from) && { due: true }) };
+    setup.files[file] = { kind, pages, ...(kind === 'sheet' && looksDue(from, start) && { due: true }) };
   }
   return arrange(mod, setup);
 }

@@ -8,7 +8,7 @@ import { createRunner } from './runner.js';
 import { choose } from './mac/maker.js';
 import { lasting } from './mac/talk.js';
 import { createMacRunner } from './mac/runner.js';
-import { titleOf } from './kinds.js';
+import { guessKind, looksDue, titleOf } from './kinds.js';
 import { createCount, createPace } from './pace.js';
 import { addFiles, arrange, emptySetup, progressOf } from './steps.js';
 
@@ -83,20 +83,34 @@ export function createSetup(noodle, { changed, fixed = () => {}, saved }) {
   let copying = null;
   noodle.onStep(({ done, total }) => { if (copying) along(copying, 'copy', done, total); });
   // Reads the scans among some files, and notes which files are scans. It carries on after the files are in.
-  async function readScans(code, files) {
+  async function readScans(code, files, fresh = new Map()) {
     const found = new Map();
-    const note = () => engine.edit(code, ({ setup }) => { for (const [file, scans] of found) if (setup.files[file]) setup.files[file].scans = scans; found.clear(); });
+    const note = () => engine.edit(code, ({ mod, setup }) => {
+      for (const [file, { scans, start }] of found) {
+        const now = setup.files[file];
+        if (!now) continue;
+        now.scans = scans;
+        // What a scan is for can be told better once it has been read, unless the student has said or it is being set up.
+        const was = fresh.get(file);
+        if (!scans || !start || !was || now.kind !== was.kind || now.read || onMac.state.code === code) continue;
+        now.kind = guessKind(was.from, now.pages, start);
+        if (now.kind === 'sheet' && looksDue(was.from, start)) now.due = true;
+        arrange(mod, setup);
+      }
+      found.clear();
+    });
     for (const file of files) {
       const stop = reader.watch(() => { const now = reader.state[file]; if (now) along(code, 'read', now.done, now.total, file); });
       const scans = await reader.all(file).catch(() => 0);
       stop();
       if (adding?.file === file) arrivedAll();
-      found.set(file, scans);
+      found.set(file, { scans, start: scans ? await startOf(file) : null });
       // Saving has every screen look again, so files that aren't scans are noted together.
       if (scans) await note();
     }
     if (found.size) await note();
   }
+  const startOf = async (file) => { const { lines, width, height } = await pageLines(file, 1).catch(() => ({ lines: [] })); return lines.length ? { lines: lines.map((l) => l.text), wide: width > height } : null; };
   // Copies files in, works out what each is, and makes a topic of each lecture file.
   const bring = async (code, paths) => {
     copying = code;
@@ -119,11 +133,12 @@ export function createSetup(noodle, { changed, fixed = () => {}, saved }) {
       along(code, 'look', i, all.length);
       try {
         const pages = await pageCount(f.file);
-        if (pages) files.push({ ...f, pages }); else bad.push(nameOf(f.file));
+        if (pages) files.push({ ...f, pages, start: await startOf(f.file) }); else bad.push(nameOf(f.file));
       } catch (e) { (e?.name === 'PasswordException' ? locked : bad).push(nameOf(f.file)); }
     }
-    if (files.length) await engine.edit(code, ({ mod: now, setup: kept }) => addFiles(now, kept, files));
-    readScans(code, files.map((f) => f.file)).catch(() => {});
+    const fresh = new Map();
+    if (files.length) await engine.edit(code, ({ mod: now, setup: kept }) => { addFiles(now, kept, files); for (const f of files) fresh.set(f.file, { from: f.from || f.file, kind: kept.files[f.file].kind }); });
+    readScans(code, files.map((f) => f.file), fresh).catch(() => {});
     return { ...got, added: files, same: got.same - strays.length, bad, locked };
   }
   noodle.onClaude(createAnswers({ engine, list, picture, bring, arrived: () => arrived(Date.now() - DAY), heard: (code, title) => { Object.assign(claude, { code, title }); tell(); } }));
