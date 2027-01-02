@@ -130,6 +130,21 @@ export function codeOn(found, sizes = []) {
 // What a line says, in the fullest way known.
 export const saying = (l) => l.code ?? (l.maths || l.text);
 
+// LaTeX draws the "_" of \texttt{count\_even} as a small rule, which isn't read, so only a gap is left. It is narrower than a space.
+// `nameOf` gives the name of an item's font.
+const PLAIN_TT = /(?:^|\+)cm(?:sl|i)?tt\d/i;
+export function mendUnderscores(items, nameOf) {
+  return items.map((i) => {
+    if (!/[a-z\d] [a-z\d]/i.test(i.str || '') || !PLAIN_TT.test(nameOf(i.fontName) || '')) return i;
+    const size = Math.hypot(i.transform[2], i.transform[3]);
+    const spaces = i.str.match(/ /g).length;
+    const gaps = i.width / size - (i.str.length - spaces) * 0.525;
+    const lost = (spaces * 0.525 - gaps) / 0.165;
+    const between = /(?<=[a-z\d]) (?=[a-z\d])/gi;
+    return Math.abs(lost - i.str.match(between).length) < 0.3 ? { ...i, str: i.str.replace(between, '_') } : i;
+  });
+}
+
 // LaTeX's text minus sits where "=" does in its font, and when that font is drawn as pictures the PDF says "=". It is then the only
 // thing in the font, but for its star. `drawn(name)` says whether a font is pictures.
 export function mendMinus(items, drawn) {
@@ -159,5 +174,10 @@ function square(list) {
 // Whether every piece of code is still in its place.
 export const keepsCode = (text, blocks) => [...text.matchAll(HELD)].map((m) => Number(m[1])).join() === blocks.map((_, k) => k + 1).join();
 export const withCode = (text, blocks) => text.replace(HELD, (_, k) => `\n\n\`\`\`\n${blocks[k - 1]}\n\`\`\`\n\n`).replace(/\n{3,}(?=```)|(?<=```)\n{3,}/g, '\n\n').trim();
+// What some lines say, with code between lines of ```.
+export function withListings(lines) {
+  const { lines: out, blocks } = withoutCode(lines);
+  return out.map((l) => (l.held ? `\`\`\`\n${blocks.shift()}\n\`\`\`` : saying(l))).join('\n');
+}
 // The words without any code in them.
 export const noCode = (text) => text.replace(/(```|~~~)[\s\S]*?(?:\1|$)|`[^`\n]*`/g, ' ');

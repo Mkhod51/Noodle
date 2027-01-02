@@ -1,6 +1,6 @@
 // Reads lectures and problem sheets with plain code, no AI: where each subtopic starts, and where each question
 // starts and ends. A page is { n, width, height, lines: [{ text, rect, size?, bold?, side? }] }, as in pdf.js.
-import { saying } from '../code.js';
+import { withListings } from '../code.js';
 import { alike } from './matching.js';
 
 const bare = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -19,6 +19,8 @@ export function withoutFurniture(pages) {
   const seen = new Map();
   for (const p of pages) for (const k of new Set(p.lines.map(key))) seen.set(k, (seen.get(k) || 0) + 1);
   const often = Math.max(3, pages.length * 0.35);
+  // With only two pages, what is at the very top or bottom of both.
+  const both = (l, p) => pages.length === 2 && seen.get(key(l)) === 2 && (l.rect[3] < p.height * 0.1 || l.rect[1] > p.height * 0.9) && /[a-z]/i.test(l.text) && !/^\W*\d/.test(l.text);
   const slides = isSlides(pages);
   // A short file has too few pages to count, but its header is often its title again.
   const title = pages[0]?.lines.slice(0, 6).map((l) => bare(l.text)) || [];
@@ -29,10 +31,14 @@ export function withoutFurniture(pages) {
     lines: p.lines.map((l) => { i += 1; return { ...l, i: l.i ?? i }; }).filter((l) => {
       // One question to a page looks like a header too.
       if (/^\W{0,3}(question|exercise|problem|q)\W{0,2}\d/i.test(l.text)) return true;
+      // "3. 12" is an answer and not a page number.
+      if (/^\d+\.\s+-?\d+(?:\.\d+)?$/.test(l.text)) return true;
       if (again(l, p) && p.width < p.height) return false;
+      if (both(l, p)) return false;
       const edge = l.rect[1] < p.height * 0.12 || l.rect[3] > p.height * 0.88;
       // A list of the lecture's parts down the side of every slide.
       if (slides && pages.length > 8 && seen.get(key(l)) >= pages.length * 0.7) return false;
+      if (edge && !slides && /^\W*(?:(?:please )?turn over|p\.?\s?t\.?\s?o\.?|(?:question \d+ )?continue[sd] (?:overleaf|on (?:the )?next page))\W*$/i.test(l.text)) return false;
       return !(edge && seen.get(key(l)) >= often) && !(edge && /^(page\s*)?[\d\s/|.\-–]*(of\s*\d+)?$/i.test(l.text));
     }),
   }));
@@ -114,6 +120,7 @@ export function sections(all, vectors = null) {
   const pages = withoutFurniture(all);
   const heads = headings(all);
   const last = all.at(-1).n;
+  const parts = partsOf(pages);
   const slides = isSlides(all);
   const starts = slides ? slideStarts(pages, heads, vectors) : [...new Set(heads.filter((h) => !DULL.test(h.text)).map((h) => h.page))];
   const dull = pages.filter((p) => isContents(p, pages) || (heads.filter((h) => h.page === p.n).length === 1 && DULL.test(heads.find((h) => h.page === p.n).text)) || (!slides && !p.lines.length)).map((p) => p.n);
@@ -135,7 +142,14 @@ export function sections(all, vectors = null) {
     s.skip = mine.every((p) => dull.includes(p.n)) || s.headings.some((h) => DULL.test(h.text)) || (s.from === all[0].n && s.to === s.from && all.length > 1 && long < (slides ? 250 : dull.includes(s.to + 1) ? 600 : 120));
     const [a, b] = [s.headings[0]?.page === s.from ? s.headings[0].i : 0, heads.find((h) => h.page > s.to)];
     const ends = pages.filter((p) => p.n >= s.from && p.n <= (b?.page === s.to + 1 ? b.page : s.to));
-    s.words = ends.map((p) => p.lines.filter((l) => l.i >= a && (!b || b.page > s.to + 1 || l.i < b.i)).map(saying).join('\n')).join('\n\n').trim();
+    s.words = ends.map((p) => withListings(p.lines.filter((l) => l.i >= a && (!b || b.page > s.to + 1 || l.i < b.i)))).join('\n\n').trim();
+    // A part that is all one subtopic has its name already.
+    const part = slides && [...parts].filter(([n, x]) => x.part && n >= s.from && n <= s.to);
+    if (part?.length === 1 && (parts.get(s.to + 1)?.part || s.to === last)) {
+      const { text } = part[0][1];
+      // The title on the slide often says it in full.
+      s.called = s.headings.find((h) => h.strong && h.text.length < 60 && h.text.startsWith(text))?.text || text;
+    }
     s.practice = !s.skip && s.headings.length > 0 && s.headings.every((h) => PRACTICE.test(h.text));
   }
   if (slides) return out;
@@ -154,19 +168,39 @@ function dips(vectors) {
   return close.map((c, k) => ({ by: k ? around(k - 4, k + 1) + around(k, k + 5) - 2 * c : 0, lowest: c <= Math.min(close[k - 1] ?? 1, close[k + 1] ?? 1) }));
 }
 
+// The parts that a file's own bookmarks divide it into, as slides made with LaTeX have: Map of page to { text, part }, where `part`
+// is for a whole part and not for a piece of one. PowerPoint can bookmark every slide, which says nothing.
+function partsOf(pages) {
+  const all = pages.flatMap((p) => (p.marks || []).map((m) => ({ ...m, page: p.n })));
+  const at = (depth) => new Map(all.filter((m) => m.depth === depth).map((m) => [m.page, m.text]));
+  const top = [0, 1, 2].find((d) => at(d).size > 1);
+  if (top === undefined || at(top).size > pages.length / 2) return new Map();
+  const under = at(top + 1);
+  return new Map([...(under.size + at(top).size <= pages.length / 2 ? under : []), ...at(top)].map(([page, text]) => [page, { text, part: at(top).has(page) }]));
+}
+// What a lecture starts with before it gets to anything new.
+const FRONT = /^(?:last (?:time|week|lecture)|previously|(?:today|agenda|outline|overview|plan|contents|aims|objectives)\b.{0,30}|(?:learning|lecture) (?:outcomes?|objectives?|aims|goals)|recap\b.{0,30}|what we(?:'|’)?(?:ll| will) cover.*)\W*$/i;
+
 // How much each clue counts for starting a subtopic at a slide, learned from 21 openly licensed lectures from several
 // universities, divided by hand. `unseen` stands in for the matching model's two when it wasn't asked.
-const COUNTS = { always: -2.3, divides: 1.5, fresh: 1.35, said: -1.95, again: 0.3, goesOn: -0.8, afterTitle: -0.85, dip: 4.3, lowest: 0.85, unseen: 1 };
+const COUNTS = { always: -2.3, divides: 1.5, fresh: 1.35, said: -1.95, again: 0.3, goesOn: -0.8, afterTitle: -0.85, part: 6, piece: 1.5, within: -2.5, dip: 4.3, lowest: 0.85, unseen: 1 };
 // A lecture on only a few slides still has a few ideas in it, so its subtopics are shorter.
 const LONG = { most: 7, usual: (slides) => Math.min(7, Math.max(2.5, slides / 4)), strict: 0.4, least: 2 };
 
 // Weighs up the clues for a cut before each slide, then finds the set of cuts that fits them best with lengths that make sense.
 function slideStarts(every, allHeads, everyVector) {
   // A slide that appears bit by bit is one slide.
-  const kept = every.map((p, k) => k).filter((k) => !k || !grows(every[k - 1], every[k]));
+  let kept = every.map((p, k) => k).filter((k) => !k || !grows(every[k - 1], every[k]));
+  // The plan and the reminder of last time go with the first subtopic, and say nothing about how long it is.
+  const front = kept.findIndex((k) => k && every[k].lines.some((l) => letters(l.text)) && !FRONT.test(allHeads[k].text));
+  if (front > 1) kept = kept.slice(front);
   const [pages, heads] = [every, allHeads].map((list) => kept.map((k) => list[k]));
   const dip = everyVector && dips(kept.map((k) => everyVector[k]));
   const names = heads.map((h) => words(h.text));
+  const parts = partsOf(every);
+  // A part that is no longer than most subtopics is one.
+  const open = [...parts].filter(([, x]) => x.part).map(([at]) => at).sort((a, b) => a - b);
+  const inShort = (at) => { const k = open.findLastIndex((x) => x <= at); return k >= 0 && open[k] !== at && (open[k + 1] ?? every.at(-1).n + 1) - open[k] <= LONG.most; };
   const near = (from, to) => new Set(names.slice(Math.max(0, from), Math.max(0, to)).flatMap((s) => [...s]));
   const n = pages.length;
   const usual = LONG.usual(n);
@@ -182,6 +216,8 @@ function slideStarts(every, allHeads, everyVector) {
       + (/\b(examples?|proof|cont\.?|continued|summary|exercises?|questions?|optional|recall|solution|analysis)\b/i.test(h.text) ? COUNTS.goesOn : 0)
       // A title slide belongs with what comes after it.
       + (heads[k - 1].strong ? COUNTS.afterTitle : 0)
+      + (parts.has(p.n) ? COUNTS[parts.get(p.n).part ? 'part' : 'piece'] : 0)
+      + (inShort(p.n) ? COUNTS.within : 0)
       + (dip ? COUNTS.dip * dip[k].by + (dip[k].lowest ? COUNTS.lowest : 0) : COUNTS.unseen);
   });
   const best = [0];
@@ -189,27 +225,34 @@ function slideStarts(every, allHeads, everyVector) {
   for (let to = 1; to <= n; to += 1) {
     best[to] = -Infinity;
     for (let from = 0; from < to; from += 1) {
-      if (from && to - from < LONG.least) continue;
+      if ((from || front > 1) && to - from < LONG.least) continue;
       const score = best[from] + (from ? odds[from] : 0) - LONG.strict * (Math.log(to - from) - Math.log(usual)) ** 2;
       if (score > best[to]) { best[to] = score; back[to] = from; }
     }
   }
   const cuts = [];
   for (let at = n; at; at = back[at]) cuts.push(pages[back[at]].n);
-  return cuts.reverse();
+  return front > 1 ? [every[0].n, ...cuts.reverse().slice(1)] : cuts.reverse();
 }
 
-const VAGUE = /^(?:introduction|overview|summary|recap|review|motivation|definitions?|theorems?|lemma|proof|examples?|remarks?|notes?|background|outline|discussion|conclusion|results?|warning|problems?|solutions?|goal|copyright|key ideas?)?\W*\d*\W*$/i;
+const VAGUE = /^(?:introduction|overview|summary|recap|review|motivation|definitions?|theorems?|lemma|proof|examples?|remarks?|notes?|background|outline|discussion|conclusion|results?|warning|last (?:time|week|lecture)|today|agenda|plan|aims|objectives|learning (?:outcomes?|objectives?)|problems?|solutions?|goal|copyright|key ideas?)?\W*\d*\W*$/i;
 // Words in big type that are a sentence, or only a number, and not a name.
 const SAID = /^(?:we|in (?:summary|conclusion|this|other)|now|the (?:next|following|above)|let|this|these|here|so|then|suppose|assume|recall|note|notice|consider|it|there (?:is|are|was|were)|if|thus|hence|therefore|finally|as)\b|^(?:chapter|section|part|lecture|week|unit|topic)\s*[\d.]*$|(?:\S+\s+){9}|\.\.\.$|…$/i;
 // The name a lecture's own headings give a subtopic, leaving out the title of the whole lecture on the first slide, or '' when they don't say what it is about.
 // A handout's own title says what it is about after what it is: "Handout for week 4: Kettles".
 const TITLED = /^(?:handout|worksheet|(?:lecture |class )?notes|week|unit|topic|lecture|reading)\b[^:]{0,30}:\s+(?=\S{3})/i;
 const CODE = /^[A-Z]{2,5}[- ]?\d{2,5}[A-Z]?\b/;
+export function titleFrom(section) {
+  const title = section.headings.find((h) => TITLED.test(h.text))?.text.replace(TITLED, '').trim();
+  return title && !VAGUE.test(title) && !SAID.test(title) && title.length < 70 ? title : '';
+}
 export function nameFrom(section, slides) {
-  const title = !slides && section.headings.find((h) => TITLED.test(h.text))?.text.replace(TITLED, '').trim();
-  if (title && !VAGUE.test(title) && !SAID.test(title) && title.length < 70) return title;
-  const said = section.headings.filter((h) => (slides ? h.strong && h.page > 1 : true)).map((h) => ({ ...h, name: h.text.replace(/^(?:chapter|section|part|lecture)?\s*\d+(?:\.\d+)*[.:]?\s+/i, '').replace(/[\s.:*]+$/, '').trim() }))
+  const called = section.called?.replace(/^\d+(?:\.\d+)*[.:]?\s+/, '').trim();
+  if (called && letters(called) && !DULL.test(called) && called.length < 70 && !VAGUE.test(called) && !/[=$\\{}]/.test(called)) return called;
+  // Under the title of numbered notes, the first number is where its first part starts.
+  const title = !slides && !section.headings.some((h) => /^1(?:\.\d+)*[.:]?\s+\p{Lu}/u.test(h.text)) && titleFrom(section);
+  if (title) return title;
+  const said = section.headings.filter((h) => (slides ? h.strong && h.page > 1 : !TITLED.test(h.text))).map((h) => ({ ...h, name: h.text.replace(/^(?:chapter|section|part|lecture)?\s*\d+(?:\.\d+)*[.:]?\s+/i, '').replace(/[\s.:*]+$/, '').trim() }))
     .filter((h) => letters(h.name) && !CODE.test(h.name) && !VAGUE.test(h.name) && !SAID.test(h.name) && !SAID.test(h.text) && !/^(?:definition|theorem|lemma|proof|example|corollary|proposition|remark|exercise|problem)\b/i.test(h.name) && h.name.length < 70 && !/[=$\\{}]|\s[a-z]\s*[(,]/.test(h.name));
   // The chapter's title says less than the first heading under it.
   const deep = said.filter((h) => h.level > 1);
@@ -403,7 +446,9 @@ function answersIn(pages, numbers) {
   }
   // Answers to only one or two of the questions make no run to go by, so their numbers alone have to do.
   const loose = lines.flatMap((l) => { const n = /^\W{0,3}(\d+(?:\.\d+)*)\s*[.):]/.exec(l.text)?.[1]; return n && known.has(tidy(n)) ? [{ i: l.i, number: n }] : []; });
-  const starts = fits(named).length >= Math.min(2, numbers.length) ? fits(named) : fits(main).length ? main : loose;
+  // Nor do they when some are missing, such as answers to questions 1, 2 and 4 only.
+  const gaps = loose.length > fits(main).length && loose.every((x, k) => !k || place(x.number) > place(loose[k - 1].number)) && main.every((x) => loose.some((y) => y.i === x.i));
+  const starts = fits(named).length >= Math.min(2, numbers.length) ? fits(named) : fits(main).length && !gaps ? main : loose;
   const out = new Map();
   for (const q of findQuestions(pages, starts)) {
     const number = known.get(tidy(q.number));

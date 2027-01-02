@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toLines } from '../app/js/setup/lines.js';
-import { keepsCode, mendMinus, noCode, saying, withCode, withoutCode } from '../app/js/setup/code.js';
+import { keepsCode, mendMinus, mendUnderscores, noCode, saying, withCode, withoutCode } from '../app/js/setup/code.js';
 import { mathsProblems } from '../app/js/markdown.js';
 import { bare } from '../app/js/setup/mac/writing.js';
 
@@ -59,6 +59,9 @@ test('code set in ordinary letters with room around each is put back together', 
 test('a minus that a PDF calls "=" is put right', () => {
   const items = [{ str: 'a = 2', fontName: 'f1' }, { str: '=', fontName: 'f2' }];
   assert.deepEqual(mendMinus(items, (f) => f === 'f2').map((i) => i.str), ['a = 2', '-']);
+  // The gap that is left of a "_" is narrower than a space.
+  const tt = (str, width) => ({ str, width, fontName: 'f', transform: [10, 0, 0, 10, 0, 0] });
+  assert.deepEqual(mendUnderscores([tt('add up(tea)', 56.1), tt('add up(tea)', 57.75), tt('if x', 21)], () => 'AB+CMTT10').map((i) => i.str), ['add_up(tea)', 'add up(tea)', 'if x']);
   assert.deepEqual(mendMinus(items, () => false).map((i) => i.str), ['a = 2', '=']);
 });
 

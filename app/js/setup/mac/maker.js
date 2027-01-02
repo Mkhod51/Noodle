@@ -2,10 +2,12 @@
 // The code does all it can by itself: it splits the files, finds the questions, weighs up the clues and checks the
 // work. The free model is asked for one small thing at a time.
 import { keepsCode, withCode, withoutCode } from '../code.js';
+import { onlyFinals, reaches } from './finals.js';
+import { withItsCode } from './listings.js';
 import { titleOf } from '../kinds.js';
 import { workOut } from './answering.js';
 import { solveGame } from './games.js';
-import { asRanges, chapters, findQuestions, findSolutions, halves, isSlides, nameFrom, sections } from './reading.js';
+import { asRanges, chapters, findQuestions, findSolutions, halves, isSlides, nameFrom, sections, titleFrom } from './reading.js';
 import { alike, best, decide, LOOKING, lookAgain, placeIn, shared, together, weigh } from './matching.js';
 import { halt } from './talk.js';
 import * as w from './writing.js';
@@ -70,7 +72,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     const had = [];
     for (let round = 0; round < ROUNDS && good.length < 3; round += 1) {
       const got = await shaped(w.askQuiz({ ...sub, pages, had, seed: round ? 20 + round : undefined }));
-      for (const q of (got || []).map(w.tidyQuiz)) {
+      for (const q of (got || []).map((x) => withItsCode(w.tidyQuiz(x), pages))) {
         had.push(q);
         if (good.length < 3 && !w.quizFault(q, maths) && !good.some((x) => w.sameIdea(x, q))) good.push({ ...q, why: w.onlyRight(q) });
       }
@@ -130,7 +132,9 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
       let done = 0;
       for (const c of [before, ...parts].filter((x) => x.subs.length)) {
         const topic = c.text.replace(/^(?:chapter|section|part|lecture)?\s*[\d.]+[.:]?\s+/i, '').trim();
-        const got = c === before && carried ? carried.id : topic || line((await shaped(w.askTopic({ file: name, start: wordsOf(pages.slice(0, 1)), names: c.subs.map((s) => s.name) })))?.topic || name);
+        // A title over several parts is the name of them all.
+        const title = c === before && subs.length > 1 ? (titleFrom(real[0]) || titleFrom({ headings: pages[0].lines.slice(0, 8) })).replace(/^\p{Ll}/u, (x) => x.toUpperCase()) : '';
+        const got = c === before && carried ? carried.id : topic || title || line((await shaped(w.askTopic({ file: name, start: wordsOf(pages.slice(0, 1)), names: c.subs.map((s) => s.name) })))?.topic || name);
         out.push(`TOPIC: ${got}`);
         for (const s of c.subs) {
           done += 1;
@@ -234,6 +238,19 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     }
     return kept;
   }
+  // The working for an official answer that has none, or '' when it can't be made to come to the same.
+  async function working(question, official, { intro = '', before = '', name = '' } = {}) {
+    if (!question || !onlyFinals(official)) return '';
+    for (const seed of [undefined, 11, 23]) {
+      const { text, final, slip } = await workOut({ reply, maths }, { question, intro, before, name }, seed);
+      if (!text || !final || slip) continue;
+      const number = reaches(final, official);
+      if (number === false) continue;
+      if (number === null) { const { letters = {} } = await reply(w.askSame(question, official, final)); if ((letters.Yes ?? -20) <= (letters.No ?? -20)) continue; }
+      return text;
+    }
+    return '';
+  }
   const NONE = 'There is no worked answer for this one yet.';
   const missing = (file, number) => `CHECK: Question ${number} of ${named(file)}: no answer could be worked out for it.`;
 
@@ -291,7 +308,10 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
         if (lines?.length) {
           say(`${name}: typing out solution ${i + 1} of ${found.length}`);
           if (here) use(here);
-          out.push(`SOLUTION: ${asRanges(lines, own ? 'S' : 'Q')}`, 'TEXT:', texts[i], 'OFFICIAL:', await typed('solutions', lines, own ? answered : pages));
+          const official = await typed('solutions', lines, own ? answered : pages);
+          say(`${name}: working out answer ${i + 1} of ${found.length}`);
+          const extra = await working(texts[i], official, { intro, before: before[i], name: sub.name });
+          out.push(`SOLUTION: ${asRanges(lines, own ? 'S' : 'Q')}`, 'TEXT:', texts[i], 'OFFICIAL:', official, ...(extra ? ['ANSWER:', extra] : []));
           continue;
         }
         say(`${name}: working out answer ${i + 1} of ${found.length}`);
@@ -322,7 +342,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
 
   // ---------- Answers that come later ----------
 
-  async function solutions(step) {
+  async function solutions(step, mod, setup) {
     const [part] = step.parts;
     const pages = await look(part.file, part.pages[0].n, part.pages.at(-1).n);
     const found = findSolutions(pages, step.questions.map((q) => q.number));
@@ -332,7 +352,10 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
       i += 1;
       if (lines[0] > part.ends) continue;
       say(`${named(part.file)}: typing out solution ${i} of ${found.size}`);
-      out.push(`QUESTION: ${number}`, `SOLUTION: ${asRanges(lines, part.label)}`, 'OFFICIAL:', await typed('solutions', lines, pages));
+      const official = await typed('solutions', lines, pages);
+      const q = step.questions.find((x) => x.number === number);
+      const extra = q && onlyFinals(official) ? await working(await textOf(q), official, { intro: setup?.intros?.[q.question[0].file], before: setup?.before?.[q.id] }) : '';
+      out.push(`QUESTION: ${number}`, `SOLUTION: ${asRanges(lines, part.label)}`, 'OFFICIAL:', official, ...(extra ? ['ANSWER:', extra] : []));
     }
     return { body: out.join('\n') || 'SKIP: all' };
   }

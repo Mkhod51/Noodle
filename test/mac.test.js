@@ -6,7 +6,7 @@ import { parseQuiz } from '../app/js/quiz.js';
 import { addFiles, emptySetup } from '../app/js/setup/steps.js';
 import { createEngine } from '../app/js/setup/engine.js';
 import { inColumns } from '../app/js/setup/lines.js';
-import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
+import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections, titleFrom } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, placeIn, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
 import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, sameFinal, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
@@ -248,6 +248,19 @@ test('a whole module is set up, with the unsure questions left for the student',
   choose(saved.mod, saved.setup, 'sheet-1-3', 't01-02', 'What is best?');
   assert.deepEqual(topic.subtopics.map((s) => s.questions.length), [2, 3]);
   assert.deepEqual([saved.setup.unsure, saved.setup.examples['t01-02'].at(-1)], [[], 'What is best?']);
+});
+
+test('an official answer with no working gets some, when it comes to the same', async (t) => {
+  const file = Object.keys(FILES).find((f) => /solutions/i.test(f));
+  const was = FILES[file];
+  t.after(() => { FILES[file] = was; });
+  FILES[file] = made([['1. 4', '2. 7']]);
+  const { saved, runner } = start();
+  await runner.start('M1');
+  const text = (id) => parseQuestion(saved.texts[`questions/${id}.md`]);
+  assert.deepEqual([text('sheet-1-1').official, text('sheet-1-1').answer], ['1. 4', 'Look at it.\n**Answer:** $4$']);
+  // The free model's comes to 4, so nothing is said beside a 7.
+  assert.deepEqual([text('sheet-1-2').official, text('sheet-1-2').answer], ['2. 7', '']);
 });
 
 test('bad quiz questions are dropped, and answers that don’t agree are pointed out', async () => {
@@ -510,10 +523,35 @@ test('a lecture on only a few slides still has a few subtopics', () => {
   assert.ok(got.length >= 3 && got.length <= 5, String(got.length));
 });
 
+test('slides are divided where their own bookmarks say, and the plan at the start goes with the first part', () => {
+  const titles = ['Everyday tea', 'Last time', 'Today', 'Kettles', 'Filling it', 'Boiling', 'Pots', 'Warming the pot', 'Leaves', 'Kinds of leaf', 'Steeping', 'Milk'];
+  const pages = made(titles.map((t) => [`# ${t}`, words, words])).map((p) => ({ ...p, width: 960, height: 540 }));
+  const marks = { 4: 'All about kettles', 7: 'Teapots', 9: 'Tea leaves' };
+  const got = sections(pages.map((p) => (marks[p.n] ? { ...p, marks: [{ depth: 0, text: marks[p.n] }] } : p)));
+  assert.deepEqual(got.filter((s) => s.to < 9).map((s) => [s.from, s.to, nameFrom(s, true)]), [[1, 6, 'All about kettles'], [7, 8, 'Teapots']]);
+  assert.ok(got.some((s) => s.from === 9));
+  // A bookmark for every slide says nothing about where the parts are.
+  assert.deepEqual(sections(pages.map((p) => ({ ...p, marks: [{ depth: 0, text: titles[p.n - 1] }] }))).map((s) => [s.from, s.to]), sections(pages).map((s) => [s.from, s.to]));
+});
+
+test('a header on both pages of a short paper is not part of a question', () => {
+  const at = (text, y, x = 70) => ({ text, rect: [x, y, x + 200, y + 10], size: 11 });
+  const pages = [[at('AB101', 30), at('1. Say what a kettle is.', 200), at('2. Boil it.', 400), at('Turn over', 780)], [at('AB101', 30), at('and pour it out.', 90), at('3. Drink it.', 300), at('Turn over', 780)]].map((lines, k) => ({ n: k + 1, width: 595, height: 842, lines }));
+  assert.deepEqual(findQuestions(pages).map((q) => q.lines), [[2], [3, 6], [7]]);
+});
+
+test('answers to some of the questions are found when numbers are missing in between', () => {
+  const pages = made([['1. 14 cups', '2. 3 minutes', '4. a teapot', '7. milk']]);
+  assert.deepEqual([...findSolutions(pages, ['1', '2', '3', '4', '5', '6', '7'])], [['1', [1]], ['2', [2]], ['4', [3]], ['7', [4]]]);
+});
+
 test('a handout is named by what its title says after what it is, and never by the course code', () => {
   const head = (...texts) => ({ headings: texts.map((text) => ({ page: 1, text, level: 2 })) });
   assert.equal(nameFrom(head('AB101 Kitchens', 'Handout for week 4: Kettles and teapots', 'Filling it'), false), 'Kettles and teapots');
   assert.equal(nameFrom(head('AB101 Kitchens', 'Filling it', 'Boiling it'), false), 'Filling it and Boiling it');
+  // The title of numbered notes is the name of all of them, and not of the first part.
+  assert.equal(nameFrom(head('AB101 Kitchens', 'Notes: kettles and teapots', '1 Filling it'), false), 'Filling it');
+  assert.equal(titleFrom(head('AB101 Kitchens', 'Notes: kettles and teapots', '1 Filling it')), 'kettles and teapots');
 });
 
 test('a question is turned away when a wrong choice is right too, however it is written', () => {

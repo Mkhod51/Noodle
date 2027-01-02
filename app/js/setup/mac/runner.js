@@ -1,6 +1,6 @@
 // Works through a module with the models on this Mac. First every part is set up, so the module can be used. Then what was
 // written is checked in the background, one thing at a time, until it is done, paused or stuck.
-import { saying } from '../code.js';
+import { withListings } from '../code.js';
 import { SIZES } from '../engine.js';
 import { MOSTLY } from '../reader.js';
 import { after, checkingOf, createPace, planOf } from '../pace.js';
@@ -89,7 +89,7 @@ export function createMacRunner({ engine, mac, page, maths, textOf, questionOf, 
 
   async function wordsOn(ranges) {
     const out = [];
-    for (const { file, pages: [from, to] } of ranges) for (let n = from; n <= to; n += 1) out.push((await look(file, n)).lines.map(saying).join('\n'));
+    for (const { file, pages: [from, to] } of ranges) for (let n = from; n <= to; n += 1) out.push(withListings((await look(file, n)).lines));
     return out.join('\n\n');
   }
 
