@@ -366,7 +366,7 @@ export function createMaker({ talk, embed, page, maths, textOf, pagesOn = async 
       say(`${named(part.file)}: typing out solution ${i} of ${found.size}`);
       const official = await typed('solutions', lines, pages);
       const q = step.questions.find((x) => x.number === number);
-      const extra = q && onlyFinals(official) ? await working(await textOf(q), official, { intro: setup?.intros?.[q.question[0].file], before: setup?.before?.[q.id] }) : '';
+      const extra = q && onlyFinals(official) ? await working(await textOf(q), official, { intro: setup?.intros?.[q.question[0].file], before: setup?.before?.[q.id], sub: mod.topics.flatMap((t) => t.subtopics).find((x) => x.questions.some((y) => y.id === q.id)), mod }) : '';
       out.push(`QUESTION: ${number}`, `SOLUTION: ${asRanges(lines, part.label)}`, 'OFFICIAL:', official, ...(extra ? ['ANSWER:', extra] : []));
     }
     return { body: out.join('\n') || 'SKIP: all' };

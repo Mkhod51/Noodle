@@ -48,6 +48,10 @@ function pieces(text, at, rule) {
 const SPOKEN = /(?<![\d.^/*+(:_=-]\s?|\b[A-Za-z]\s?|\w|[−×])\d[\d.]*(?:\s*[-−+×*/]\s*\d[\d.]*)+\s*[=≈]\s*-?\d+(?:\.\d+)?(?![\w/%:]|\.\d|\s*[-−+×*/^=≈])/g;
 const squeezed = (text) => text.replace(/[\s$*{}]|\\[,;:! ]/g, '').replace(/\\times|\\cdot|·/g, '×').replace(/\\approx|≈/g, '=');
 
+// A single name, such as W_f, and nothing but the marks between two lots of maths.
+const NAME = /^\\?[A-Za-z][\w\\{}']*$/;
+const ONLY = /^[\s.$,;]*$/;
+
 // The first sum that doesn't come out, as { from, to, value, left }: where its wrong side is, and what it should be. Or null.
 // One that `given`, what the model was asked, has in it is being talked about and not worked out, such as a wrong choice.
 // `quoted(text)` can know better than that whether a wrong side is somebody else's.
@@ -57,6 +61,8 @@ export function firstSlip(words, given = '', quoted = () => false) {
   const text = words.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/g, (m) => ' '.repeat(m.length));
   const had = squeezed(given);
   const maths = /\$\$([\s\S]+?)\$\$|\$([^$]+)\$/g;
+  // "W = 2 × 3 × 4." and then "W = 26." is one sum over two lines.
+  let last = null;
   const spoken = [...text.replace(maths, (m) => ';'.repeat(m.length)).matchAll(SPOKEN)];
   for (const m of [...text.matchAll(maths), ...spoken].sort((a, b) => a.index - b.index)) {
     if (spoken.includes(m)) {
@@ -71,8 +77,10 @@ export function firstSlip(words, given = '', quoted = () => false) {
     for (const sum of pieces(double ? m[1] : m[2], m.index + (double ? 2 : 1), BREAK)) {
       if (ODD.test(sum.text)) continue;
       const sides = pieces(sum.text, sum.at, /=|\\approx\b|≈|\\simeq\b/g).map((s) => ({ ...s, ...side(s.text) }));
+      const [called] = sides;
+      const again = last && sides.length > 1 && called.value === null && called.plain === last.name && ONLY.test(text.slice(last.end, sum.at));
       for (let k = 1; k < sides.length; k += 1) {
-        const [a, b] = [sides[k - 1], sides[k]];
+        const [a, b] = [again && k === 1 ? last : sides[k - 1], sides[k]];
         if (a.value === null || b.value === null || BARE.test(a.plain)) continue;
         if (fits([a.plain, a.value], [b.plain, b.value]) || (had && had.includes(squeezed(`${a.text}=${b.text}`))) || quoted(b.text)) continue;
         // 4774 J = 4.774 kJ is the same.
@@ -81,6 +89,8 @@ export function firstSlip(words, given = '', quoted = () => false) {
         const lead = b.text.match(/^\s*/)[0].length;
         return { from: b.at + lead, to: b.at + b.text.trimEnd().length, value: a.value, left: a.plain };
       }
+      const end = sides.at(-1);
+      last = sides.length > 1 && called.value === null && NAME.test(called.plain) ? { ...end, name: called.plain, end: end.at + end.text.length } : null;
     }
   }
   return null;

@@ -67,3 +67,12 @@ test('maths without its dollar signs gets them, and code and the rest stay as th
   assert.equal(dollared('A slope at 30^{\\circ}, where \\mu_{k} = 0.2 (or \\frac{1}{5}).'), 'A slope at $30^{\\circ}$, where $\\mu_{k}$ = 0.2 (or $\\frac{1}{5}$).');
   for (const t of ['$x^{2}$ and `a_{b}`', 'snake\\_case and 2^10', '```\nx^{2}\n```', 'It costs $5']) assert.equal(dollared(t), t);
 });
+
+test('a sum on one line and what it comes to on the next are one sum', () => {
+  const two = (a, b) => firstSlip(`So $${a}$.\n    $${b}$.`);
+  assert.equal(Math.round(two('W_f = -(0.2 \\times 3 \\times 9.81 \\times \\cos(30^{\\circ})) \\times 2.5', 'W_f = -12.3375 \\, \\text{J}').value * 100), -1274);
+  assert.equal(two('W = 2 \\times 3', 'W = 6'), null);
+  assert.equal(two('W = 2 \\times 3', 'v = 7'), null);
+  assert.equal(two('W = 2 + 4 = 6', 'W = 7'), null);
+  assert.equal(firstSlip('First $W = 2 \\times 3$, and for the other block $W = 7$.'), null);
+});
