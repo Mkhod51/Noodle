@@ -38,7 +38,7 @@ test('an open book is read one page after the other, and cut apart', async () =>
   assert.equal(isSlides([page]), false);
   const found = findQuestions([page]);
   assert.deepEqual(found.map((q) => q.number), ['1', '2', '3', '4', '5']);
-  assert.deepEqual(sections([page])[0].headings.map((h) => h.text), ['4.2 Storing apples in a heap', 'Adding an apple', 'Removing the heaviest apple', 'Exercises']);
+  assert.deepEqual(sections([page]).map((s) => s.headings.map((h) => h.text)), [['4.2 Storing apples in a heap'], ['Adding an apple', 'Removing the heaviest apple'], ['Exercises']]);
   const lines = found[1].lines.map((i) => ({ ...page.lines[i - 1], page: 1 }));
   const [cut] = await cropLines({ file: 'x', lines, page: async () => page });
   assert.ok(cut.rect[0] >= quick.split - 10 && cut.rect[3] < 230, String(cut.rect));
