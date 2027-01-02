@@ -17,7 +17,7 @@ const LOW = 600;
 
 // Sitting a past paper: choosing one, the paper with a clock and nothing else, adding your working, then the marks.
 // `state.step` is which of those, and `state.result` is a result to show. Leaving the paper stops the clock until you are back.
-export function examView({ mod, exams, progress, tutor, checked, openPlace, go, back, state }) {
+export function examView({ mod, exams, progress, tutor, checked, go, back, state }) {
   const papers = papersOf(mod);
   const body = h('main', { class: 'exam-main' });
   const title = h('strong', {}, '');
@@ -268,7 +268,7 @@ export function examView({ mod, exams, progress, tutor, checked, openPlace, go, 
       if (key === drawn) return;
       drawn = key;
       topics.replaceChildren(...lost.map((t) => h('li', {}, h('div', { class: 'exam-topic' }, h('strong', {}, t.topic.name), h('span', { class: 'soft num' }, `${plural(t.lost, 'mark')} lost of ${t.of}`)), bar(t.of ? (100 * t.got) / t.of : 0),
-        h('div', { class: 'exam-subs' }, t.subs.map((sub) => h('button', { type: 'button', class: 'btn quiet with-icon', onclick: () => openPlace({ mod, sub }) }, sub.name, icon('right', 12)))))));
+        h('div', { class: 'exam-subs' }, t.subs.map((sub) => h('button', { type: 'button', class: 'btn quiet with-icon', onclick: () => go({ view: 'study', mod: mod.id, sub: sub.id }) }, sub.name, icon('right', 12)))))));
     };
     const offs = [exams.watch(draw), tutor.watch(draw)];
     show(first.name, { buttons: [h('button', { type: 'button', class: 'btn', onclick: () => ready(paper) }, 'Sit it again')], destroy() { offs.forEach((off) => off()); cards.forEach((c) => c.destroy()); viewer.destroy(); } },
