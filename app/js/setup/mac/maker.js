@@ -36,8 +36,8 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
   const wordsOf = (pages) => pages.map((p) => p.lines.map((l) => l.text).join('\n')).join('\n\n');
   const bareWords = (pages) => pages.reduce((n, p) => n + p.lines.reduce((m, l) => m + l.text.length, 0), 0);
 
-  // Without anything that can read a scan, there is nothing to go by. Another way can look at the pages, so this part is left for that.
-  const readable = (pages) => { if (bareWords(pages) < 40 * pages.length) throw halt('pictures'); };
+  // Pages with next to no words on them leave nothing to go by. They are kept whole, and the rest of the module goes on.
+  const wordless = (pages) => bareWords(pages) < 40 * pages.length;
   // Pages that two readers made different things of.
   const doubtful = (pages, name) => {
     const list = pages.filter((p) => p.doubt).map((p) => p.n);
@@ -72,11 +72,18 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
 
   async function notes(step, mod) {
     const out = [];
+    const whole = [];
     for (const part of step.parts) {
       const name = named(part.file);
       say(`Reading ${name}`);
       const pages = await look(part.file, part.from, part.to);
-      readable(pages);
+      const carried = part.from > 1 && mod.topics.filter((t) => !t.basic).findLast((t) => t.subtopics.some((s) => s.notes.some((n) => n.file === part.file)));
+      if (wordless(pages)) {
+        whole.push(carried ? `${name}, page ${part.from}` : name);
+        out.push(`TOPIC: ${carried ? carried.id : name}`, `SUBTOPIC: ${whole.at(-1)}`, 'GOAL: Work through these pages.', `PAGES: ${part.label} ${part.from}-${part.to}`,
+          `CHECK: ${name} has almost no words that Noodle can read, so it’s one subtopic with no quiz.`);
+        continue;
+      }
       out.push(...doubtful(pages, name));
       const blank = pages.filter((p) => bareWords([p]) < 25);
       if (blank.length > 1) out.push(`CHECK: ${blank.length} pages of ${name} are only pictures, which this way can’t read, so look at where they went.`);
@@ -103,7 +110,6 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
       const parts = chapters(pages).map((c) => ({ ...c, subs: [] }));
       const before = { text: '', subs: [] };
       for (const s of subs) (parts.findLast((c) => c.page <= s.from) || before).subs.push(s);
-      const carried = part.from > 1 && mod.topics.filter((t) => !t.basic).findLast((t) => t.subtopics.some((s) => s.notes.some((n) => n.file === part.file)));
       let done = 0;
       for (const c of [before, ...parts].filter((x) => x.subs.length)) {
         const topic = c.text.replace(/^(?:chapter|section|part|lecture)?\s*[\d.]+[.:]?\s+/i, '').trim();
@@ -118,7 +124,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
       }
     }
     const old = new Set(mod.topics.flatMap((t) => t.subtopics).map((s) => s.id));
-    return { body: out.join('\n'), also: (next) => { for (const s of subtopicsOf(next)) if (!old.has(s.id)) find(next, s.id).unchecked = true; } };
+    return { body: out.join('\n'), also: (next) => { for (const s of subtopicsOf(next)) if (!old.has(s.id) && !whole.includes(s.name)) find(next, s.id).unchecked = true; } };
   }
   const find = (mod, id) => mod.topics.flatMap((t) => t.subtopics).find((s) => s.id === id);
 
@@ -228,7 +234,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     const name = named(sheet.file);
     say(`Reading ${name}`);
     const pages = await look(sheet.file, sheet.pages[0].n, sheet.pages.at(-1).n);
-    readable(pages);
+    if (wordless(pages)) return { body: `SKIP: all\nCHECK: ${name} has almost no words that Noodle can read, so none of its questions were added.` };
     const [front, back] = halves(pages);
     let found = findQuestions(front);
     if (!found.length) found = findQuestions(front, await pointed(front));

@@ -1,5 +1,5 @@
 // Draws course PDFs. Two shapes: a run of pages you scroll through, and one cropped question.
-import { inkBox, inkOnPaper, toLines } from './setup/lines.js';
+import { inColumns, inkBox, inkOnPaper, toLines } from './setup/lines.js';
 import * as pdfjs from '../../node_modules/pdfjs-dist/build/pdf.min.mjs';
 
 const LIB = new URL('../../node_modules/pdfjs-dist/', import.meta.url).href;
@@ -229,7 +229,7 @@ async function readLines(file, number) {
   const scan = await readingOf(file, number);
   if (scan) return { width: view.width, height: view.height, lines: scan.lines, scan: true };
   const { items } = await page.getTextContent();
-  return { width: view.width, height: view.height, lines: toLines(items, (x, y) => view.convertToViewportPoint(x, y)) };
+  return { width: view.width, height: view.height, lines: inColumns(toLines(items, (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
 }
 
 // The same page with its bold lines marked, for finding headings. It takes longer, because the fonts have to be read.
@@ -240,7 +240,7 @@ export async function pageLook(file, number) {
   if (scan) return { width: view.width, height: view.height, lines: scan.lines, scan: true };
   const [{ items }] = await Promise.all([page.getTextContent(), page.getOperatorList()]);
   const bold = (name) => { if (!page.commonObjs.has(name)) return false; const font = page.commonObjs.get(name); return !!(font.bold || font.black) || /bold|black|heavy|cmbx/i.test(font.name || ''); };
-  return { width: view.width, height: view.height, lines: toLines(items.map((i) => (i.fontName && bold(i.fontName) ? { ...i, bold: true } : i)), (x, y) => view.convertToViewportPoint(x, y)) };
+  return { width: view.width, height: view.height, lines: inColumns(toLines(items.map((i) => (i.fontName && bold(i.fontName) ? { ...i, bold: true } : i)), (x, y) => view.convertToViewportPoint(x, y)), view.width, view.height) };
 }
 
 // How each page of a book starts, or its bookmarks when it has enough of them.

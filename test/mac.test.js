@@ -5,6 +5,7 @@ import { mathsProblems, parseQuestion } from '../app/js/markdown.js';
 import { parseQuiz } from '../app/js/quiz.js';
 import { addFiles, emptySetup } from '../app/js/setup/steps.js';
 import { createEngine } from '../app/js/setup/engine.js';
+import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { askCheck, finalOf, flat, mended, passes, quizFault, safe, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
@@ -83,6 +84,22 @@ test('a subtopic is not named after a sentence, a chapter number or the whole le
 test('a book of exercises is split at each one, and not at the lists inside them', () => {
   const pages = made(Array.from({ length: 8 }, (_, i) => [`* Exercise ${i < 4 ? 1 : 2}.${(i % 4) + 1}`, 'Questions', '1. Boil it.', '2. Pour it.', '3. Drink it.', 'Solution', '1. Boiled.', '2. Poured.', '3. Drunk.']));
   assert.deepEqual(findQuestions(pages).map((q) => [q.number, q.solution.length]), ['1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '2.4'].map((n) => [n, 4]));
+});
+
+test('questions are found when they start again, carry on, have steps in them, or are in two columns', () => {
+  // [how far in, words, and for two columns how far down and how far across it goes].
+  const pages = (...all) => all.map((lines, k) => ({ n: k + 1, width: 600, height: 800, lines: inColumns(lines.map(([x, text, y, right], i) => ({ text, rect: [x, y ?? 60 + i * 20, right ?? 540, (y ?? 60 + i * 20) + 13], size: 10 })), 600, 800) }));
+  const say = (...names) => names.flatMap((n) => [[60, `${n} Explain why the kettle boils`], [85, 'and say what it is for.']]);
+  const found = (...all) => findQuestions(pages(...all)).map((q) => q.number).join(' ');
+  assert.equal(found([[60, 'Section A'], ...say('1.', '2.', '3.', '4.'), [60, 'Section B: answer one'], ...say('1.', '2.')]), '1 2 3 4 1 (2) 2 (2)');
+  assert.equal(found(['1.', '2.'].flatMap((n) => [[60, `${n} Make the tea:`], ...[1, 2, 3].map((k) => [85, `${k}. do this`])])), '1 2');
+  assert.equal(found(say('5.', '6.', '7.')), '5 6 7');
+  assert.equal(found(say('Question One:', 'Question Two:')), '1 2');
+  assert.equal(found(say('I.', 'II.', 'III.')), '1 2 3');
+  const column = (x, from) => [0, 1, 2].flatMap((k) => [0, 1].map((n) => [x + n * 12, n ? 'and this line fills the column' : `${from + k}. Explain why the kettle boils`, 100 + k * 60 + n * 16, x + 235]));
+  const [page] = pages([[200, 'Sheet 1', 40, 400], ...column(315, 4), ...column(50, 1)]);
+  assert.equal(findQuestions([page]).map((q) => q.number).join(' '), '1 2 3 4 5 6');
+  assert.ok(page.lines.at(-1).side > 285 && page.lines.at(-1).side < 316 && !page.lines[1].side);
 });
 
 const numbers = (pages) => findQuestions(pages).map((q) => `${q.number}: ${asRanges(q.lines, 'Q')}${q.solution.length ? ` / ${asRanges(q.solution, 'S')}` : ''}`);
@@ -247,14 +264,17 @@ test('it stops when the model can’t run, and carries on without doing a part t
   assert.equal(asked.filter((a) => a.startsWith('You name the parts')).length, 2);
 });
 
-test('a scan is left for a way that can see it', async (t) => {
-  const file = 'M1/files/Lecture 1.pdf';
-  const was = FILES[file];
-  t.after(() => { FILES[file] = was; });
-  FILES[file] = made([['1'], ['2']]);
+test('a lecture or a sheet with no words on it is kept whole, and the rest of the module goes on', async (t) => {
+  const [lecture, sheet] = ['M1/files/Lecture 2.pdf', 'M1/files/Sheet 2.pdf'];
+  t.after(() => { delete FILES[lecture]; delete FILES[sheet]; });
+  FILES[lecture] = made([['Cups'], ['Saucers'], ['Spoons']]);
+  FILES[sheet] = made([['1']]);
   const { saved, runner } = start();
   await runner.start('M1');
-  assert.deepEqual([runner.state.why, saved.setup.files[file].read], ['pictures', undefined]);
+  assert.deepEqual([runner.state.done, runner.state.why], [true, null]);
+  const sub = saved.mod.topics.flatMap((t_) => t_.subtopics).find((s) => s.notes.some((n) => n.file === lecture));
+  assert.deepEqual([sub.name, sub.notes, sub.unchecked, saved.texts[`quiz/${sub.id}.md`]], ['Lecture 2', [{ file: lecture, pages: [1, 3] }], undefined, undefined]);
+  assert.equal(saved.setup.checks.filter((c) => /almost no words/.test(c.text)).length, 2);
 });
 
 test('a module can be used before it is checked, and the open subtopic is checked first', async () => {

@@ -1,3 +1,5 @@
+import { gutter } from '../scans.js';
+
 // A PDF gives its text in scraps. This joins them into lines, each with where it is on the page.
 // `place` turns a point in the PDF into one measured from the page's top left corner.
 export function toLines(items, place) {
@@ -27,6 +29,15 @@ export function toLines(items, place) {
   }
   const round = (n) => Math.round(n * 10) / 10;
   return lines.filter((l) => l.text.trim()).map((l) => ({ text: l.text.replace(/\s+/g, ' ').trim(), rect: [l.left, l.top, l.right, l.bottom].map(round), size: round(l.size), ...(l.thick > l.text.length / 2 && { bold: true }) }));
+}
+
+// The lines of a normal page in the order a person reads them: when it has two columns, the left one comes first, and the
+// lines in the right one have `side`, where it starts, as they do on a scan.
+export function inColumns(lines, width, height) {
+  const split = width < height ? gutter(lines.map(({ rect: [left, top, right, bottom] }) => ({ left, top, right, bottom })), width) : null;
+  if (!split) return lines;
+  const right = lines.filter((l) => l.rect[0] >= split - 2);
+  return [...lines.filter((l) => !right.includes(l)), ...right.map((l) => ({ ...l, side: Math.round(split * 10) / 10 }))];
 }
 
 // The box round everything that isn't the background, from a canvas's pixels.
