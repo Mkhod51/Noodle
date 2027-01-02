@@ -25,8 +25,9 @@ export function side(given) {
   return { value: t.trim() ? worth(`$${t.trim()}$`) : null, unit: unit.join(''), plain: t.trim() };
 }
 
-const BREAK = /\\\\|\\implies|\\Rightarrow|\\Longrightarrow|\\iff|\\q?quad|\\therefore|(?<!\\)[;,](?!\d{3}\b)|\\to\b|\n|\\(?:begin|end)\{[a-z*]+\}/g;
-const ODD = /\\neq?\b|[<>]|\\[lg]eq?\b|\\equiv|\\pm|\\not|\\[cl]?dots|\\infty|\|/;
+// The cells of a table are apart, and "& =" only lines sums up.
+const BREAK = /&(?!\s*(?:=|\\approx|≈))|\\\\|\\implies|\\Rightarrow|\\Longrightarrow|\\iff|\\q?quad|\\therefore|(?<!\\)[;,](?!\d{3}\b)|\\to\b|\n|\\(?:begin|end)\{[a-z*]+\}/g;
+const ODD = /\\neq?\b|[<>]|\\[lg]eq?\b|\\equiv|\\pm|\\not|\\[cl]?dots|\\infty|\||\b(?:rem|remainder)\b/;
 const BARE = /^-?[\d, ]*\d(?:\.\d+)?$/;
 
 // A number has to be right to its last place, give or take a little that was rounded before it. Anything else, nearly.
@@ -45,7 +46,7 @@ function pieces(text, at, rule) {
 }
 
 // Sums in a sentence, outside of any maths: "2 × 9.8 × 3 = 58".
-const SPOKEN = /(?<![\d.^/*+(:_=-]\s?|\b[A-Za-z]\s?|\w|[−×])\d[\d.]*(?:\s*[-−+×*/]\s*\d[\d.]*)+\s*[=≈]\s*-?\d+(?:\.\d+)?(?![\w/%:]|\.\d|\s*[-−+×*/^=≈])/g;
+const SPOKEN = /(?<![\d.^/*+(:_=-]\s?|\b[A-Za-z]\s?|\w|[−×])\d[\d.]*(?:\s*[-−+×*/]\s*\d[\d.]*)+\s*[=≈]\s*-?\d+(?:\.\d+)?(?![\w/%:]|\.\d|\s*r(?:em|emainder)?\b|\s*[-−+×*/^=≈])/g;
 const squeezed = (text) => text.replace(/[\s$*{}]|\\[,;:! ]/g, '').replace(/\\times|\\cdot|·/g, '×').replace(/\\approx|≈/g, '=');
 
 // A single name, such as W_f, and nothing but the marks between two lots of maths.
@@ -115,7 +116,7 @@ export async function reckoned(ask, body, most = 12) {
     const slip = firstSlip(got.text, given);
     if (!slip) break;
     const start = got.text.slice(0, slip.from) + figure(slip.value, slip.left);
-    const more = await ask({ ...body, kind: 'more', start });
+    const more = await ask({ ...body, kind: 'more', think: false, start });
     if (!more.ok) break;
     got = { ...more, text: start + more.text };
   }

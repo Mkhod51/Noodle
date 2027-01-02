@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { courseOn, nearest, oddYear, plainly, quotesPages, stretches, wordy } from '../app/js/setup/mac/course.js';
+import { courseOn, nearest, notesOn, oddYear, plainly, quotesPages, stretches, telling, wordy } from '../app/js/setup/mac/course.js';
 import * as w from '../app/js/setup/mac/writing.js';
 
 test('a question of words is told from a sum, a proof or code', () => {
@@ -28,7 +28,14 @@ test('each page is looked at once, and the others only for a question on a sheet
   await courseOn('When did the mill burn?', sub, pagesOn, mod);
   await courseOn('When did the mill burn?', sub, pagesOn);
   assert.equal(await courseOn('What is $3 + 4$?', sub, pagesOn, mod), '');
+  assert.match(await notesOn('What is $3 + 4$?', sub, async () => ['Adding is counting on.']), /counting on/);
+  assert.equal(await notesOn('When did the mill burn?', sub, async () => ['Adding is counting on.']), '');
   assert.deepEqual(asked, ['a.pdf 1-2', 'a.pdf 3-3', 'a.pdf 1-2']);
+});
+
+test('a question to tell about is known from one to work out', () => {
+  for (const t of ['Question 3 Why did wages rise after 1350 in spite of the law? [10]', 'Write short notes on (a) the mill (b) the famine of 1315 to 1317', '2. What do Sources 1 and 2 agree on?', 'State the law of the 14th century on wool.']) assert.ok(telling(t), t);
+  for (const t of ['Exercise 2.1 Pipes ab, bc and ac carry 5, 3 and 2. What is the most that can flow?', 'In the same network, what happens if the pipe ab carries 0?', 'Find the shortest way to the mill.', 'How many trees are there?']) assert.ok(!telling(t), t);
 });
 
 test('a year that is nowhere in the pages is noticed', () => {
@@ -39,6 +46,7 @@ test('a year that is nowhere in the pages is noticed', () => {
 test('where an answer has something from is left out of it', () => {
   assert.equal(plainly('As noted in the course material, it came first to ports. The text explicitly states that wages rose, and the text notes that prices did too.\n\nAccording to the provided text, the miller left.'),
     'It came first to ports. Wages rose, and prices did too.\n\nThe miller left.');
+  assert.equal(plainly('According to Definition 3.1.1, a flow is kept at every corner.'), 'A flow is kept at every corner.');
   const kept = 'The chronicle states that the gates were shut. According to Source B, mills stood still.';
   assert.equal(plainly(kept), kept);
 });
@@ -56,6 +64,9 @@ test('the pages come before the question, and only when there are some', () => {
   assert.match(text(w.askWhy(q, 'The town built it.')), /^PAGES\n/);
   assert.match(text(w.askAnswer({ question: 'Who built it?', pages: 'The town built it.' })), /^FACTS TO GO BY\nThe town/);
   assert.match(text(w.askAnswer({ question: 'Who built it?' })), /^QUESTION/);
+  assert.match(text(w.askAnswer({ question: 'What is $2 + 2$?', notes: 'Four is two twos.' })), /^FROM THE LECTURE NOTES[^\n]*\nFour/);
+  const long = w.askAnswer({ question: 'What is $2 + 2$?', think: true });
+  assert.ok(long.think && long.most > 5000 && long.kind === 'think');
 });
 
 test('a quiz on long pages is written from their start, middle and end, and another one from elsewhere', () => {

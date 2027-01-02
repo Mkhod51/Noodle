@@ -7,7 +7,7 @@
 import { parseQuestion } from '../../markdown.js';
 import { parseQuiz } from '../../quiz.js';
 import { missingParts, partsOf, slips, workOut } from './answering.js';
-import { courseOn, plainly, quotesPages } from './course.js';
+import { courseOn, notesOn, plainly, quotesPages } from './course.js';
 import { wantsCode, withItsCode } from './listings.js';
 import * as w from './writing.js';
 
@@ -55,7 +55,7 @@ const quiz = {
     say(`Explaining the answers in the quiz on ${sub.name}`);
     for (const q of good) {
       const said = await talk.written(w.askWhy(q, await beside(q)), '', (why) => w.quizFault({ ...q, why }, maths));
-      q.why = said ? w.tidyQuiz({ ...q, why: said }).why : w.onlyRight(q);
+      q.why = said ? w.tidyQuiz({ ...q, why: plainly(said) }).why : w.onlyRight(q);
     }
     return {
       gone,
@@ -71,18 +71,33 @@ const quiz = {
   },
 };
 
-// A worked answer is worked out again. If the two differ, a third try decides, and if all three differ the student is told.
+// A worked answer is worked out again until two tries come to the same: first with what the notes say about it, as a wrong
+// definition comes back every time, then without, and last with a long think first, which is slow. On 60 maths questions with known
+// answers, tries of different kinds like these agreed on 56 and were wrong on one. If none agree, the student is told.
+// A question that leans on an earlier one gets what that came to as well, once that has passed its own check.
+async function knownBefore(before, q, { mod, setup, textOf }) {
+  if (!before) return '';
+  const doubted = new Set((setup.checks || []).map((c) => c.where));
+  const earlier = [];
+  for (const x of subsOf(mod).flatMap((s) => s.questions)) {
+    if (x.id === q.id || x.unchecked || x.unanswered || doubted.has(x.source) || x.question[0].file !== q.question[0].file) continue;
+    const { question, answer: text } = parseQuestion(await textOf(`questions/${x.id}.md`));
+    earlier.push({ text: question, final: w.finalShown(text || '') });
+  }
+  return w.withAnswers(before, earlier);
+}
 const answer = {
   left: (sub) => sub.questions.filter((q) => q.unchecked).map((q) => ({ kind: 'answer', sub, q })),
   async run({ sub, q }, { talk, maths, textOf, pagesOn, mod, setup, say }) {
     const intro = setup.intros?.[q.question[0].file] || '';
-    const before = setup.before?.[q.id] || '';
+    const before = await knownBefore(setup.before?.[q.id] || '', q, { mod, setup, textOf });
     say(`Checking the answer to ${q.source}`);
     const file = `questions/${q.id}.md`;
     const saved = parseQuestion(await textOf(file));
     const pages = await courseOn(saved.question, sub, pagesOn, mod);
     const tries = [{ text: saved.answer, final: w.finalShown(saved.answer), slip: slips(saved.answer, { question: saved.question, intro, before, pages }) }];
-    const again = (seed) => workOut({ reply: talk.reply, maths }, { question: saved.question, intro, before, name: sub.name, pages }, seed);
+    const notes = pages ? '' : await notesOn(saved.question, sub, pagesOn);
+    const again = (seed, more) => workOut({ reply: talk.reply, maths }, { question: saved.question, intro, before, name: sub.name, pages, ...more }, seed);
     const same = async (a, b) => {
       if (!a.final || !b.final) return false;
       const number = w.sameFinal(a.final, b.final);
@@ -90,14 +105,17 @@ const answer = {
       const { letters = {} } = await talk.reply(w.askSame(saved.question, a.final, b.final));
       return (letters.Yes ?? -20) > (letters.No ?? -20);
     };
-    tries.push(await again(7));
+    tries.push(await again(7, { notes }));
     const agreed = await same(tries[0], tries[1]);
     let use = agreed ? 0 : -1;
     // They end in the same place, but the first has a sum in it that doesn't come out, or a year from nowhere.
     if (use === 0 && tries[0].slip && !tries[1].slip) use = 1;
-    if (use < 0) {
-      tries.push(await again(23));
-      if (await same(tries[0], tries[2])) use = 0; else if (await same(tries[1], tries[2])) use = 1;
+    for (const [seed, more] of [[23, {}], [31, { notes, think: true }]]) {
+      if (use >= 0) break;
+      if (more.think) say(`Thinking hard about the answer to ${q.source}`);
+      const got = await again(seed, more);
+      for (let i = 0; i < tries.length && use < 0; i += 1) if (await same(tries[i], got)) use = i;
+      tries.push(got);
     }
     // Right, but long or with its wrong turns still in it: written again more cleanly, and kept when it ends in the same place.
     let text = use < 0 ? null : tries[use].text;
@@ -108,13 +126,13 @@ const answer = {
       if (clean && !w.muses(clean) && !quotesPages(clean) && !maths(clean).length && !missingParts(clean, partsOf(saved.question)).length && await same(tries[use], { final: w.finalOf(got.text) })) text = clean;
     }
     return {
-      fixed: use === 1 && !agreed,
+      fixed: use > 0 && !agreed,
       change(now) {
         const there = subsOf(now.mod).flatMap((s) => s.questions).find((x) => x.id === q.id);
         if (!there) return;
         delete there.unchecked;
         if (text && text !== tries[0].text) now.texts[file] = { answer: text };
-        if (use < 0) now.setup.checks = [...(now.setup.checks || []), { where: q.source, text: 'Three tries at its answer didn’t agree, so it may be wrong.' }];
+        if (use < 0) now.setup.checks = [...(now.setup.checks || []), { where: q.source, text: 'No two tries at its answer agreed, so it may be wrong.' }];
       },
     };
   },

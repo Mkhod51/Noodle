@@ -36,7 +36,7 @@ function oneLast(said, parts) {
 }
 
 // { text, final } as the student would see it, with `text` '' when it can't be shown. `slip` is set when a sum in it doesn't
-// come out, or a year in it isn't in the pages. `ask` is { question, intro, before, name, pages }.
+// come out, or a year in it isn't in the pages. `ask` is { question, intro, before, name, pages, notes, think }.
 export const slips = (text, { question, intro, before, pages }) => wrongSums(text).length > 0 || (!!pages && oddYear(text, [question, intro, before, pages].join('\n')));
 export async function workOut(tools, ask, seed) {
   const got = await whole(tools, ask, seed);

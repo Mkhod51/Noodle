@@ -9,7 +9,7 @@ import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, assessedPart, chapters, findQuestions, findSolutions, headings, nameFrom, sections, titleFrom } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, placeIn, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
-import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, sameFinal, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
+import { askAnswer, askCheck, finalOf, flat, invents, isPlain, leansOn, withAnswers, level, mended, muses, onlyRight, passes, quizFault, safe, sameIdea, sameFinal, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
 import { createMacRunner } from '../app/js/setup/mac/runner.js';
@@ -273,7 +273,7 @@ test('bad quiz questions are dropped, and answers that don’t agree are pointed
   await runner.start('M1');
   assert.equal(runner.state.done, true);
   assert.equal(parseQuiz(saved.texts['quiz/t01-01.md']).length, 1);
-  assert.equal(saved.setup.checks.filter((c) => /didn’t agree/.test(c.text)).length, 2);
+  assert.equal(saved.setup.checks.filter((c) => /No two tries/.test(c.text)).length, 2);
 });
 
 test('it stops when the model can’t run, and carries on without doing a part twice', async () => {
@@ -331,6 +331,22 @@ test('a wrong answer is put right when two other tries agree, and a wrong quiz q
   assert.deepEqual(found.find((f) => f.kind === 'quiz').gone, ['What is 2?']);
   const quiz = parseQuiz(saved.texts['quiz/t01-01.md']);
   assert.deepEqual([quiz.length, quiz.some((q) => q.ask === 'What is 2?')], [3, false]);
+});
+
+test('an answer is tried again, and last with a long think first', async () => {
+  const tries = [];
+  const { saved, runner } = start((system, user, body) => {
+    if (/^You write (worked|model)/.test(system)) {
+      tries.push([body.seed, !!body.think]);
+      return { ok: true, text: `Look at it.\nANSWER: $${body.think ? 7 : { undefined: 4, 7: 7, 23: 9 }[body.seed]}$` };
+    }
+    return undefined;
+  });
+  await runner.start('M1');
+  const mine = tries.filter((t) => t[0]).slice(0, 3);
+  assert.deepEqual(mine, [[7, false], [23, false], [31, true]]);
+  assert.match(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, /7\$$/);
+  assert.deepEqual(saved.setup.checks.filter((c) => /No two tries/.test(c.text)), []);
 });
 
 test('checks can be paused, and go on again when Noodle opens', async () => {
@@ -442,6 +458,11 @@ test('a quiz choice that is only typed maths is shown as maths, and never says w
   const told = tidyQuiz({ ask: 'What is the probability that both lamps are red? Choices: 0.4 0.3 Why: The sum is 0.4.', right: '0.4', wrong: ['0.3, calculated by subtracting the overlap', '$\\frac{1}{2}$ (forgetting the second lamp)', '0.2'], why: 'So.' });
   assert.deepEqual([told.ask, ...told.wrong], ['What is the probability that both lamps are red?', '0.3', '$\\frac{1}{2}$', '0.2']);
   assert.equal(tidyQuiz({ ask: 'Is it connected?', right: 'Yes, because there is a path', wrong: ['No, because it has a cycle in it'], why: '' }).wrong[0], 'No, because it has a cycle in it');
+  const total = tidyQuiz({ ask: 'How many spoons?', right: '7.', wrong: ['6 because one is lost.', '8 since one is borrowed', '9'], why: 'So.' });
+  assert.deepEqual([total.right, ...total.wrong], ['7', '6', '8', '9']);
+  const reasons = (...wrong) => tidyQuiz({ ask: 'How many cups?', right: 'There are six cups because every pair shares one.', wrong, why: 'So.' });
+  assert.deepEqual(reasons('There are four cups since there are four guests.', 'There are nine cups, because each guest brings one.', 'There are ten cups because some are spare.').wrong, ['There are four cups', 'There are nine cups', 'There are ten cups']);
+  assert.equal(reasons('There are six cups because nobody drinks.', 'There are nine cups, because each guest brings one.', 'There are ten cups because some are spare.').right, 'There are six cups because every pair shares one.');
   const worked = tidyQuiz({ ask: 'How much does it cost?', right: 'The total cost is 20 pounds, found by multiplying the two numbers.', wrong: ['15 pounds, calculated by using the average price instead.', '$10$ pounds obtained by dividing one by the other', 'Found by asking the cook for 3 cups'], why: 'So.' });
   assert.deepEqual([worked.right, ...worked.wrong], ['20 pounds', '15 pounds', '$10$ pounds', 'Found by asking the cook for 3 cups']);
   const q = { ask: 'How many edges?', right: 'n times n minus 1 divided by 2', wrong: ['5', '6', '7'], why: 'So.' };
@@ -471,11 +492,15 @@ test('a question that leans on an earlier one is answered with that one beside i
   for (const text of alone) assert.deepEqual(leansOn([list[0], { number: '2', text }]), ['', ''], text);
   const { messages } = askAnswer({ question: list[1].text, intro: '', before: got[1], name: 'Kettles' });
   assert.match(messages[0].parts[0].text, /^THE EARLIER QUESTION[^\n]*\n1\. A kettle holds/);
+  // What it came to goes along, when that is known.
+  const known = withAnswers(got[2], [{ text: list[0].text, final: '$2$ litres' }, { text: list[1].text, final: '' }, { text: 'Another question.', final: '9' }]);
+  assert.equal(known, `${list[0].text}\n\nITS ANSWER, WHICH IS RIGHT: $2$ litres\n\n${list[1].text}`);
   assert.equal(muses('So it is 4. Wait, let me check.') && muses('Is it full? No, it is not.'), true);
   assert.equal(shown('**2. In the same kettle, how long does it take?**\n\nIt takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n**Answer:** 4');
   assert.equal(shown('It takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n**Answer:** 4');
   assert.equal(shown('Here are the worked solutions for the problems.\n\n### Problem 2\n\nIt takes 4 minutes.\nANSWER: 4'), 'It takes 4 minutes.\n**Answer:** 4');
   assert.equal(level('Edges $s_a = 3$, $a_{bc}$ and $x_i$.', 'Edges sa = 3, abc and x_{i}.'), 'Edges $sa = 3$, $abc$ and $x_i$.');
+  assert.equal(level('There is one when $n$ is $^{+}$even.', 'There is one when n is\neven.'), 'There is one when $n$ is even.');
   assert.equal(level('$x_1 + s_a$', 'x1 + s_{a}, sa'), '$x_1 + s_a$');
   assert.equal(muses('Let us wait for 5 minutes. Let $x$ be the time.'), false);
 });
@@ -520,6 +545,7 @@ test('two quiz questions that ask the same are seen, and a reason says nothing a
   assert.equal(sameIdea(q('What marks the change from a cold kettle to a boiling kettle?', 'Bubbles rise'), q('Which event marks the change from a cold kettle to a boiling kettle in a kitchen?', 'Bubbles rise to the top of the water')), true);
   assert.equal(sameIdea(q('Ann boils 0.4 litres and Ben boils 0.7 litres of water. How much is that?', '1.1'), q('Ann boils 0.4 litres and Ben boils 0.7 litres of water. Who boils more?', 'Ben')), true);
   assert.equal(sameIdea(q('Ann boils 0.4 litres and Ben boils 0.7 litres of water. How much is that?', '1.1'), q('Ann boils 0.2 litres and Ben boils 0.7 litres of water. How much is that?', '0.9')), false);
+  assert.equal(sameIdea(q('Which condition must hold for the kettle method to guarantee hot tea?', 'The water is boiling'), q('What must be true about water for the kettle method to guarantee that tea is really hot?', 'The water must be boiling or hotter.')), true);
   assert.equal(onlyRight(q('How hot?', '10', 'Four and six make 10. 12 counts a cup twice. The other options are guesses.')), 'Four and six make 10.');
   assert.equal(onlyRight(q('How hot?', '10', 'The choice is easy.')), 'The choice is easy.');
   assert.equal(tidyQuiz(q('How hot?', '10', 'The text states that water boils at 100.')).why, 'Water boils at 100.');

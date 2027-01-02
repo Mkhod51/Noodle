@@ -8,6 +8,8 @@ const QUIET = 120000;
 // Room for the instructions, a page and a few messages. More would only take more memory.
 const ROOM = 8192;
 const LONGEST = 1024;
+// Kept back for the reply when it thinks first.
+const REPLY = 1500;
 // How many texts are compared in one go.
 const BATCH = 16;
 
@@ -120,16 +122,18 @@ function createEngine({ bin, model, spawn, part = 'model', fetch = globalThis.fe
 
     // Calls onText with each piece as it arrives. The answer says how it ended.
     // Setting up a module also uses these: `schema` is the shape the reply must have, `most` how long it may be,
-    // `start` is what the reply already starts with, for the model to carry on from, `seed` asks for a different try, and `letters` asks how likely each first word was, as { A: -0.1, ... }.
-    ask: (id, { system, messages, start, schema, most, seed, letters }, onText) => work(id, async (now, signal, wait) => {
+    // `start` is what the reply already starts with, for the model to carry on from, `think` lets it think first, which is never shown, `seed` asks for a different try, and `letters` asks how likely each first word was, as { A: -0.1, ... }.
+    ask: (id, { system, messages, start, schema, most, seed, letters, think }, onText) => work(id, async (now, signal, wait) => {
       const res = await now.post('/v1/chat/completions', {
         messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages.map(say), ...(start ? [{ role: 'assistant', content: start }] : [])],
         stream: true, ...(seed ? { temperature: 0.7, top_p: 0.95, top_k: 20, min_p: 0 } : { temperature: 0 }), max_tokens: most || LONGEST,
         ...(seed && { seed }),
         ...(schema && { response_format: { type: 'json_schema', json_schema: { schema } } }),
         ...(letters && { logprobs: true, top_logprobs: 12 }),
-        // Thinking first would take this small model a minute or more.
-        chat_template_kwargs: { enable_thinking: false },
+        // Thinking first takes this small model minutes, so nobody who is waiting gets it.
+        chat_template_kwargs: { enable_thinking: !!think },
+        // It has to stop in time to write the reply, or there is none.
+        ...(think && { reasoning_budget_tokens: Math.max(0, (most || LONGEST) - REPLY), reasoning_budget_message: '\nThat is enough thinking. I will write the answer now.\n' }),
       }, signal);
       // The conversation no longer fits.
       if (res.status === 400) return { ok: false, why: 'full' };

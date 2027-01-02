@@ -118,6 +118,8 @@ export function sameIdea(one, two) {
   // The same made-up story, with the same numbers in it.
   const [n, m] = [numbers(a.ask), numbers(b.ask)];
   if (n.size > 1 && n.size === m.size && [...n].every((d) => m.has(d)) && share >= 0.5) return true;
+  // Nearly the same question, with nearly the same answer.
+  if (x.size >= 4 && share >= 0.65 && within(a.right, b.right) >= 0.5 && Math.min(gist(a.right).size, gist(b.right).size) > 1) return true;
   const longer = Math.min(gist(a.right).size, gist(b.right).size) > 1 && within(a.right, b.right) === 1;
   if (plain(a.right) === plain(b.right) || equal(a.right, b.right) || longer) return share >= 0.5;
   return x.size > 2 && share === 1 && !/\b(following|statements?)\b/i.test(`${a.ask} ${b.ask}`) && !/\d/.test(`${a.right}${b.right}`);
@@ -156,10 +158,10 @@ const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incor
   .replace(/^(.*\d.*?),? (?:which (?:is|was) )?(?:found|calculated|obtained|computed|worked out) (?:by|from|using|as) .{8,}$/, '$1').replace(/^The [a-z ]{3,40} (?:is|are) (?=[-\d$][^,;]{0,40}$)/, '');
 // A name with an index, such as K_4 or a_{ij}, in the middle of a sentence and without its dollars.
 const indexed = (words) => powers(words).split(/(\$\$[^$]*\$\$|\$[^$]*\$|`[^`]*`)/).map((part, k) => (k % 2 ? part : part.replace(/(?<![\w\\{^])([A-Za-z](?:_(?:[A-Za-z\d]|\{[\w, ]{1,8}\}))+)(?![\w{}^(])/g, '$$$1$$'))).join('');
-const tidyChoice = (choice) => indexed(dollars(noReason(line(choice))));
+const tidyChoice = (choice) => indexed(dollars(noReason(line(choice)).replace(/^([-\d.,]*\d)\.$/, '$1')));
 // When the right one is only a number or a formula, a wrong one is too, without the words after it.
 const wordless = (choice) => !/[a-z]{3,}/i.test(choice.replace(/\$[^$]*\$|\\[a-z]+/gi, '').replace(NAMED, ''));
-const noWords = (choice) => choice.replace(/^(\$[^$]+\$|[^\s,;:(]+)\s*(?:[,;:(]|\s[-–—]\s)\s*[a-z]{2,}\s.{8,}$/i, '$1');
+const noWords = (choice) => choice.replace(/^(\$[^$]+\$|[^\s,;:(]+)\s*(?:[,;:(]|\s[-–—]\s|(?=\b(?:because|since)\b))\s*[a-z]{2,}\s.{8,}$/i, '$1');
 // Some write the choices, and even the answer, inside the question as well.
 const noChoices = (ask) => ask.replace(/(\S.{15,}?)\s*\b(?:Choices|Options|(?:Right |Correct )?[Aa]nswers?|Why|Explanation)\s*:.*$/, '$1');
 // A student who reads the reason isn't looking at the text it was written from.
@@ -172,7 +174,14 @@ export function onlyRight(q) {
   const kept = said.filter((s) => !/\b(?:choices?|options?|incorrect|distractors?|other answers?|the others?)\b/i.test(s) && (plain(s).includes(plain(q.right)) || !others.some((c) => plain(s).includes(c))));
   return kept.length ? kept.join(' ') : said[0] || '';
 }
-export const tidyQuiz = (q) => ({ ask: indexed(noChoices(line(q.ask))), right: tidyChoice(q.right), wrong: q.wrong.map((c) => tidyChoice(wordless(q.right) ? noWords(line(c)) : c)), why: indexed(ownWords(line(q.why))) });
+// "Six, because every pair is joined" beside "Four, since there are four corners": the numbers are enough, and the reasons tell.
+function bareChoices(q) {
+  const all = [q.right, ...q.wrong].map((c) => /^(.{1,80}?),? (?:because|since) .{8,}$/.exec(line(c))?.[1]);
+  if (q.wrong.length < 3 || all.some((c) => !c) || new Set(all.map(plain)).size < all.length) return q;
+  return { ...q, right: all[0], wrong: all.slice(1) };
+}
+export const tidyQuiz = (given) => tidied(bareChoices(given));
+const tidied = (q) => ({ ask: indexed(noChoices(line(q.ask))), right: tidyChoice(q.right), wrong: q.wrong.map((c) => tidyChoice(wordless(q.right) ? noWords(line(c)) : c)), why: indexed(ownWords(line(q.why))) });
 
 // The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
 // the question often says something false about the other choices.
@@ -219,8 +228,10 @@ export function invents(typedOut, raw) {
   return said.filter((word) => !had.includes(word)).length > 3 + said.length * 0.15;
 }
 
+// A raised sign with nothing under it, "is $^{+}$even", that the page doesn't have.
+const strays = (typedOut, raw) => typedOut.replace(/\$\^\{?([-+*])\}?\$(?=[A-Za-z])/g, (all, sign) => (raw.includes(`^{${sign}}`) ? all : ''));
 // Two letters side by side, such as the edge sa, that were typed out as s with a small a, though the page has them level.
-export const level = (typedOut, raw) => typedOut.replace(/(?<![\\\w])([A-Za-z])_(?:\{([A-Za-z]{1,2})\}|([A-Za-z]))(?![\w}])/g, (all, a, b, c) => (new RegExp(`(?<![A-Za-z])${a}${b ?? c}(?![A-Za-z])`).test(raw) && !raw.includes(`${a}_{${b ?? c}}`) ? `${a}${b ?? c}` : all));
+export const level = (typedOut, raw) => strays(typedOut, raw).replace(/(?<![\\\w])([A-Za-z])_(?:\{([A-Za-z]{1,2})\}|([A-Za-z]))(?![\w}])/g, (all, a, b, c) => (new RegExp(`(?<![A-Za-z])${a}${b ?? c}(?![A-Za-z])`).test(raw) && !raw.includes(`${a}_{${b ?? c}}`) ? `${a}${b ?? c}` : all));
 
 export const askPick = (subs, question) => ({
   kind: 'pick',
@@ -267,16 +278,20 @@ export function leansOn(list) {
   }
   return out;
 }
+// The same with what those questions came to, so that it isn't all worked out again. `earlier` is [{ text, final }].
+export const withAnswers = (before, earlier) => earlier.reduce((words, { text: asked, final }) => (asked && final && words.includes(asked) ? words.replace(asked, () => `${asked}\n\nITS ANSWER, WHICH IS RIGHT: ${final.slice(0, 400)}`) : words), before);
 // Everything a question may need that isn't in it.
 export const around = (intro, before) => [intro && `THE TOP OF THE SHEET, IN CASE THE QUESTION NEEDS IT\n${intro.slice(0, 1200)}`, before && `THE EARLIER QUESTION IT REFERS TO. DO NOT ANSWER THIS ONE\n${before}`].filter(Boolean).join('\n\n');
 
 const labels = (parts) => parts.map((p) => `(${p})`).join(', ').replace(/, (?=[^,]*$)/, ' and ');
-export const askAnswer = ({ question, intro, before, name, pages, parts = [], all = true, seed }) => ({
-  kind: 'answer',
+export const askAnswer = ({ question, intro, before, name, pages, notes, think, parts = [], all = true, seed }) => ({
+  kind: think ? 'think' : 'answer',
   system: (pages ? 'You write model answers for a university student. Answer in one to three short paragraphs that make the point and give the evidence for it. ' : 'You write worked answers for a university student. Show each step briefly. ') + 'When it asks you to show, prove or explain something, give one short, complete argument and stop.' + (pages ? ' Go by the facts given first wherever they cover it, and name the people and sources they name. Write as somebody who knows this, and never mention the facts, a text or a course.' : '') + ' Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line' + (pages && !parts.length ? ', in one sentence of at most 25 words.' : '.') + (/```|\b(?:code|program|programme|python|java(?:script)?|haskell|sql)\b/i.test(question) ? ' Program code goes between lines of ```, with its indents.' : ''),
-  messages: say(`${pages ? `FACTS TO GO BY\n${pages}\n\n` : ''}${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}${before ? '\n\nAnswer only this question, not the earlier one.' : ''}`),
-  most: parts.length > 2 ? 2400 : 1700,
+  messages: say(`${pages ? `FACTS TO GO BY\n${pages}\n\n` : notes ? `FROM THE LECTURE NOTES, WHICH MAY HELP\n${notes}\n\n` : ''}${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}${before ? '\n\nAnswer only this question, not the earlier one.' : ''}`),
+  // For a think, as much as there is room for with the question. A later try gets more than the first, which may have run out.
+  most: think ? 5800 : parts.length > 2 || seed ? 2600 : 1700,
   seed,
+  ...(think && { think }),
 });
 
 // Thinking out loud, which a worked answer shouldn't have in it.
