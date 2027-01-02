@@ -9,8 +9,8 @@ import { parseQuiz } from '../../quiz.js';
 import * as w from './writing.js';
 
 const ROUNDS = 3;
-// The tries each quiz question has to pass. One try catches 24 of 33 bad questions and loses 4 of 72 good ones. Three catch
-// 27 and lose 6, and a good one lost is only written again.
+// The tries each quiz question has to pass. On 162 questions marked by hand, three catch 37 of the 44 bad ones and lose 8 of
+// the 118 good ones, and a good one lost is only written again. With quizFault() they catch 41 and lose 16.
 const TRIES = [undefined, 1, 2];
 const subsOf = (mod) => mod.topics.flatMap((t) => t.subtopics);
 const place = (mod, id) => subsOf(mod).find((s) => s.id === id);
@@ -25,6 +25,7 @@ const quiz = {
     const file = `quiz/${sub.id}.md`;
     const old = parseQuiz(await textOf(file)).map(shapeOf);
     const passes = async (q) => {
+      if (w.quizFault(q, maths)) return false;
       for (const seed of TRIES) { const said = await talk.reply(w.askCheck(q, seed)); if (!said.ok || !w.passes(q, said.text, seed)) return false; }
       return true;
     };
@@ -38,9 +39,11 @@ const quiz = {
       const got = await talk.shaped(w.askQuiz({ ...sub, pages, had, seed: 20 + round }));
       for (const q of (got || []).map(w.tidyQuiz)) {
         had.push(q);
-        if (good.length < 3 && !w.quizFault(q, maths) && !good.some((x) => x.ask === q.ask) && await passes(q)) good.push(q);
+        if (good.length < 3 && !good.some((x) => x.ask === q.ask) && await passes(q)) good.push(q);
       }
     }
+    say(`Explaining the answers in the quiz on ${sub.name}`);
+    for (const q of good) { const why = w.tidyQuiz({ ...q, why: await talk.written(w.askWhy(q), q.why) }).why; if (!w.quizFault({ ...q, why }, maths)) q.why = why; }
     return {
       gone,
       change(now) {
@@ -48,7 +51,7 @@ const quiz = {
         if (!there) return;
         delete there.unchecked;
         // An empty file is read as a subtopic without a quiz.
-        if (gone.length || good.length !== old.length) now.texts[file] = good.length ? `${w.quizText(good)}\n` : '\n';
+        now.texts[file] = good.length ? `${w.quizText(good)}\n` : '\n';
         if (!good.length) now.setup.checks = [...(now.setup.checks || []), { where: mod.code, text: `No quiz question on ${sub.name} passed its check, so it has no quiz.` }];
       },
     };

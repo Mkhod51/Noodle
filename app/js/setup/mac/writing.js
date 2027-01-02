@@ -59,22 +59,34 @@ export function passes(q, reply, seed) {
   return said !== undefined && [...new Set(said.match(/\b[A-D]\b/g) || [])].join('') === LETTERS[place(q, seed)];
 }
 
-const PAGE = /\b(in the (?:\w+ ){0,3}(?:example|scenario)|the example|example provided|according to|the text|as described|described above|the lecture|the pages|the notes|the slides?)\b/i;
+// Leans on something only the pages show.
+const PAGE = /\b(the|this|our|above|previous|provided|given)\s+([\w'’-]+\s+){0,5}(example|scenario|case study|text|passage|lecture|notes?|pages?|slides?|table|figure)\b|\b(theorem|example|definition|figure|table|section)\s+\d|\b(as described|described above|as (shown|defined|discussed) (in|above)|example provided|according to)\b/i;
 const THINKING = /\bwait,|\b(let me|let's|correction|re-?calculate|none of the options|but the question asks)\b/i;
 const plain = (s) => s.toLowerCase().replace(/\s+|\$|\\left|\\right|\.$/g, '');
-// "\frac{1}{2}" and "0.5" are the same choice.
-function worth(s) {
-  const t = s.replace(/\$/g, '').trim().replace(/\\d?frac\{(-?[\d.]+)\}\{([\d.]+)\}/g, '$1/$2');
-  const m = /^(-?\d+(?:\.\d+)?)(?:\s*\/\s*(\d+(?:\.\d+)?))?$/.exec(t);
-  return m ? Number(m[1]) / Number(m[2] || 1) : null;
+// What a choice that is only numbers comes to, or null: "\frac{1}{2}", "0.5", "50\%" and "1 - 0.5" are the same choice.
+export function worth(s) {
+  let t = s.replace(/\\\$|\$|,(?=\d{3})|\\,|\s*\b(dollars|percent)\b/g, '').trim().replace(/−/g, '-').replace(/×|\\times|\\cdot/g, '*');
+  const percent = /%$/.test(t);
+  t = t.replace(/[%\\\s]+$/, '').replace(/\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}/g, '(($1)/($2))').replace(/\^\{([^{}]+)\}/g, '^($1)');
+  const parts = t.match(/\d+(?:\.\d+)?|[-+*/()^]|\S/g) || [];
+  let at = 0;
+  const sum = () => { let v = product(); while ('+-'.includes(parts[at] || '?')) v = parts[at++] === '+' ? v + product() : v - product(); return v; };
+  const product = () => { let v = signed(); while ('*/'.includes(parts[at] || '?')) v = parts[at++] === '*' ? v * signed() : v / signed(); return v; };
+  const signed = () => (parts[at] === '-' ? (at += 1, -signed()) : parts[at] === '+' ? (at += 1, signed()) : power());
+  const power = () => { const v = one(); return parts[at] === '^' ? (at += 1, v ** signed()) : v; };
+  const one = () => { const p = parts[at++]; if (p !== '(') return p && /^\d/.test(p) ? Number(p) : NaN; const v = sum(); return parts[at++] === ')' ? v : NaN; };
+  const v = sum();
+  return at === parts.length && Number.isFinite(v) ? v / (percent ? 100 : 1) : null;
 }
+// Wrong choices that are equal to each other do no harm.
+const alsoRight = (q) => { const right = worth(q.right); return right !== null && q.wrong.map(worth).some((v) => v !== null && Math.abs(v - right) < 1e-9); };
 
 // What can be seen to be wrong with a quiz question without knowing the subject. `maths` is mathsProblems.
 export function quizFault(q, maths) {
   const all = [q.right, ...q.wrong];
   const same = (list_) => new Set(list_).size < list_.length;
   if (!q.ask || !q.why || all.some((c) => !c)) return 'empty';
-  if (same(all.map(plain)) || same(all.map(worth).filter((v) => v !== null))) return 'same';
+  if (same(all.map(plain)) || alsoRight(q)) return 'same';
   if (PAGE.test(q.ask)) return 'page';
   if (THINKING.test(`${q.ask} ${q.why}`)) return 'thinking';
   if ([q.ask, q.why, ...all].some((t) => bare(t) || maths(t).length)) return 'maths';
@@ -90,6 +102,15 @@ function dollars(choice) {
   return /[a-z]{3,}/i.test(words) ? choice : `$${choice}$`;
 }
 export const tidyQuiz = (q) => ({ ask: line(q.ask), right: dollars(line(q.right)), wrong: q.wrong.map((c) => dollars(line(c))), why: line(q.why) });
+
+// The reason shown after answering, written by someone who sees only the question and its right answer. The one written with
+// the question often says something false about the other choices.
+export const askWhy = (q) => ({
+  kind: 'why',
+  system: 'A student has just answered a quiz question. Explain in one or two short sentences why the given answer is right. Give only the reason or the calculation that leads to the answer. Do not mention the other choices, the notes, or any example that is not in the question. Write maths as LaTeX between single dollar signs.',
+  messages: say(`Question: ${q.ask}\n\nRight answer: ${q.right}`),
+  most: 250,
+});
 export const quizText = (list_) => list_.map((q) => `? ${q.ask}\n+ ${q.right}\n${q.wrong.map((w) => `- ${w}`).join('\n')}\n= ${q.why}`).join('\n\n');
 
 // ---------- Questions ----------

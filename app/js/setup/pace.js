@@ -4,10 +4,10 @@ import { timeLeft } from '../settings.js';
 import { pairOf } from './steps.js';
 
 // Seconds on one Mac. Only how they compare matters, until a kind has been timed here.
-const USUAL = { page: 35, name: 4, topic: 3, quiz: 16, examples: 10, typed: 8, pick: 4, again: 2, answer: 18, game: 3, check: 8, same: 1.5 };
+const USUAL = { page: 35, name: 4, topic: 3, quiz: 16, examples: 10, typed: 8, pick: 4, again: 2, answer: 18, game: 3, check: 8, why: 3, same: 1.5 };
 const ENOUGH = 3;
 // What one question to check, or one subtopic's quiz, takes: three questions, three tries each, and now and then a new one.
-const CHECKING = { quiz: { check: 8, quiz: 0.5 }, answer: { answer: 1.2, same: 1.2 } };
+const CHECKING = { quiz: { check: 8, quiz: 0.5, why: 3 }, answer: { answer: 1.2, same: 1.2 } };
 
 // `kept` is what earlier runs found, { kind: [times, seconds] }, and keep(now) saves it.
 export function createPace(kept = {}, keep = () => {}) {

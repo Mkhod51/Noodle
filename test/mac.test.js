@@ -105,7 +105,10 @@ test('a quiz question has to make sense, and be got right by a try that can’t 
   const fault = (more) => quizFault({ ...good, ...more }, mathsProblems);
   assert.equal(fault({}), null);
   assert.equal(fault({ wrong: ['$\\frac{8}{2}$', '$5$', '$6$'] }), 'same');
-  assert.equal(fault({ ask: 'What is the answer in the example?' }), 'page');
+  // Worked out, two choices can be the same. It only matters when one of them is the right one.
+  for (const same of ['$2^{2}$', '$5 - 1$', '$400\\%$', '$(1 + 1) \\times 2$']) assert.equal(fault({ wrong: [same, '$5$', '$6$'] }), 'same', same);
+  assert.equal(fault({ wrong: ['$\\frac{1}{2}$', '$0.5$', '$x^2$'] }), null);
+  for (const ask of ['What is the answer in the example?', 'What does Theorem 3.1 say?', 'How many cups are in the table?']) assert.equal(fault({ ask }), 'page', ask);
   assert.equal(fault({ why: 'It is 5. Wait, no.' }), 'thinking');
   assert.equal(fault({ right: '$\\frac{4$' }), 'maths');
   // Maths without its dollars would show as it is typed. A choice that is nothing else gets them, and a sentence is written again.
@@ -157,6 +160,7 @@ function start(answer = () => undefined) {
       if (system.startsWith('You name lectures')) return { ok: true, text: '{"topic":"Tea"}' };
       if (system.startsWith('You write quizzes')) return { ok: true, text: JSON.stringify([1, 2, 3].map((n) => ({ ...good, ask: `What is ${body.seed || ''}${n}?` }))) };
       if (system.startsWith('You check')) return { ok: true, text: `CORRECT: ${/([A-D])\. \$4\$/.exec(user)[1]}` };
+      if (system.startsWith('A student has just')) return { ok: true, text: 'Two and two make four.' };
       if (system.startsWith('You type out')) return { ok: true, text: `Typed: ${user}` };
       if (system.startsWith('You file')) return { ok: true, text: `{"best":${is(user) ? 1 : 0},"second":${is(user) ? 0 : 1}}` };
       if (system.startsWith('You write worked')) return { ok: true, text: 'Look at it.\nANSWER: $4$' };
@@ -326,6 +330,13 @@ test('a quiz question has to pass every try, with its choices in a different ord
   await runner.start('M1');
   assert.ok(places.size >= 3);
   assert.deepEqual(found.find((f) => f.kind === 'quiz').gone, ['What is 2?']);
+});
+
+test('a question that passes gets a new explanation, unless the new one can’t be shown', async () => {
+  const { saved, runner } = start((system, user) => (system.startsWith('A student has just') && /What is 2\?/.test(user) ? { ok: true, text: 'Wait, $\\frac{4$ is right.' } : undefined));
+  await runner.start('M1');
+  const quiz = parseQuiz(saved.texts['quiz/t01-01.md']);
+  assert.deepEqual(quiz.map((q) => q.why), ['Two and two make four.', good.why, 'Two and two make four.']);
 });
 
 test('the time left goes down as it works, and the percentage only goes up', async () => {
