@@ -210,7 +210,7 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     if (solved) return { text: solved, check: false };
     for (const seed of [undefined, 11]) {
       const got = await reply(w.askAnswer({ question, intro, before, name, seed }));
-      const text = got.ok ? w.safe(w.shown(got.text)) : '';
+      const text = got.ok ? w.safe(w.shown(got.text, question)) : '';
       if (text && w.finalOf(got.text) && !maths(text).length) return { text, check: true };
     }
     return null;

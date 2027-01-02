@@ -246,14 +246,14 @@ export const around = (intro, before) => [intro && `THE TOP OF THE SHEET, IN CAS
 
 export const askAnswer = ({ question, intro, before, name, seed }) => ({
   kind: 'answer',
-  system: 'You write worked answers for a university student. Show each step briefly. Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line.',
+  system: 'You write worked answers for a university student. Show each step briefly. When it asks you to show, prove or explain something, give one short, complete argument and stop. Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line.',
   messages: say(`${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}`),
   most: 1700,
   seed,
 });
 
 // Thinking out loud, which a worked answer shouldn't have in it.
-export const muses = (answer) => /\bwait\b[,.!]|\bhmm+\b|\b(?:let me|let's|let us)\s+(?:re-?\w+|check|test|try|double)\b|\bre-?(?:evaluate|examine|calculate|read)\b|\bactually,|\bon second thought|\?\s*(?:No|Yes)\b/i.test(answer);
+export const muses = (answer) => /\bwait\b[,.!]|\bhmm+\b|\b(?:let me|let's|let us)\s+(?:re-?\w+|check|test|try|double)\b|\bre-?(?:evaluate|examine|calculate|read)\b|\bactually,|\bon second thought|\bmore directly,|\b(?:simpler|easier|better|cleaner) (?:argument|way|approach) is\b|\?\s*(?:No|Yes)\b/i.test(answer);
 export const askTidy = ({ question, answer }) => ({
   kind: 'answer',
   system: 'You tidy worked answers for a university student. Write the same answer again as short, clean steps that lead straight to the result. Leave out wrong turns, doubts, questions to yourself and anything that is not needed. Keep every result and the final answer exactly as they are. Maths is LaTeX between single dollar signs. The last line must be "ANSWER:" followed by the final answer on that same line.',
@@ -272,7 +272,13 @@ const FINAL = /^[ *_#]*ANSWER[ *_]*:[ *_]*/gm;
 export const finalOf = (answer) => { const at = [...answer.matchAll(FINAL)].at(-1); return at ? answer.slice(at.index + at[0].length).trim() : ''; };
 // As the student sees it: the last line without the word that marked it.
 const SHOWN = '**Answer:** ';
-export const shown = (answer) => answer.replace(FINAL, () => SHOWN);
+// `question` is given to leave out a first line that only says the question again.
+export const shown = (answer, question = '') => {
+  const text = answer.replace(FINAL, () => SHOWN);
+  const bones = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const [first] = text.trimStart().split('\n');
+  return bones(first).length > 12 && bones(question).includes(bones(first)) ? text.trimStart().slice(first.length).trimStart() : text;
+};
 export const finalShown = (answer) => (answer.includes(SHOWN) ? answer.slice(answer.lastIndexOf(SHOWN) + SHOWN.length).trim() : '');
 
 // ---------- Making text safe to keep ----------

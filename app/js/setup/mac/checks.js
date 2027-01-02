@@ -70,7 +70,7 @@ const answer = {
     const tries = [{ text: saved.answer, final: w.finalShown(saved.answer) }];
     const again = async (seed) => {
       const got = await talk.reply({ ...w.askAnswer({ question: saved.question, intro, before, name: sub.name }), seed });
-      const text = got.ok ? w.safe(w.shown(got.text)) : '';
+      const text = got.ok ? w.safe(w.shown(got.text, saved.question)) : '';
       return { text, final: text && !maths(text).length ? w.finalOf(got.text) : '' };
     };
     const same = async (a, b) => {
@@ -89,7 +89,7 @@ const answer = {
     if (text && (w.muses(text) || text.length > 2500)) {
       say(`Tidying the answer to ${q.source}`);
       const got = await talk.reply(w.askTidy({ question: saved.question, answer: text }));
-      const clean = got.ok ? w.safe(w.shown(got.text)) : '';
+      const clean = got.ok ? w.safe(w.shown(got.text, saved.question)) : '';
       if (clean && !w.muses(clean) && !maths(clean).length && await same(tries[use], { final: w.finalOf(got.text) })) text = clean;
     }
     return {

@@ -443,5 +443,7 @@ test('a question that leans on an earlier one is answered with that one beside i
   const { messages } = askAnswer({ question: list[1].text, intro: '', before: got[1], name: 'Kettles' });
   assert.match(messages[0].parts[0].text, /^THE EARLIER QUESTION[^\n]*\n1\. A kettle holds/);
   assert.equal(muses('So it is 4. Wait, let me check.') && muses('Is it full? No, it is not.'), true);
+  assert.equal(shown('**2. In the same kettle, how long does it take?**\n\nIt takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n**Answer:** 4');
+  assert.equal(shown('It takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n**Answer:** 4');
   assert.equal(muses('Let us wait for 5 minutes. Let $x$ be the time.'), false);
 });
