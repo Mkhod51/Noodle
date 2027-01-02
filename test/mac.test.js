@@ -432,6 +432,7 @@ test('numbered equations, questions in a grid, parts with no number of their own
   assert.equal(found(...grid), '1 2 3 4 5 6 7 8 9 10');
   assert.deepEqual(findQuestions(page(...grid))[1].lines, [3, 4]);
   assert.equal(found([60, 60, '1(a) Boil a kettle.'], [60, 80, '1(b) Explain the steam.'], [60, 100, '2(a) Boil another.'], [60, 120, '2(b) Compare them.'], [60, 140, '3 Describe a kettle.']), '1 2 3');
+  assert.equal(found([60, 60, '1. B'], [77, 80, '2. C, because a kettle is red.'], [77, 100, '3. B'], [77, 120, '4. A']), '1 2 3 4');
   assert.equal(found([60, 60, 'Exercise A'], [60, 80, 'Boil a kettle.'], [60, 100, 'Exercise B'], [60, 120, 'Boil another.']), 'A B');
   assert.deepEqual(findQuestions(page([60, 60, '1. Boil a kettle.'], [60, 80, '2. Boil another.'], [60, 100, 'References'], [60, 120, '[1] Kettles, 2020.']))[1].lines, [2]);
 });

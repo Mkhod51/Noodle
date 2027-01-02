@@ -292,6 +292,9 @@ export function mainQuestions(all) {
         else if (!run.length && !runs.length && f.last < 100) run = [f];
       }
       if (run.length) runs.push(run);
+      // The first is often not indented when the others are.
+      const ahead = runs[0]?.[0].last === 2 && found.findLast((f) => f.last === 1 && f.i < runs[0][0].i && Math.abs(f.x - runs[0][0].x) < 30);
+      if (ahead) runs[0].unshift(ahead);
       const opens = new Set(headed.map((i) => runs.find((r) => r[0].i > i && r[0].i < i + 12)).filter(Boolean));
       runs = runs.filter((r) => (r[0].last === 1 ? r.length >= 2 || kind === 'named' || (opens.has(r) && opens.size > 1) : r.length >= 3 && kind !== 'plain' && kind !== 'decimal'));
       if (runs.some((r) => r[0].last === 1)) runs = runs.filter((r) => r[0].last === 1);
