@@ -1,6 +1,6 @@
 // Gets one worked answer from the free model, with an answer to every part of the question, and leaves the judging of it to
 // whoever asked.
-import { oddYear } from './course.js';
+import { oddYear, plainly } from './course.js';
 import { wrongSums } from './sums.js';
 import * as w from './writing.js';
 
@@ -47,6 +47,7 @@ async function whole({ reply, maths }, ask, seed) {
   const one = async (only) => {
     const got = await reply(w.askAnswer({ ...ask, parts: only, all: only.length === parts.length, seed }));
     if (got.ok) got.text = oneLast(got.text, only);
+    if (got.ok && ask.pages) got.text = plainly(got.text);
     const text = got.ok ? firstNamed(w.safe(w.shown(got.text, ask.question)), only) : '';
     // With an earlier question beside it, some answer that one first and call this one (c).
     const other = ask.before && !parts.length && missingParts(text, ['a', 'b']).length < 2;

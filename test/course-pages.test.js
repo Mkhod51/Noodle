@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { courseOn, nearest, oddYear, quotesPages, stretches, wordy } from '../app/js/setup/mac/course.js';
+import { courseOn, nearest, oddYear, plainly, quotesPages, stretches, wordy } from '../app/js/setup/mac/course.js';
 import * as w from '../app/js/setup/mac/writing.js';
 
 test('a question of words is told from a sum, a proof or code', () => {
@@ -36,9 +36,16 @@ test('a year that is nowhere in the pages is noticed', () => {
   assert.deepEqual(['It burned in 1349.', 'It burned in 1348.', 'It cost 1,348 coins, or 1348.5.', 'About 2400 of them.'].map((t) => oddYear(t, from)), [false, true, false, false]);
 });
 
+test('where an answer has something from is left out of it', () => {
+  assert.equal(plainly('As noted in the course material, it came first to ports. The text explicitly states that wages rose, and the text notes that prices did too.\n\nAccording to the provided text, the miller left.'),
+    'It came first to ports. Wages rose, and prices did too.\n\nThe miller left.');
+  const kept = 'The chronicle states that the gates were shut. According to Source B, mills stood still.';
+  assert.equal(plainly(kept), kept);
+});
+
 test('an answer that talks about the pages it was given is noticed', () => {
-  for (const t of ['Based on the provided text, wages rose.', 'The text states that labour was scarce.', 'The course explains that ports came first.', 'As described in the course summary, they walked.']) assert.ok(quotesPages(t), t);
-  for (const t of ['The chronicle says the gates were shut.', 'Of course, prices explain little.', 'Write the text on the page.']) assert.ok(!quotesPages(t), t);
+  for (const t of ['Based on the provided text, wages rose.', 'The text states that labour was scarce.', 'The course explains that ports came first.', 'Note that the text links it to trade.', 'As described in the course summary, they walked.']) assert.ok(quotesPages(t), t);
+  for (const t of ['The chronicle says the gates were shut.', 'Of course, prices explain little.', 'He tore the pages out over the course of a year.']) assert.ok(!quotesPages(t), t);
 });
 
 test('the pages come before the question, and only when there are some', () => {
@@ -47,7 +54,7 @@ test('the pages come before the question, and only when there are some', () => {
   assert.match(text(w.askCheck(q, 1, 'The town built it.')), /^PAGES\nThe town built it\.\n\nQUESTION\nWho built/);
   assert.match(text(w.askCheck(q, 1)), /^Who built/);
   assert.match(text(w.askWhy(q, 'The town built it.')), /^PAGES\n/);
-  assert.match(text(w.askAnswer({ question: 'Who built it?', pages: 'The town built it.' })), /^PAGES FROM THE COURSE\nThe town/);
+  assert.match(text(w.askAnswer({ question: 'Who built it?', pages: 'The town built it.' })), /^FACTS TO GO BY\nThe town/);
   assert.match(text(w.askAnswer({ question: 'Who built it?' })), /^QUESTION/);
 });
 

@@ -75,5 +75,14 @@ const each = ({ file, pages: [from, to] }) => Array.from({ length: to - from + 1
 // Whether an answer gives a year that nothing it went by has in it. The free model is often a year or two out.
 export const oddYear = (answer, from) => (answer.match(/(?<![\d.,])(?:1\d|20)\d\d(?![\d.]*\d)/g) || []).some((y) => !from.includes(y));
 
-// An answer that talks about the pages it was given, which the student doesn't see: "the provided text states".
-export const quotesPages = (answer) => /\b(?:provided|given|supplied) (?:text|pages?|passage|material|extracts?)\b|\b(?:the|this) (?:text|pages?|passage|extract|course(?: (?:material|text|pages?|notes?|summary))?) (?:\w+ly )?(?:says?|states?|explains?|notes?|mentions?|describes?|indicates?|highlights?)\b|\b(?:according to|based on|(?:stated|described|noted|mentioned|explained|discussed) in) the (?:text|pages?|passage|extract|course)\b|\bcourse (?:material|pages?|summary|text)\b/i.test(answer);
+// The free model keeps saying where it has something from, which the student doesn't see: "The text notes that wages rose". Most of
+// that can go without changing anything else.
+const PLACE = '(?:the|this|these|your) (?:(?:provided|given|supplied|course) )*(?:text|passage|extract|pages?|facts?|notes|material|course|source pack|summary)(?: (?:above|provided|given))?';
+const SAYS = '(?:\\w+ly )?(?:say|state|explain|note|mention|describe|indicate|highlight|show|suggest|emphasi[sz]e)s?';
+const LEAD = new RegExp(`(^|[.!?:]\\s+|\\n\\s*)(?:(?:as (?:\\w+ly )?(?:noted|described|stated|mentioned|explained|discussed|shown|outlined|highlighted|indicated) in|according to|based on) ${PLACE}|as ${PLACE} ${SAYS}),\\s+(\\S)`, 'gi');
+const THAT = new RegExp(`(^|[.!?:]\\s+|\\n\\s*|,\\s+(?:(?:and|but|while|although|whereas|because)\\s+)?)${PLACE} ${SAYS} that (\\S)`, 'gi');
+const starts = (_, before, first) => before + (before.startsWith(',') ? first : first.toUpperCase());
+export const plainly = (answer) => answer.replace(LEAD, starts).replace(THAT, starts);
+
+// What is left of it.
+export const quotesPages = (answer) => /\b(?:provided|given|supplied) (?:text|pages?|passage|material|extracts?)\b|\b(?:the|this) (?:text|passage|extract)\b|\b(?:the|these) pages? (?:\w+ly )?(?:say|state|explain|note|mention|describe|indicate)s?\b|\bthe course (?:\w+ly )?(?:says|states|explains|notes|mentions|describes)\b|\b(?:according to|based on|in) the (?:pages?|course)\b|\bcourse (?:material|pages?|summary|text)\b|\bthe (?:provided |given )?facts (?:above|given|provided|say|state|show)\b|\bsource pack\b/i.test(answer);

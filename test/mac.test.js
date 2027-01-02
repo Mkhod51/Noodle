@@ -212,7 +212,7 @@ function start(answer = () => undefined) {
       if (system.startsWith('A student has just')) return { ok: true, text: 'Two and two make four.' };
       if (system.startsWith('You type out')) return { ok: true, text: `Typed: ${user}` };
       if (system.startsWith('You file')) return { ok: true, text: `{"best":${is(user) ? 1 : 0},"second":${is(user) ? 0 : 1}}` };
-      if (system.startsWith('You write worked')) return { ok: true, text: 'Look at it.\nANSWER: $4$' };
+      if (/^You write (worked|model)/.test(system)) return { ok: true, text: 'Look at it.\nANSWER: $4$' };
       return { ok: true, text: JSON.stringify({ questions: [1, 2, 3].map((n) => `Question ${n} about a ${is(user) ? 'teapot' : 'kettle'} and how to use it`), terms: 'x' }) };
     },
     embed: async (texts) => ({ ok: true, vectors: texts.map((t) => [/kettle/i.test(t) ? 1 : 0, /teapot/i.test(t) ? 1 : 0, 0.5]) }),
@@ -243,7 +243,7 @@ test('a whole module is set up, with the unsure questions left for the student',
   assert.equal(text('sheet-1-2').answer, 'Look at it.\n**Answer:** $4$');
   // Nothing is answered for work that is still to hand in, and nobody is asked to.
   assert.ok(!text('coursework-1-1').answer && !text('coursework-1-1').official);
-  assert.equal(asked.filter((a) => a.startsWith('You write worked')).length, 4);
+  assert.equal(asked.filter((a) => /^You write (worked|model)/.test(a)).length, 4);
 
   choose(saved.mod, saved.setup, 'sheet-1-3', 't01-02', 'What is best?');
   assert.deepEqual(topic.subtopics.map((s) => s.questions.length), [2, 3]);
@@ -266,7 +266,7 @@ test('an official answer with no working gets some, when it comes to the same', 
 test('bad quiz questions are dropped, and answers that don’t agree are pointed out', async () => {
   const { saved, runner } = start((system, user, body) => {
     if (system.startsWith('You check') && !/What is 1\?/.test(user)) return { ok: true, text: 'CORRECT: none' };
-    if (system.startsWith('You write worked')) return { ok: true, text: 'Look at it.\nANSWER: It is hot' + 'ter'.repeat(body.seed || 0) };
+    if (/^You write (worked|model)/.test(system)) return { ok: true, text: 'Look at it.\nANSWER: It is hot' + 'ter'.repeat(body.seed || 0) };
     if (user.includes('RIGHT ANSWER')) return { ok: true, text: 'No', letters: { No: -0.1 } };
     return undefined;
   });
@@ -320,7 +320,7 @@ test('a module can be used before it is checked, and the open subtopic is checke
 
 test('a wrong answer is put right when two other tries agree, and a wrong quiz question is replaced', async () => {
   const { saved, runner, found } = start((system, user, body) => {
-    if (system.startsWith('You write worked')) return { ok: true, text: `Look at it.\nANSWER: ${body.seed ? 5 : 4}` };
+    if (/^You write (worked|model)/.test(system)) return { ok: true, text: `Look at it.\nANSWER: ${body.seed ? 5 : 4}` };
     if (user.includes('RIGHT ANSWER')) { const same = /RIGHT ANSWER\n(\d)[\s\S]*STUDENT'S ANSWER\n(\d)/.exec(user); return { ok: true, letters: same[1] === same[2] ? { Yes: 0 } : { No: 0 } }; }
     if (system.startsWith('You check') && /What is 2\?/.test(user)) return { ok: true, text: 'CORRECT: none' };
     return undefined;
@@ -385,7 +385,7 @@ test('a payoff-table game is worked out with arithmetic, and is not left uncheck
   line.text = was;
   assert.match(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, /The value is \$\\frac\{5\}\{2\}\$/);
   // Only question 3 was asked about, and then again when it was checked.
-  assert.equal(asked.filter((a) => a.startsWith('You write worked')).length, 2);
+  assert.equal(asked.filter((a) => /^You write (worked|model)/.test(a)).length, 2);
 });
 
 test('a quiz question has to pass every try, with its choices in a different order each time', async () => {

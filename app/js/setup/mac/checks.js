@@ -7,7 +7,7 @@
 import { parseQuestion } from '../../markdown.js';
 import { parseQuiz } from '../../quiz.js';
 import { missingParts, partsOf, slips, workOut } from './answering.js';
-import { courseOn, quotesPages } from './course.js';
+import { courseOn, plainly, quotesPages } from './course.js';
 import { wantsCode, withItsCode } from './listings.js';
 import * as w from './writing.js';
 
@@ -103,8 +103,8 @@ const answer = {
     let text = use < 0 ? null : tries[use].text;
     if (text && (w.muses(text) || quotesPages(text) || text.length > 2500)) {
       say(`Tidying the answer to ${q.source}`);
-      const got = await talk.reply(w.askTidy({ question: saved.question, answer: text }));
-      const clean = got.ok ? w.safe(w.shown(got.text, saved.question)) : '';
+      const got = await talk.reply(w.askTidy({ question: saved.question, answer: text, pages }));
+      const clean = got.ok ? w.safe(w.shown(pages ? plainly(got.text) : got.text, saved.question)) : '';
       if (clean && !w.muses(clean) && !quotesPages(clean) && !maths(clean).length && !missingParts(clean, partsOf(saved.question)).length && await same(tries[use], { final: w.finalOf(got.text) })) text = clean;
     }
     return {
