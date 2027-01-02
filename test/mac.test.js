@@ -7,7 +7,7 @@ import { addFiles, emptySetup } from '../app/js/setup/steps.js';
 import { createEngine } from '../app/js/setup/engine.js';
 import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
-import { alike, decide, lookAgain, shared, together, weigh } from '../app/js/setup/mac/matching.js';
+import { alike, decide, lookAgain, placeIn, shared, together, weigh } from '../app/js/setup/mac/matching.js';
 import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
 import { askAnswer, askCheck, finalOf, flat, leansOn, level, mended, muses, passes, quizFault, safe, sameIdea, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
@@ -467,4 +467,11 @@ test('a part the free model left out is asked for by itself', async () => {
   assert.match(asked[0], /Answer all 3 parts, \(a\), \(b\) and \(c\)/);
   assert.match(asked[1], /Answer only part \(c\)/);
   assert.equal(got.text, '(a) A pot.\n(b) It gets hot.\n\n(c) A drawing.\n\n**Answer:** hot (c) drawn');
+});
+
+test('where a sheet is in the module is only known from others with the same name', () => {
+  const sheets = ['Sheet 10', 'Sheet 2', 'Sheet 1', 'Sheet 3'];
+  assert.deepEqual(['Sheet 1', 'Sheet 10'].map((n) => placeIn(n, sheets)), [0.125, 0.875]);
+  assert.equal(placeIn('PS1', ['Coursework 1', 'Exercises2', 'IMG 2041', 'PS1']), null);
+  assert.equal(placeIn('Sheet 1', sheets.slice(0, 3)), null);
 });

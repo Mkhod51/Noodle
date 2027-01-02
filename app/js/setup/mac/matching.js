@@ -34,6 +34,14 @@ export function weigh({ about, examples, words: w, picks = [] }) {
   return a.map((x, k) => WEIGHTS.about * x + WEIGHTS.examples * e[k] + WEIGHTS.words * l[k] + (picks[0] === k ? WEIGHTS.first : 0) + (picks[1] === k && picks[0] !== k ? WEIGHTS.second : 0));
 }
 
+// How far through the module a sheet is, from 0 to 1, going by the others with the same name and another number. Sheets that
+// are named differently, or only a few of them, say nothing about it: null.
+export function placeIn(name, names) {
+  const series = (n) => n.toLowerCase().replace(/\d+/g, '').replace(/\W+/g, ' ').trim();
+  const list = names.filter((n) => /\d/.test(n) && series(n) === series(name)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  return list.length >= 4 && list.includes(name) ? (list.indexOf(name) + 0.5) / list.length : null;
+}
+
 // Lets the questions on one sheet help each other, because a sheet is usually about one or two topics.
 // `topics[k]` is which topic subtopic k is in, counting from 0. `position` is how far through the module the sheet is,
 // from 0 to 1, or null when that says nothing. `alone` is for exams, which cover everything.

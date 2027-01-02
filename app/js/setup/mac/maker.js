@@ -5,7 +5,7 @@ import { titleOf } from '../kinds.js';
 import { workOut } from './answering.js';
 import { solveGame } from './games.js';
 import { asRanges, chapters, findQuestions, findSolutions, halves, isSlides, nameFrom, sections } from './reading.js';
-import { alike, best, decide, LOOKING, lookAgain, shared, together, weigh } from './matching.js';
+import { alike, best, decide, LOOKING, lookAgain, placeIn, shared, together, weigh } from './matching.js';
 import { halt } from './talk.js';
 import * as w from './writing.js';
 
@@ -200,8 +200,8 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
       rows.push(weigh({ about: about.map((v) => alike(asked[i], v)), examples: own.map((list, k) => Math.max(...(list.length ? list : [about[k]]).map((v) => alike(asked[i], v)))), words: shared(q, docs), picks: pick ? [pick.best, pick.second] : [] }));
     }
     const { kind } = setup.files[file];
-    const alikeFiles = Object.keys(setup.files).filter((f) => setup.files[f].kind === kind).sort((a, b) => named(a).localeCompare(named(b), 'en', { numeric: true }));
-    const settled = together(rows, subs.map((s) => s.at), { alone: kind === 'paper', position: alikeFiles.length >= 4 ? (alikeFiles.indexOf(file) + 0.5) / alikeFiles.length : null });
+    const others = Object.keys(setup.files).filter((f) => setup.files[f].kind === kind).map(named);
+    const settled = together(rows, subs.map((s) => s.at), { alone: kind === 'paper', position: placeIn(named(file), others) });
     const out = [];
     for (const [i, row] of settled.entries()) {
       say(`Looking again at question ${i + 1} of ${questions.length}`);
