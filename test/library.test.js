@@ -29,6 +29,12 @@ test('modules are added once, whatever the letter case, and read back in order',
   assert.deepEqual([lib.list().modules.map((m) => m.code), lib.list().broken], [['ZZ 1', 'AA1'], ['BAD']]);
 });
 
+test('a module added again doesn’t get the ticks of the one that was taken away', () => {
+  const { lib } = library();
+  assert.equal(lib.add({ code: 'ZZ1', name: '', used: ['aa1', 'zz1', 'zz1-2'] }).id, 'zz1-3');
+  assert.equal(lib.add({ code: 'zz1', name: '', used: ['zz1'] }).why, 'taken');
+});
+
 test('files are copied in, never replaced, and the same one only once', async () => {
   const { lib, dir } = library();
   lib.add({ code: 'M1', name: '' });

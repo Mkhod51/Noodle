@@ -91,6 +91,9 @@ export function createProgress(data, save, log = () => {}) {
     module: (mod) => tally(mod, mod.subtopics),
     next: (mod) => counted(mod.subtopics).find((s) => !done[id(mod, s)] && !skipped[id(mod, s)]) || null,
 
+    // The modules something is saved for, here or not. One that was taken away keeps its ticks in case it is put back.
+    used: () => [...new Set([...[done, answered, skipped, labels, confidence].flatMap(Object.keys).map((key) => key.split('/')[0]), ...Object.keys(exams)])],
+
     // Until you set a date yourself, the one in the module file is a placeholder.
     exam: (mod) => (exams[mod.id] ? { date: exams[mod.id], placeholder: false } : { date: mod.exam.date, placeholder: !!mod.exam.placeholder }),
     setExam(mod, date) {

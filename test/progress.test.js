@@ -130,3 +130,8 @@ test('ticking a subtopic that better ones have replaced ticks all of them, and c
   assert.equal(p.toggleDone(m, old), false);
   assert.deepEqual(saves.at(-1), ['done', {}]);
 });
+
+test('what is saved for a module is found by its id, whether the module is here or not', () => {
+  const { p } = setup({ done: { 'aa1/t01-01': true }, labels: { 'bb2/q1': 'shaky', 'aa1/q1': 'shaky' }, exams: { cc3: '2027-05-01' } });
+  assert.deepEqual(p.used().sort(), ['aa1', 'bb2', 'cc3']);
+});

@@ -54,7 +54,8 @@ function createLibrary({ dir, unzip, trash, downloads }) {
     return { modules, broken };
   }
 
-  function add({ code, name }) {
+  // `used` are the ids that still have ticks saved, maybe from a module that was taken away. A new one never gets them.
+  function add({ code, name, used = [] }) {
     const clean = String(code || '').trim().replace(/\s+/g, ' ');
     if (!CODE.test(clean)) return { ok: false, why: 'code' };
     // The Mac treats cs101 and CS101 as one folder.
@@ -62,10 +63,12 @@ function createLibrary({ dir, unzip, trash, downloads }) {
     const { modules } = list();
     const slug = clean.toLowerCase().replace(/ /g, '-');
     if (modules.some((m) => m.id === slug)) return { ok: false, why: 'taken' };
+    let id = slug;
+    for (let n = 2; used.includes(id) || modules.some((m) => m.id === id); n += 1) id = `${slug}-${n}`;
     const year = new Date().getFullYear() + (new Date().getMonth() >= 5 ? 1 : 0);
-    const mod = { id: slug, code: clean, name: String(name || '').trim(), position: Math.max(0, ...modules.map((m) => m.position || 0)) + 1, exam: { date: `${year}-05-15`, placeholder: true }, topics: [], files: [] };
+    const mod = { id, code: clean, name: String(name || '').trim(), position: Math.max(0, ...modules.map((m) => m.position || 0)) + 1, exam: { date: `${year}-05-15`, placeholder: true }, topics: [], files: [] };
     write(clean, { mod, setup: { files: {}, checks: [] } });
-    return { ok: true, code: clean, id: slug };
+    return { ok: true, code: clean, id };
   }
 
   function read(code) {

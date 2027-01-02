@@ -52,7 +52,7 @@ const GET = [
 ];
 
 // First how, then a name. The rest is on the module's own setup page.
-export function addView({ go, back, reload, state }) {
+export function addView({ go, back, reload, progress, state }) {
   const main = h('main', { class: 'settings-main' });
   const choose = () => main.replaceChildren(h('section', {}, h('h2', {}, 'How will you get its files?'), soft('Noodle works from your module’s notes, problem sheets and past papers.'),
     h('div', { class: 'get-choices' }, GET.map((w) => h('button', { type: 'button', onclick: () => go({ view: 'add', way: w.id }) }, h('span', {}, h('strong', {}, w.name), h('span', { class: 'soft' }, w.about)), icon('right', 14))))));
@@ -63,7 +63,7 @@ export function addView({ go, back, reload, state }) {
     const why = { code: 'Use letters, numbers, spaces and hyphens for the code, up to 24 of them.', taken: 'You already have a module or folder with that code.' };
     const form = h('form', { class: 'add-form', onsubmit: async (e) => {
       e.preventDefault();
-      const got = await window.noodle.modules.add({ code: code.value, name: name.value });
+      const got = await window.noodle.modules.add({ code: code.value, name: name.value, used: progress.used() });
       problem.hidden = got.ok;
       if (!got.ok) { problem.textContent = why[got.why] || got.error || 'That didn’t work.'; code.focus(); return; }
       await reload();
@@ -585,7 +585,7 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
     timeLeft.textContent = `${sayLeft(time)}.${onMac && mac.later > 60 ? ` Checking it afterwards takes ${sayLeft(mac.later).replace(/ left$/, '').replace(/^./, (c) => c.toLowerCase())}, and you can use the module meanwhile.` : ''}`;
     const topics = now.mod.topics.filter((t) => !t.basic);
     const subs = topics.flatMap((t) => t.subtopics);
-    status.textContent = subs.length ? `${plural(subs.length, 'subtopic')}, ${plural(subs.reduce((n, s) => n + s.questions.length, 0), 'question')}` : 'Not started';
+    status.textContent = subs.length ? `${plural(subs.length, 'subtopic')}, ${plural(subs.reduce((n, s) => n + s.questions.length, 0), 'question')}` : going ? '' : 'Not started';
     work.hidden = !any || now.progress.done;
     ready.hidden = !any || !now.progress.done;
     checks.replaceChildren(...(now.setup.checks || []).map((c) => h('li', {}, h('span', { class: 'soft' }, `${c.where}: `), c.text)));
