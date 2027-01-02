@@ -164,7 +164,7 @@ const indexed = (words) => powers(words).split(/(\$\$[^$]*\$\$|\$[^$]*\$|`[^`]*`
 const tidyChoice = (choice) => indexed(dollars(noReason(line(choice)).replace(/^([-\d.,]*\d)\.$/, '$1')));
 // When the right one is only a number or a formula, a wrong one is too, without the words after it.
 const wordless = (choice) => !/[a-z]{3,}/i.test(choice.replace(/\$[^$]*\$|\\[a-z]+/gi, '').replace(NAMED, ''));
-const noWords = (choice) => choice.replace(/^(\$[^$]+\$|[^\s,;:(]+)\s*(?:[,;:(]|\s[-–—]\s|(?=\b(?:because|since)\b))\s*[a-z]{2,}\s.{8,}$/i, '$1');
+const noWords = (choice) => choice.replace(/^(\$[^$]+\$|[^\s,;:(]+(?: [-\d.]+)*)\s*(?:[,;:(]|\s[-–—]\s|(?=\b(?:because|since)\b))\s*[a-z]{2,}\s.{8,}$/i, '$1');
 // Some write the choices, and even the answer, inside the question as well.
 const noChoices = (ask) => ask.replace(/(\S.{15,}?)\s*\b(?:Choices|Options|(?:Right |Correct )?[Aa]nswers?|Why|Explanation)\s*:.*$/, '$1');
 // A student who reads the reason isn't looking at the text it was written from.
