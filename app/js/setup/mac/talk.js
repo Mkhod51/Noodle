@@ -27,7 +27,7 @@ export function createTalk({ ask, maths, kept = new Map(), heard = () => {} }) {
     return got;
   }
   // Anything that is worked out goes through the calculator.
-  const WORKED = new Set(['answer', 'check', 'why']);
+  const WORKED = new Set(['answer', 'think', 'check', 'why']);
   const reply = (body) => (WORKED.has(body.kind) ? reckoned(once, body) : once(body));
   return {
     reply,

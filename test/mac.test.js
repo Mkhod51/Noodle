@@ -273,7 +273,7 @@ test('bad quiz questions are dropped, and answers that don’t agree are pointed
   await runner.start('M1');
   assert.equal(runner.state.done, true);
   assert.equal(parseQuiz(saved.texts['quiz/t01-01.md']).length, 1);
-  assert.equal(saved.setup.checks.filter((c) => /didn’t agree/.test(c.text)).length, 2);
+  assert.equal(saved.setup.checks.filter((c) => /No two tries/.test(c.text)).length, 2);
 });
 
 test('it stops when the model can’t run, and carries on without doing a part twice', async () => {
@@ -331,6 +331,22 @@ test('a wrong answer is put right when two other tries agree, and a wrong quiz q
   assert.deepEqual(found.find((f) => f.kind === 'quiz').gone, ['What is 2?']);
   const quiz = parseQuiz(saved.texts['quiz/t01-01.md']);
   assert.deepEqual([quiz.length, quiz.some((q) => q.ask === 'What is 2?')], [3, false]);
+});
+
+test('an answer is tried again, and last with a long think first', async () => {
+  const tries = [];
+  const { saved, runner } = start((system, user, body) => {
+    if (/^You write (worked|model)/.test(system)) {
+      tries.push([body.seed, !!body.think]);
+      return { ok: true, text: `Look at it.\nANSWER: $${body.think ? 7 : { undefined: 4, 7: 7, 23: 9 }[body.seed]}$` };
+    }
+    return undefined;
+  });
+  await runner.start('M1');
+  const mine = tries.filter((t) => t[0]).slice(0, 3);
+  assert.deepEqual(mine, [[7, false], [23, false], [31, true]]);
+  assert.match(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, /7\$$/);
+  assert.deepEqual(saved.setup.checks.filter((c) => /No two tries/.test(c.text)), []);
 });
 
 test('checks can be paused, and go on again when Noodle opens', async () => {

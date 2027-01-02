@@ -47,7 +47,7 @@ test('what is left comes from the files, and from what earlier ones turned into'
   const some = planOf({ topics: [] }, pair, undefined, (f) => ({ 'M/s3.pdf': { questions: 6, solved: 0 }, 'M/s3 solutions.pdf': { solved: 4, brief: 1 } })[f]).left;
   assert.deepEqual([some.typed, Number(some.answer.toFixed(1))], [10, 3.3]);
   assert.deepEqual(planOf({ topics: [] }, { files: {} }), { done: {}, left: {} });
-  assert.deepEqual(checkingOf([{ kind: 'answer' }, { kind: 'answer' }]), { answer: 2.4, same: 2.4 });
+  assert.deepEqual(checkingOf([{ kind: 'answer' }, { kind: 'answer' }]), { answer: 2.8, think: 0.3, same: 3 });
 });
 
 test('counted things are timed after a slow first one, and said in round numbers', () => {

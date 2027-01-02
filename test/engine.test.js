@@ -125,6 +125,7 @@ test('a reply can be held to a shape, and its first letter weighed', async () =>
   await engine.ask(1, { messages: body.messages, schema: { type: 'string' }, seed: 3 }, () => {});
   const [one, two] = seen.asked.map((x) => x.body);
   assert.ok(one.logprobs && one.max_tokens === 1 && one.temperature === 0 && one.messages[0].role === 'user');
+  assert.equal(two.chat_template_kwargs.enable_thinking, false);
   assert.deepEqual([two.response_format.json_schema.schema, two.seed, two.temperature > 0], [{ type: 'string' }, 3, true]);
   engine.close();
 });

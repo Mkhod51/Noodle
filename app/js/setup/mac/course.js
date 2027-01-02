@@ -70,6 +70,8 @@ export async function courseOn(question, sub, pagesOn, mod = null) {
     .flatMap((n) => each(n).filter((k) => !had.has(k) && had.add(k)).map((k) => ({ file: n.file, pages: [Number(k.split('#').at(-1)), Number(k.split('#').at(-1))] })));
   return nearest(await pagesOn(sub.notes), question, rest.length ? await pagesOn(rest) : []);
 }
+// A little of what its own pages say about a sum or a proof, for the definition and the signs that the course uses.
+export const notesOn = async (question, sub, pagesOn) => (sub?.notes?.length && question && !wordy(question) ? nearest(await pagesOn(sub.notes), question, [], 1800) : '');
 const each = ({ file, pages: [from, to] }) => Array.from({ length: to - from + 1 }, (_, i) => `${file}#${from + i}`);
 
 // Whether an answer gives a year that nothing it went by has in it. The free model is often a year or two out.

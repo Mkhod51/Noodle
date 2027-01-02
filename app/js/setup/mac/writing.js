@@ -271,12 +271,14 @@ export function leansOn(list) {
 export const around = (intro, before) => [intro && `THE TOP OF THE SHEET, IN CASE THE QUESTION NEEDS IT\n${intro.slice(0, 1200)}`, before && `THE EARLIER QUESTION IT REFERS TO. DO NOT ANSWER THIS ONE\n${before}`].filter(Boolean).join('\n\n');
 
 const labels = (parts) => parts.map((p) => `(${p})`).join(', ').replace(/, (?=[^,]*$)/, ' and ');
-export const askAnswer = ({ question, intro, before, name, pages, parts = [], all = true, seed }) => ({
-  kind: 'answer',
+export const askAnswer = ({ question, intro, before, name, pages, notes, think, parts = [], all = true, seed }) => ({
+  kind: think ? 'think' : 'answer',
   system: (pages ? 'You write model answers for a university student. Answer in one to three short paragraphs that make the point and give the evidence for it. ' : 'You write worked answers for a university student. Show each step briefly. ') + 'When it asks you to show, prove or explain something, give one short, complete argument and stop.' + (pages ? ' Go by the facts given first wherever they cover it, and name the people and sources they name. Write as somebody who knows this, and never mention the facts, a text or a course.' : '') + ' Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line' + (pages && !parts.length ? ', in one sentence of at most 25 words.' : '.') + (/```|\b(?:code|program|programme|python|java(?:script)?|haskell|sql)\b/i.test(question) ? ' Program code goes between lines of ```, with its indents.' : ''),
-  messages: say(`${pages ? `FACTS TO GO BY\n${pages}\n\n` : ''}${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}${before ? '\n\nAnswer only this question, not the earlier one.' : ''}`),
-  most: parts.length > 2 ? 2400 : 1700,
+  messages: say(`${pages ? `FACTS TO GO BY\n${pages}\n\n` : notes ? `FROM THE LECTURE NOTES, WHICH MAY HELP\n${notes}\n\n` : ''}${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}${before ? '\n\nAnswer only this question, not the earlier one.' : ''}`),
+  // As much as there is room for, with the question.
+  most: think ? 5800 : parts.length > 2 ? 2400 : 1700,
   seed,
+  ...(think && { think }),
 });
 
 // Thinking out loud, which a worked answer shouldn't have in it.

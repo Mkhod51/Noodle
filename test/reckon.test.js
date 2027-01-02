@@ -68,6 +68,12 @@ test('maths without its dollar signs gets them, and code and the rest stay as th
   for (const t of ['$x^{2}$ and `a_{b}`', 'snake\\_case and 2^10', '```\nx^{2}\n```', 'It costs $5']) assert.equal(dollared(t), t);
 });
 
+test('the cells of a table are apart, and long division is not a wrong sum', () => {
+  assert.equal(firstSlip('$$\\begin{array}{cc} 7-0=7 & 8-8=0 & 12-12=0 \\end{array}$$'), null);
+  assert.equal(firstSlip('$530 / 288 = 1 \\text{ rem } 242$ and so 530 / 288 = 1 rem 242.'), null);
+  assert.ok(firstSlip('$$\\begin{aligned} x &= 2 \\times 3 \\\\ &= 6 \\times 2 = 13 \\end{aligned}$$'));
+});
+
 test('a sum on one line and what it comes to on the next are one sum', () => {
   const two = (a, b) => firstSlip(`So $${a}$.\n    $${b}$.`);
   assert.equal(Math.round(two('W_f = -(0.2 \\times 3 \\times 9.81 \\times \\cos(30^{\\circ})) \\times 2.5', 'W_f = -12.3375 \\, \\text{J}').value * 100), -1274);
