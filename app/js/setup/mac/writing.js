@@ -294,8 +294,11 @@ export const askAnswer = ({ question, intro, before, name, pages, notes, think, 
   ...(think && { think }),
 });
 
+// Asks for an argument rather than a value.
+export const PROOF = /\b(?:prove|show\s+(?:that|why)|explain\s+why|justify|give\s+(?:a\s+|your\s+)?(?:reasons?|proof))\b/i;
+
 // Thinking out loud, which a worked answer shouldn't have in it.
-export const muses = (answer) => /\bwait\b[,.!]|\bhmm+\b|\b(?:let me|let's|let us)\s+(?:re-?\w+|check|test|try|double)\b|\bre-?(?:evaluate|examine|calculate|read)\b|\bactually,|\bon second thought|\bmore directly,|\b(?:simpler|easier|better|cleaner) (?:argument|way|approach) is\b|\?\s*(?:No|Yes)\b/i.test(answer);
+export const muses = (answer) => /\bwait\b[,.!]|\bhmm+\b|\b(?:let me|let's|let us)\s+(?:re-?\w+|check|test|try|double)\b|\bre-?(?:evaluate|examine|calculate|read)\b|\bactually,|\bon second thought|\bmore directly,|\b(?:simpler|easier|better|cleaner) (?:argument|way|approach)(?: is\b|:)|\bdoes not (?:\w+ )?(?:create|give|yield|lead to|produce) a contradiction|\b(?:must|need to) refine\b|\?\s*(?:No|Yes)\b/i.test(answer);
 export const askTidy = ({ question, answer, pages }) => ({
   kind: 'answer',
   system: `You tidy worked answers for a university student. Write the same answer again as ${pages ? 'one to three short paragraphs that make the point and give the evidence for it' : 'short, clean steps that lead straight to the result'}.` + ' Leave out wrong turns, doubts, questions to yourself, any mention of a text, pages or a course, and anything that is not needed. Keep every result and the final answer exactly as they are. Maths is LaTeX between single dollar signs. The last line must be "ANSWER:" followed by the final answer on that same line.',

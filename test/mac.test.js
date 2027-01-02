@@ -349,6 +349,24 @@ test('an answer is tried again, and last with a long think first', async () => {
   assert.deepEqual(saved.setup.checks.filter((c) => /No two tries/.test(c.text)), []);
 });
 
+test('a proof is written again with a long think first, as two that end in the same words say little', async (t) => {
+  const sheet = 'M1/files/Sheet 1.pdf';
+  const was = FILES[sheet];
+  t.after(() => { FILES[sheet] = was; });
+  FILES[sheet] = made([['Sheet 1', '1. How hot is the kettle?', '2. Show that the teapot is round.', '3. What is best?']]);
+  const tries = [];
+  const { saved, runner, found } = start((system, user, body) => {
+    if (!/^You write (worked|model)/.test(system)) return undefined;
+    if (user.includes('teapot is round')) tries.push([body.seed, !!body.think]);
+    return { ok: true, text: `${body.think ? 'Turn it, and it looks the same.' : 'Look at it.'}\nANSWER: $4$` };
+  });
+  await runner.start('M1');
+  assert.deepEqual(tries, [[undefined, false], [31, true]]);
+  assert.equal(parseQuestion(saved.texts['questions/sheet-1-2.md']).answer, 'Turn it, and it looks the same.\n**Answer:** $4$');
+  // It wasn't wrong before, so nobody is told.
+  assert.ok(found.filter((f) => f.kind === 'answer').every((f) => !f.changed));
+});
+
 test('checks can be paused, and go on again when Noodle opens', async () => {
   let pause = null;
   const { saved, runner, memory } = start((system) => { if (system.startsWith('You check')) pause?.(); return undefined; });
@@ -495,6 +513,7 @@ test('a question that leans on an earlier one is answered with that one beside i
   // What it came to goes along, when that is known.
   const known = withAnswers(got[2], [{ text: list[0].text, final: '$2$ litres' }, { text: list[1].text, final: '' }, { text: 'Another question.', final: '9' }]);
   assert.equal(known, `${list[0].text}\n\nITS ANSWER, WHICH IS RIGHT: $2$ litres\n\n${list[1].text}`);
+  assert.equal(muses('This does not immediately create a contradiction. We must refine the bound.') && !muses('This gives a contradiction, so the kettle is full.'), true);
   assert.equal(muses('So it is 4. Wait, let me check.') && muses('Is it full? No, it is not.'), true);
   assert.equal(shown('**2. In the same kettle, how long does it take?**\n\nIt takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n**Answer:** 4');
   assert.equal(shown('It takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n**Answer:** 4');
