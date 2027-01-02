@@ -113,12 +113,13 @@ export function setupView({ mod, go, back, setup, saved, reload, state, tutor })
     say('');
     drop.inert = getting.el.inert = true;
     try {
-      const { added, same, skipped, bad } = await setup.bring(code, paths);
+      const { added, same, skipped, bad, locked } = await setup.bring(code, paths);
       if (added.length) { found.clear(); getting.close(); }
       const other = skipped.filter((s) => /\.(pptx?|docx?|key|odp|odt|rtf)$/i.test(s));
       const unopened = [...bad, ...skipped.filter((s) => /\.zip$/i.test(s)).map((s) => s.split('/').at(-1))];
       say([added.length ? `Added ${plural(added.length, 'file')}.` : 'No new files were added.', same && `${plural(same, 'file')} ${same === 1 ? 'was' : 'were'} already here.`,
         unopened.length && `Couldn’t open ${unopened.join(', ')}.`,
+        locked.length && `${locked.join(', ')} ${locked.length === 1 ? 'needs' : 'need'} a password. Open ${locked.length === 1 ? 'it' : 'them'} in Preview, export ${locked.length === 1 ? 'it' : 'each one'} as a PDF without one, and add that.`,
         other.length && `${plural(other.length, 'file')} ${other.length === 1 ? 'isn’t a PDF' : 'aren’t PDFs'}, so save ${other.length === 1 ? 'it' : 'them'} as PDF first: ${other.map((s) => s.split('/').at(-1)).slice(0, 6).join(', ')}${other.length > 6 ? ' and more' : ''}.`].filter(Boolean).join(' '));
     } catch (e) { say(e.message); }
     drop.inert = getting.el.inert = false;

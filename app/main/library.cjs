@@ -115,8 +115,9 @@ function createLibrary({ dir, unzip, trash, downloads }) {
     return { pdfs, skipped };
   }
 
-  // Copies PDFs in and leaves the student's own files where they are. The same file twice is only added once. onStep hears
-  // how many are in, { done, total }.
+  // Copies PDFs in and leaves the student's own files where they are. The same file twice is only added once, whatever it is
+  // called, because a browser names the second download "Sheet 1 (1)". onStep hears how many are in, { done, total }.
+  // `there` is where each one that was there already is.
   async function bring(code, paths, onStep = () => {}) {
     const at = path.join(mine(code), 'files');
     fs.mkdirSync(at, { recursive: true });
@@ -124,27 +125,27 @@ function createLibrary({ dir, unzip, trash, downloads }) {
     try {
       const { pdfs, skipped } = await gather(paths, temps);
       const added = [];
-      let same = 0;
-      const there = new Map(entries(at).filter((e) => e.isFile()).map((e) => [e.name.toLowerCase(), e.name]));
+      const there = [];
+      const names = new Map();
+      const sizes = new Map();
+      const keep = (name, size) => { names.set(name.toLowerCase(), name); sizes.set(size, [...(sizes.get(size) || []), name]); };
+      for (const e of entries(at)) if (e.isFile()) keep(e.name, fs.statSync(path.join(at, e.name)).size);
       for (const [i, pdf] of pdfs.entries()) {
         onStep({ done: i, total: pdfs.length });
         // So the rest of Noodle can carry on between files.
         await new Promise(setImmediate);
         const bytes = fs.readFileSync(pdf.at);
+        const twin = (sizes.get(bytes.length) || []).find((name) => fs.readFileSync(path.join(at, name)).equals(bytes));
+        if (twin) { there.push({ file: `${code}/files/${twin}`, from: pdf.from }); continue; }
         const base = path.basename(pdf.at).replace(/\.pdf$/i, '').normalize('NFC').replace(/[/\\:]/g, '-').trim() || 'File';
         let name = `${base}.pdf`;
-        let twin = false;
-        for (let n = 2; there.has(name.toLowerCase()); n += 1) {
-          if (fs.readFileSync(path.join(at, there.get(name.toLowerCase()))).equals(bytes)) { twin = true; break; }
-          name = `${base} ${n}.pdf`;
-        }
-        if (twin) { same += 1; continue; }
+        for (let n = 2; names.has(name.toLowerCase()); n += 1) name = `${base} ${n}.pdf`;
         // "wx" fails if something is there after all, so nothing is ever replaced.
         fs.writeFileSync(path.join(at, name), bytes, { flag: 'wx' });
-        there.set(name.toLowerCase(), name);
+        keep(name, bytes.length);
         added.push({ file: `${code}/files/${name}`, from: pdf.from });
       }
-      return { ok: true, added, same, skipped };
+      return { ok: true, added, same: there.length, there, skipped };
     } finally {
       for (const t of temps) fs.rmSync(t, { recursive: true, force: true });
     }

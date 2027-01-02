@@ -13,6 +13,7 @@ import { createCount, createPace } from './pace.js';
 import { addFiles, arrange, emptySetup, progressOf } from './steps.js';
 
 const BREAK = 15 * 60 * 1000;
+const nameOf = (file) => file.split('/').at(-1);
 const page = (name) => fetch(new URL(`../../setup/${name}`, import.meta.url)).then((r) => r.text());
 
 // `changed(code, carry)` runs after a module is saved, so the rest of the app can read it again.
@@ -106,15 +107,24 @@ export function createSetup(noodle, { changed, fixed = () => {}, saved }) {
   const scanned = async (code, name, pictures) => take(code, await noodle.modules.scanned(code, name, pictures));
   async function take(code, got) {
     if (!got.ok) throw new Error(got.error || 'Those files could not be added.');
+    // Copied in before, but Noodle closed before the module had them, or they couldn't be opened.
+    const { mod, setup } = await disk.read(code);
+    const known = new Set([...Object.keys(setup?.files || {}), ...mod.files.flatMap((g) => g.files.map((f) => f.file))]);
+    const taken = new Set(got.added.map((f) => f.file));
+    const strays = (got.there || []).filter((f) => !known.has(f.file) && !taken.has(f.file) && taken.add(f.file));
+    const all = [...got.added, ...strays];
     const files = [];
-    const bad = [];
-    for (const [i, f] of got.added.entries()) {
-      along(code, 'look', i, got.added.length);
-      try { files.push({ ...f, pages: await pageCount(f.file) }); } catch { bad.push(f.file.split('/').at(-1)); }
+    const [bad, locked] = [[], []];
+    for (const [i, f] of all.entries()) {
+      along(code, 'look', i, all.length);
+      try {
+        const pages = await pageCount(f.file);
+        if (pages) files.push({ ...f, pages }); else bad.push(nameOf(f.file));
+      } catch (e) { (e?.name === 'PasswordException' ? locked : bad).push(nameOf(f.file)); }
     }
-    if (files.length) await engine.edit(code, ({ mod, setup }) => addFiles(mod, setup, files));
+    if (files.length) await engine.edit(code, ({ mod: now, setup: kept }) => addFiles(now, kept, files));
     readScans(code, files.map((f) => f.file)).catch(() => {});
-    return { ...got, added: files, bad };
+    return { ...got, added: files, same: got.same - strays.length, bad, locked };
   }
   noodle.onClaude(createAnswers({ engine, list, picture, bring, arrived: () => arrived(Date.now() - DAY), heard: (code, title) => { Object.assign(claude, { code, title }); tell(); } }));
 

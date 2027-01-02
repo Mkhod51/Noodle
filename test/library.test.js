@@ -101,6 +101,19 @@ test('scanned pages are added beside what is there, and what they say is kept wi
   for (const bad of ['M1/files/../module.json', 'M2/files/a.pdf', 'M1/files/a.txt']) assert.throws(() => lib.keepReading('M1', bad, {}, ''));
 });
 
+test('the same file under another name is not added again, and is said to be there', async () => {
+  const { lib } = library();
+  lib.add({ code: 'M1', name: '' });
+  const from = temp();
+  put(path.join(from, 'Sheet 1.pdf'), 'one');
+  put(path.join(from, 'Sheet 1 (1).pdf'), 'one');
+  put(path.join(from, 'Sheet 2.pdf'), 'two');
+  const got = await lib.bring('M1', [from]);
+  assert.deepEqual([got.added.length, got.same], [2, 1]);
+  const again = await lib.bring('M1', [path.join(from, 'Sheet 2.pdf')]);
+  assert.deepEqual([again.added, again.there], [[], [{ file: 'M1/files/Sheet 2.pdf', from: 'Sheet 2.pdf' }]]);
+});
+
 test('adding files says how many are in', async () => {
   const { lib, dir } = library();
   lib.add({ code: 'M1', name: '' });
