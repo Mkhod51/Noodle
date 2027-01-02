@@ -491,6 +491,9 @@ test('a part the free model left out is asked for by itself', async () => {
   assert.match(asked[0], /Answer all 3 parts, \(a\), \(b\) and \(c\)/);
   assert.match(asked[1], /Answer only part \(c\)/);
   assert.equal(got.text, '(a) A pot.\n(b) It gets hot.\n\n(c) A drawing.\n\n**Answer:** hot (c) drawn');
+  // One that starts on (a) without saying so has still answered it.
+  const unsaid = async () => ({ ok: true, text: `A kettle is ${'a pot that is used for boiling water '.repeat(3)}.\n\n**(b)** It gets hot.\n\n(c) A drawing.\n\nANSWER: done` });
+  assert.match((await workOut({ reply: unsaid, maths: mathsProblems }, { question, name: 'Kettles' })).text, /^\(a\) A kettle[\s\S]*\(c\) A drawing\.\n\n\*\*Answer:\*\* done$/);
 });
 
 test('where a sheet is in the module is only known from others with the same name', () => {

@@ -7,16 +7,46 @@ export const wordy = (text) => !/[$`=]|\\[a-z]|\d\s*[+×*/^]\s*\d|\b(?:calculate
 const DULL = new Set('about after also answer because been before both could does each from give have into more most much only other question should some such than that their them then there these they this those very were what when where which while will with would your'.split(' '));
 const words = (text) => new Set((text.toLowerCase().match(/\p{L}{4,}/gu) || []).filter((x) => !DULL.has(x)).map((x) => x.replace(/(?:ies|es|s|ed|ing)$/, '')));
 
-// The pages nearest to a question, in their own order, up to `most` letters. A word that few pages have counts for more.
-export function nearest(pages, question, most = 5000) {
-  const full = pages.filter((p) => p.trim());
-  if (full.join('\n\n').length <= most) return full.join('\n\n');
-  const has = full.map(words);
-  const asked = [...words(question)].map((x) => ({ x, n: has.filter((s) => s.has(x)).length })).filter((a) => a.n);
-  const score = has.map((s) => asked.reduce((sum, { x, n }) => sum + (s.has(x) ? Math.log(1 + full.length / n) : 0), 0));
-  const order = full.map((_, i) => i).sort((a, b) => score[b] - score[a] || a - b);
-  const taken = [];
-  let left = most;
-  for (const i of order) if (!taken.length || full[i].length <= left) { taken.push(i); left -= full[i].length; }
-  return taken.sort((a, b) => a - b).map((i) => full[i]).join('\n\n').slice(0, most);
+// A page in pieces of some lines each, so that one paragraph that matters doesn't need its whole page.
+function pieces(page, size = 600) {
+  const out = [''];
+  for (const line of page.split('\n')) { if (out.at(-1).length > size) out.push(''); out[out.length - 1] += `${out.at(-1) && '\n'}${line}`; }
+  return out.filter((x) => x.trim());
 }
+
+// What `own`, the pages a question belongs to, and `others` in the module say about it, in their own order, up to `most` letters.
+// Its own pages go in whole when they fit. From the others come only the pieces with a word of the question that few have.
+export function nearest(own, question, others = [], most = 6000) {
+  const mine = own.filter((p) => p.trim());
+  const room = others.length ? most * 0.7 : most;
+  const whole = mine.join('\n\n').length <= room;
+  const all = [...mine.flatMap((p) => (whole ? [{ text: p, mine: true }] : pieces(p).map((text) => ({ text, mine: true })))), ...others.flatMap((p) => pieces(p).map((text) => ({ text })))];
+  for (const x of all) x.has = words(x.text);
+  const asked = [...words(question)].map((x) => ({ x, n: all.filter((a) => a.has.has(x)).length })).filter((a) => a.n);
+  const few = Math.max(3, all.length / 15);
+  for (const a of all) {
+    a.score = asked.reduce((sum, { x, n }) => sum + (a.has.has(x) ? Math.log(1 + all.length / n) : 0), 0);
+    a.rare = asked.some(({ x, n }) => n <= few && a.has.has(x));
+  }
+  const taken = new Set();
+  let used = 0;
+  const take = (list, upTo) => { for (const a of list) if (!used || used + a.text.length <= upTo) { taken.add(a); used += a.text.length + 2; } };
+  const byScore = (list) => list.sort((a, b) => b.score - a.score);
+  take(byScore(all.filter((a) => a.mine)), room);
+  take(byScore(all.filter((a) => !a.mine && a.rare)), most);
+  return all.filter((a) => taken.has(a)).map((a) => a.text).join('\n\n').slice(0, most);
+}
+
+// The course's words on a question of `sub`, or none when it isn't a question of words. pagesOn([{ file, pages }]) gives each page's.
+// A question on a paper can be about several subtopics, so `mod` is given for the others to be looked through as well.
+export async function courseOn(question, sub, pagesOn, mod = null) {
+  if (!sub?.notes?.length || !question || !wordy(question)) return '';
+  const had = new Set(sub.notes.flatMap((n) => each(n)));
+  const rest = (mod?.topics || []).filter((t) => !t.basic).flatMap((t) => t.subtopics).flatMap((s) => s.notes || [])
+    .flatMap((n) => each(n).filter((k) => !had.has(k) && had.add(k)).map((k) => ({ file: n.file, pages: [Number(k.split('#').at(-1)), Number(k.split('#').at(-1))] })));
+  return nearest(await pagesOn(sub.notes), question, rest.length ? await pagesOn(rest) : []);
+}
+const each = ({ file, pages: [from, to] }) => Array.from({ length: to - from + 1 }, (_, i) => `${file}#${from + i}`);
+
+// An answer that talks about the pages it was given, which the student doesn't see: "the provided text states".
+export const quotesPages = (answer) => /\b(?:provided|given|supplied) (?:text|pages?|passage|material|extracts?)\b|\b(?:the|this) (?:text|pages?|passage|extract|course(?: (?:material|text|pages?|notes?|summary))?) (?:\w+ly )?(?:says?|states?|explains?|notes?|mentions?|describes?|indicates?|highlights?)\b|\b(?:according to|based on|(?:stated|described|noted|mentioned|explained|discussed) in) the (?:text|pages?|passage|extract|course)\b|\bcourse (?:material|pages?|summary|text)\b/i.test(answer);

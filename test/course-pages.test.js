@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nearest, wordy } from '../app/js/setup/mac/course.js';
+import { courseOn, nearest, quotesPages, wordy } from '../app/js/setup/mac/course.js';
 import * as w from '../app/js/setup/mac/writing.js';
 
 test('a question of words is told from a sum, a proof or code', () => {
@@ -8,12 +8,32 @@ test('a question of words is told from a sum, a proof or code', () => {
   for (const t of ['What is $2^3$?', 'Work out 3 × 4.', 'Prove that every tree has a leaf.', 'What does `f(3)` give?', 'Solve x = 3y for y.']) assert.ok(!wordy(t), t);
 });
 
-test('the pages nearest to a question are kept, in their order', () => {
-  const pages = ['The harbour was built in stone. '.repeat(20), 'The miller wrote of his broken mill. '.repeat(20), 'The harbour tax paid for bridges. '.repeat(20), 'Bridges fell in the flood and the miller complained. '.repeat(10)];
-  const got = nearest(pages, 'What did the miller complain of?', 1400);
-  assert.ok(got.startsWith('The miller wrote') && got.includes('the miller complained') && !got.includes('stone'));
+test('a question gets its own pages, and the paragraphs of others that have its rarer words', () => {
+  const page = (...lines) => lines.map((l) => `${l} `.repeat(8)).join('\n');
+  const own = [page('The harbour was built in stone.', 'The harbour tax paid for bridges.')];
+  const others = [page('Wool was sold at the fair.', 'The wool tax was low.', 'Sheep grazed by the river.', 'Lambs came in spring.'), page('The miller complained of his broken wheel.', 'Flour cost more that year.')];
+  const got = nearest(own, 'Write notes on (a) the harbour (b) the miller', others, 1200);
+  assert.ok(got.startsWith('The harbour was built') && got.includes('The miller complained') && !got.includes('Lambs'), got);
   assert.equal(nearest(['One.', '', 'Two.'], 'Anything?'), 'One.\n\nTwo.');
-  assert.ok(nearest(['long '.repeat(900)], 'x', 1000).length === 1000);
+  assert.equal(nearest(['long '.repeat(900)], 'x', [], 1000).length, 1000);
+  const many = Array.from({ length: 9 }, (_, i) => page(`Nothing much happened in year ${i}.`, i === 6 ? 'Then the tower fell.' : 'It rained.'));
+  assert.ok(nearest(many, 'Why did the tower fall, or when it fell?', [], 900).includes('the tower fell'));
+});
+
+test('each page is looked at once, and the others only for a question on a sheet', async () => {
+  const sub = { notes: [{ file: 'a.pdf', pages: [1, 2] }] };
+  const mod = { topics: [{ subtopics: [sub, { notes: [{ file: 'a.pdf', pages: [2, 3] }] }] }, { basic: 'b.pdf', subtopics: [{ notes: [{ file: 'b.pdf', pages: [1, 9] }] }] }] };
+  const asked = [];
+  const pagesOn = async (list) => { asked.push(list.map((n) => `${n.file} ${n.pages.join('-')}`).join()); return list.map(() => 'The mill burned.'); };
+  await courseOn('When did the mill burn?', sub, pagesOn, mod);
+  await courseOn('When did the mill burn?', sub, pagesOn);
+  assert.equal(await courseOn('What is $3 + 4$?', sub, pagesOn, mod), '');
+  assert.deepEqual(asked, ['a.pdf 1-2', 'a.pdf 3-3', 'a.pdf 1-2']);
+});
+
+test('an answer that talks about the pages it was given is noticed', () => {
+  for (const t of ['Based on the provided text, wages rose.', 'The text states that labour was scarce.', 'The course explains that ports came first.', 'As described in the course summary, they walked.']) assert.ok(quotesPages(t), t);
+  for (const t of ['The chronicle says the gates were shut.', 'Of course, prices explain little.', 'Write the text on the page.']) assert.ok(!quotesPages(t), t);
 });
 
 test('the pages come before the question, and only when there are some', () => {

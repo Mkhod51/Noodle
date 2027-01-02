@@ -12,6 +12,9 @@ export function partsOf(question) {
 // The parts an answer never gets to. Saying only what one comes to, on the last line, is not an answer to it.
 export const missingParts = (answer, parts) => parts.filter((p) => !new RegExp(`(?:^|\\n|\\s)[#*_ ]*(?:part\\s+)?\\(?${p}[).:]`, 'i').test(w.beforeFinal(answer)));
 
+// Some start on the first part without saying so, and name only the others.
+const firstNamed = (text, parts) => (parts.length > 1 && missingParts(text, parts).join() === parts[0] && new RegExp(`^[\\s\\S]{60,}?\\n[#*_ ]*\\(?${parts[1]}[).:]`, 'i').test(text) ? `(${parts[0]}) ${text}` : text);
+
 // What the last line says each part comes to, "(a) 4 J; (b) 5 m", as a Map of the part to that, or null when it can't be told.
 function byPart(final, parts) {
   const marks = [...final.matchAll(/(?:^|(?<=[\s;,.]))[*_]*(?:part\s+)?\(?([a-z])\)[*_:]*/gi)].filter((m) => parts.includes(m[1].toLowerCase()));
@@ -42,7 +45,7 @@ async function whole({ reply, maths }, ask, seed) {
   const one = async (only) => {
     const got = await reply(w.askAnswer({ ...ask, parts: only, all: only.length === parts.length, seed }));
     if (got.ok) got.text = oneLast(got.text, only);
-    const text = got.ok ? w.safe(w.shown(got.text, ask.question)) : '';
+    const text = got.ok ? firstNamed(w.safe(w.shown(got.text, ask.question)), only) : '';
     // With an earlier question beside it, some answer that one first and call this one (c).
     const other = ask.before && !parts.length && missingParts(text, ['a', 'b']).length < 2;
     return text && !other && !maths(text).length && !w.bare(text) ? { text, final: w.finalOf(got.text) } : { text: '', final: '' };
