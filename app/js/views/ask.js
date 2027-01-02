@@ -1,6 +1,6 @@
 import { h, icon, iconButton } from '../dom.js';
 import { motion } from '../motion.js';
-import { advance, scrollStep, splitBlocks } from '../stream.js';
+import { advance, hideStars, scrollStep, splitBlocks } from '../stream.js';
 import { bar, reveal } from '../widgets.js';
 import { toHtml, toReplyHtml } from '../markdown.js';
 import { HEARING, KINDS, SCANNING, readable } from '../tutor.js';
@@ -303,7 +303,7 @@ export function askBox({ tutor, key, prompt, about, hints, offers = () => true }
     const pace = motion() !== 'none' && last && turn.cut !== 'stopped';
     old.shown = pace ? advance(old.shown, full, dt) : full.length;
     const catchingUp = old.shown < full.length;
-    const shownText = catchingUp ? full.slice(0, Math.floor(old.shown)) : full;
+    const shownText = catchingUp ? hideStars(full.slice(0, Math.floor(old.shown))) : full;
     const cut = catchingUp ? '' : (turn.cut || '');
     const waiting = !shownText.trim();
     if (old.shownText === shownText && old.cut === cut && old.waiting === waiting) return catchingUp;

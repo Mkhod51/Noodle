@@ -50,6 +50,14 @@ export function advance(cursor, target, dt) {
   return next;
 }
 
+// Bold that hasn't ended yet would show its stars, so they wait for the rest of it.
+export function hideStars(text) {
+  const from = Math.max(text.lastIndexOf('\n\n'), 0);
+  const end = text.slice(from).replace(/(^|[^*])\*$/, '$1');
+  const stars = end.split('**');
+  return text.slice(0, from) + (stars.length % 2 ? end : stars.slice(0, -1).join('**') + stars.at(-1));
+}
+
 const ITEM = /^\s*([-*+]|\d{1,9}[.)])\s/;
 
 // Splits markdown into top-level blocks on blank lines, keeping fenced code, multi-line $$ maths and whole lists intact.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advance, scrollStep, splitBlocks } from '../app/js/stream.js';
+import { advance, hideStars, scrollStep, splitBlocks } from '../app/js/stream.js';
 
 test('advance paces bursts smoothly and catches up to the full text', () => {
   const target = 'This is a reply that arrived all at once in a single network burst.';
@@ -68,4 +68,14 @@ test('a list with blank lines in it stays one block, so numbering and nesting su
   for (const list of ['1. First\n\n   More on first\n\n2. Second', '- a\n\n  - b\n\n- c', '1. Do this:\n\n   $$x = 1$$\n\n2. Then this']) {
     assert.deepEqual(splitBlocks(`Before\n\n${list}\n\nAfter`), ['Before', list, 'After']);
   }
+});
+
+test('hideStars keeps the stars of unfinished bold off the screen', () => {
+  const whole = '**Not quite**\n\nLook at **step 2** again.';
+  for (let i = 0; i <= whole.length; i++) {
+    const shown = hideStars(whole.slice(0, i));
+    assert.ok(!/\*/.test(shown.replace(/\*\*[^*]+\*\*/g, '')), shown);
+  }
+  assert.equal(hideStars(whole), whole);
+  assert.equal(hideStars('**Not'), 'Not');
 });
