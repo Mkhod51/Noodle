@@ -98,6 +98,7 @@ There is no router. `main.js` keeps `history`, a list of places such as `{ view:
 | `menu` | `views/menu.js` (panels in `views/panels.js`) | |
 | `module` | `views/module.js` | `mod`, `topic`, `folder`, `scroll` |
 | `study` | `views/study.js` (two of `views/pane.js`) | `mod`, `sub` or `file`, and `question` to open at one, used once |
+| `exam` | `views/exam.js` | `mod`, `step` (`choose`, `ready`, `sitting`, `working`, `result`), `result` |
 | `settings` | `views/settings.js` | `focus` |
 | `lecture` | `views/lecture.js` | `mod`, `lecture` |
 | `add` | `views/setup.js` | |
@@ -195,6 +196,9 @@ One JSON object in the user data folder (`~/Library/Application Support/Noodle/`
 | `recent` | list of refs, newest first, at most 12 | `refs.js` |
 | `pins` | list of refs in the order added, at most 50 | `refs.js` |
 | `daily` | `{ day, mod, q }`, today's question | `views/menu.js` |
+| `plan` | `{ day, minutes, items: [{ mod, sub, q?, why, minutes, own?, part?, ticked? }], been }`. `own` items have a tick of their own, the rest follow the real ones. `been` is `{ "<mod>/<sub or question>": day }`, what was gone over lately | `plan.js`, `views/panels.js` |
+| `exam` | `{ mod, file, name, minutes, used }`, the paper being sat, `used` in seconds, or null | `exam.js` |
+| `results` | list of `{ id, mod, file, name, day, minutes, used, answer, marks: { "<question>": { of, tried, got?, why?, mine?, unsure? } } }`, newest first, at most 40 | `exam.js` |
 | `note` | string | `views/panels.js` |
 | `settings` | `{ theme, other, follow, accent, letters, backdrop, motion, sounds, activity, hidden, after, pages, split, two, zoom, chat, chatWidth, assistant? }` | `settings.js` |
 | `onMac` | `{ code, paused }`: the module being set up on this Mac, and whether its checks are paused | `setup/service.js` |
@@ -326,6 +330,14 @@ The microphone button calls `listen()` in `js/listen.js`. `recorder.js` cuts the
 ### Handwriting
 
 The scan button under a question, or a photo pasted or dropped there. `native/scan.swift` gets a straightened page: `scan phone` presses macOS's own Scan Documents item, so Noodle needs no camera permission, and `scan photo` finds the paper in a photo. `js/scan.js` sends each page to whoever answers with `readRequest()` in `tutor.js`, which only copies it out. The text goes in the box, shown as maths above it, and Return checks it. The check gets the text, not the picture: in a trial the small model missed a mistake when it marked from a photo and found it in the text. On the Mac it needs the model's `pages` part. Mac and iPhone need the same Apple Account, and Bluetooth and Wi-Fi on.
+
+### Sitting a past paper
+
+`paper.js` puts a paper back together from the questions kept under its subtopics, by the numbers in their `source`, and reads the time and how many to answer from its first page. `exam.js` keeps the clock in memory and saves it every 20 seconds, and a gap of over two minutes counts as the Mac sleeping. Working is put under each numbered question, typed or scanned, and is only ever in memory. `marking.js` has each part marked by whoever answers in the assistant, one request a part, against its official answer or else the written one. Only the marks and the reason are saved. On 18 made-up workings the small model gave a fair mark to 17, and was a mark too harsh on the other.
+
+### More like this
+
+`another.js` asks whoever answers for a question like the one it is under, turns away any that lean on a figure or can't be shown, then has `settleAnswer()` in `setup/mac/checks.js` work out the answer until two tries agree. A statement to prove is also checked for being true. It tries four times, then says it has nothing to show. The course's pages go with it only when the model on the Mac answers. Nothing is saved.
 
 ### Who answers
 

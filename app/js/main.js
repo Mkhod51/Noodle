@@ -1,6 +1,6 @@
 import { loadModules } from './modules.js';
 import { forget } from './course.js';
-import { forgetFiles } from './pdf.js';
+import { forgetFiles, pageText } from './pdf.js';
 import { createSetup } from './setup/service.js';
 import { createChecked } from './checked.js';
 import { createProgress } from './progress.js';
@@ -11,6 +11,7 @@ import { createRefs } from './refs.js';
 import { createSettings, assistant } from './settings.js';
 import { watchModel } from './model.js';
 import { connect, createChats } from './chat.js';
+import { createAnothers } from './another.js';
 import { createExams } from './exam.js';
 import { questionText } from './questions.js';
 import { sure } from './sure.js';
@@ -93,6 +94,9 @@ function askOnce(body) {
   const running = connected(tutor.who(), body, (more) => { text += more; });
   return { stop: running.stop, done: running.done.then((result) => ({ ...result, text })) };
 }
+// The words of pages, one after another.
+const pagesOn = (ranges) => Promise.all(ranges.flatMap(({ file, pages: [from, to] }) => Array.from({ length: to - from + 1 }, (_, i) => pageText(file, from + i).catch(() => ''))));
+tutor.another = createAnothers({ ask: askOnce, textOf: questionText, pagesOn, onMac: () => tutor.who() === 'mac' });
 const exams = createExams({ saved, ask: askOnce, textOf: questionText });
 
 const history = [{ view: 'menu' }];

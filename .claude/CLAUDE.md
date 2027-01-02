@@ -24,10 +24,12 @@ The app is one fixed thing. A module is a folder the student adds, and adding or
 - Everything opens inside the app, never in Preview.
 - A lecture opens big, in the player, with a card for the assistant over it that can be moved and resized.
 - Questions appear under their subtopic as pictures cut from the real papers, named only by where they come from ("Problem set 3, question 3"). Never invent titles.
-- Two uses of AI, both only when asked. The first is the study assistant, under a question or a quiz question, under or beside a page, or in the card over a lecture, and only when asked. The student picks who answers in Settings: a free model on the Mac (the default) or their own Gemini, OpenAI or Claude key. Lectures always use the one on the Mac. It never opens by itself and never changes who answers by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
+- Two uses of AI, both only when asked. The first is the study assistant, which also marks a past paper and writes questions like one you got wrong, under a question or a quiz question, under or beside a page, or in the card over a lecture, and only when asked. The student picks who answers in Settings: a free model on the Mac (the default) or their own Gemini, OpenAI or Claude key. Lectures always use the one on the Mac. It never opens by itself and never changes who answers by itself, every formula in a reply gets a line of its own, and it never gives an answer away when asked for a hint or a check. The copy buttons stay, for pasting elsewhere.
 - The second is setting up a module, with the free model on the Mac, the student's own Claude or ChatGPT, or a prompt they copy and paste. It says plainly when files go to a company, and Noodle works without any of them.
 - The main menu stays calm: where you stopped, the modules, then one shelf that shows one list at a time. New things for it go on the shelf, with a switch in Settings, never under it as another panel. The activity grid shows only what was really ticked, never guesses.
 - A question can be labelled Shaky or Needs revisiting, one at a time. Labels are separate from ticks, and only the student puts them on or takes them off.
+- Under **More like this** a fresh question shows only once its answer was worked out twice and came out the same. If none does, it says so and shows nothing.
+- Sitting a past paper shows no answers, hints or assistant until it is handed in. The marks are always called an estimate, and the student can change every one.
 - Skipped means put off on purpose: never suggested, still counted as left to do.
 - Things that open also close smoothly, and nothing on screen jumps or replays when it hasn't changed. Use `reveal` in widgets.js, `leave` in dom.js, and `transition` in motion.js between screens.
 - Official answers come first and are marked Official. Nothing in the app says who or what wrote an answer, a question or a quiz.
@@ -90,6 +92,11 @@ app/js/progress.js       ticks, skips, questions done, question labels, confiden
 app/js/activity.js       what was ticked on each day, for the grid on the main menu
 app/js/refs.js, places.js   saved pointers (recent, pins); tabs, scroll, open answers and Continue
 app/js/suggest.js        what to revisit, the question of the day, exam pace
+app/js/plan.js           today's plan: what fits in the time there is
+app/js/paper.js          a past paper put back together from its questions, its time, rules and marks
+app/js/exam.js           sitting a past paper: the clock, handing in, marking, the results; views/exam.js and working.js show it
+app/js/marking.js        what whoever marks is told, and the marks read from the reply
+app/js/another.js        more like this: writes a question and checks its answer before it is shown; views/another.js shows it
 app/js/noodle.js         the noodle that shows progress, and the logo
 app/js/motion.js, sound.js      moving between screens, counting numbers, the sliding bar, and small sounds
 app/js/views/pop.js      what shows when a subtopic is done
@@ -110,6 +117,6 @@ scripts/                 new-module, move-modules, page, check-modules, lectures
 - The lecture video view gets no preload and stays on the allowed sites in `lecture-links.cjs`.
 - API keys belong to the student. Each lives encrypted in `gemini-key`, `openai-key` or `claude-key` beside `progress.json`, never in code, logs, commits or the page, and only ever goes to its own company.
 - To try the assistant without a key, point `NOODLE_GEMINI`, `NOODLE_OPENAI` or `NOODLE_CLAUDE` at a stand-in server. For Sign in with ChatGPT, run `node test/lib/fake-openai.js` and set `NOODLE_CHATGPT` to its address. For the free model, run `node scripts/get-engine.js` on a Mac and set `NOODLE_ENGINE` to `build/engine/llama-server`. For the microphone, run `node scripts/build-listen.js` and set `NOODLE_LISTEN` to `build/listen`. The built app ignores all of these.
-- The small model needs its own instructions: `CHECKING` in tutor.js. Try any change to them on real working, right and wrong, before shipping it.
+- The small model needs its own instructions: `CHECKING` in tutor.js, and the ones in marking.js and another.js. Try any change to them on real working, right and wrong, before shipping it.
 - Don't merge code from anyone else without an agreement that lets the owner relicense it.
 - Pure logic goes in its own file with a test. Commit in small steps.

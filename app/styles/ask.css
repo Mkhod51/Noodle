@@ -102,3 +102,13 @@
 .scan-text p { margin: 0 0 6px; }
 .scanning { color: var(--accent); }
 .scanning .icon { animation: listen-wait 1.2s ease-in-out infinite; }
+
+/* A fresh question like the one above it */
+.ask-open { white-space: nowrap; }
+@container (width < 460px) { .fold-row:has(> .ask-open + .ask-open) { flex-wrap: wrap; } .fold-row:has(> .ask-open + .ask-open) > .fold { flex: 1 1 100%; } }
+.another { padding-top: 14px; }
+.another-card { padding: 16px 18px 14px; margin-bottom: 12px; border-radius: 12px; background: var(--panel); animation: ink 0.3s ease-out; }
+.another-card > .written { user-select: text; }
+.exam-card .another-card, .panel-day .another-card { background: color-mix(in srgb, var(--raised) 45%, var(--panel)); }
+.another-row { min-height: 40px; display: flex; align-items: center; gap: 10px; }
+.another-row p { flex: 1; min-width: 0; }

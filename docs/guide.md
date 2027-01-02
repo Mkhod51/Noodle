@@ -30,6 +30,7 @@ The others send the files you added to that company. Check your university allow
 - **Main menu**: **Continue** goes back to where you stopped, with the same tabs, page and open answers, or on to the next subtopic if you finished that one. Under it is each module, with its progress and the days left until its exam. Below them is a shelf that shows one of these at a time, and you choose which in Settings:
   - **Revisit**: questions you've labelled **Shaky** or **Needs revisiting**, then subtopics rated 1 or 2, then ticked ones with questions left.
   - **Question of the day**: one from a subtopic you've ticked, the same all day.
+  - **Today's plan**: say how many minutes you have, and it picks what to do from your exam dates, what isn't ticked, and what was shaky or lost you marks. The plan stays for the day.
   - **Activity**: a square for each day of the last six months, beside the shelf, stronger the more you ticked.
   - **Pinned** and **Recent**: press the pin on any subtopic or file to keep it here.
   - **Note**: a box for things to ask or look up. It saves as you type.
@@ -40,6 +41,8 @@ The others send the files you added to that company. Check your university allow
 - **Quiz**: three multiple choice questions on each subtopic, to check you understood it. Pick a choice to see if it's right and why.
 - **Ask**: a study assistant, free on your Mac or using your own Gemini, OpenAI or Claude key. Under a question it already knows the question and its answer, so it can check your working or give you a hint without giving the answer away. Under a quiz question it gives hints until you pick, then explains the answer. Press the microphone to say your working instead of typing it. The button moves with your voice while it listens, and what you say is turned into text on your Mac (this needs macOS 26 or newer). It listens out for words from your module, to help it get the terms right. The speech bubble above notes and books asks about the page you're on, or the part you've highlighted. That chat sits under the pages or beside them: the button next to the bubble moves it.
 - **Scan your working**: press the scan button under a question and your iPhone's scanner opens. Noodle reads the page, shows you what it read so you can fix it, then checks it. You can also paste or drop in a photo. Your Mac and iPhone need the same Apple Account, with Bluetooth and Wi-Fi on.
+- **Sit a past paper**: on a module's page, when it has one. You get the questions, a clock with the paper's own time, and no answers or hints. Leaving the paper stops the clock. At the end you scan or type your working under each question, and Noodle estimates your marks and shows which topics lost them. It can be wrong, so you can change any mark, or mark the whole paper yourself. Your working is forgotten when Noodle closes. The marks are kept.
+- **More like this**: under a question, this writes a fresh one of the same kind. You only see it once its answer has been worked out twice and come out the same, which can take a few minutes on your Mac.
 - **Settings**: who answers in the assistant, exam dates, 15 colour themes, accent colours, lettering, how much things move, sounds, what the main menu shows, whether pages keep their own colours or match the theme, and your modules.
 
 ## The study assistant

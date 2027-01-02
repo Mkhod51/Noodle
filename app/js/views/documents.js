@@ -6,6 +6,7 @@ import { toHtml } from '../markdown.js';
 import { hasQuiz } from '../quiz.js';
 import { aboutQuestion } from '../tutor.js';
 import { answerKey } from '../checked.js';
+import { anotherFold } from './another.js';
 import { askFold } from './ask.js';
 
 const block = (children) => h('div', { class: 'doc' }, children);
@@ -66,13 +67,14 @@ export function questionCard(viewer, mod, q, progress, { onAnswered, onToggle = 
     hints: () => [mod.name, sub?.topic?.name, sub?.name, q.hint],
     about: async () => aboutQuestion(mod, sub, q, await questionText(mod, q)),
   });
-  const fold = answerFold(viewer, mod, q, onToggle, ask, checked);
+  const another = tutor?.another && sub && anotherFold({ tutor, mod, sub, q });
+  const fold = answerFold(viewer, mod, q, onToggle, ask, checked, another);
   const el = h('section', { class: 'question' },
     h('header', {}, box, h('strong', {}, q.source), labels, copyButton(mod, q, 'question', 'Copy'), copyButton(mod, q, 'both', 'Copy both')),
     viewer.crops(q.question), q.hint && h('p', { class: 'hint' }, q.hint), fold.parts);
   const sync = () => { const now = progress.isAnswered(mod, q); box.show(now); labels.show(progress.label(mod, q)); el.dataset.done = String(now); };
   sync();
-  return { el, sync, ready: open ? fold.open() : null, destroy: () => { fold.stop(); ask?.destroy(); } };
+  return { el, sync, ready: open ? fold.open() : null, destroy: () => { fold.stop(); ask?.destroy(); another?.destroy(); } };
 }
 
 // Copies the question, the answer or both as text, with maths as LaTeX, ready to paste into a chat.
@@ -95,7 +97,7 @@ function copyButton(mod, q, what, name) {
 
 // The answer drops down under its question. Official answers come first, and are the only ones labelled, apart from those
 // that haven't been checked yet. One that a check puts right changes where it is, and says so to someone who had read it.
-function answerFold(viewer, mod, q, onToggle, ask, checked) {
+function answerFold(viewer, mod, q, onToggle, ask, checked, another) {
   const key = answerKey(mod, q);
   let waiting = !!q.unchecked;
   const note = h('span', { class: 'unchecked', hidden: !waiting }, 'Not checked yet');
@@ -136,7 +138,7 @@ function answerFold(viewer, mod, q, onToggle, ask, checked) {
     filled = false;
     if (button.getAttribute('aria-expanded') === 'true') show(true);
   }) || (() => {});
-  return { stop, parts: [h('div', { class: 'fold-row' }, button, copyButton(mod, q, 'answer', 'Copy answer'), ask?.button), ask?.body, body], open: () => show(true) };
+  return { stop, parts: [h('div', { class: 'fold-row' }, button, copyButton(mod, q, 'answer', 'Copy answer'), ask?.button, another?.button), ask?.body, body, another?.body], open: () => show(true) };
 }
 
 // A whole file. Books also get a bar for jumping around, and links on their contents and index pages.
