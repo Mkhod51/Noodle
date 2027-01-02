@@ -413,6 +413,11 @@ test('a large formula is not part of a subtopic’s name', () => {
 test('a quiz choice that is only typed maths is shown as maths, and never says why it is wrong', () => {
   const { right, wrong } = tidyQuiz({ ask: 'Which?', why: 'So.', right: '6x cos(3x^2)', wrong: ['e^(2x) + C', 'x^10', 'my_var', '$2x$ - This squares the exponent first.'] });
   assert.deepEqual([right, ...wrong], ['$6x \\cos(3x^2)$', '$e^{2x} + C$', '$x^{10}$', 'my_var', '$2x$']);
+  const { wrong: more } = tidyQuiz({ ask: 'Which?', why: 'So.', right: '5', wrong: ['|V| - 1', 'n(n-1)/2', '5 m/s', 'C++', 'f(x) is odd', 'A', '2*x'] });
+  assert.deepEqual(more, ['$|V| - 1$', '$n(n-1)/2$', '5 m/s', 'C++', 'f(x) is odd', 'A', '$2 \\cdot x$']);
+  const q = { ask: 'How many edges?', right: 'n times n minus 1 divided by 2', wrong: ['5', '6', '7'], why: 'So.' };
+  assert.equal(quizFault(q, () => []), 'maths');
+  assert.equal(quizFault({ ...q, right: 'It happens three times a day' }, () => []), null);
 });
 
 test('numbered equations, questions in a grid, parts with no number of their own and letters', () => {

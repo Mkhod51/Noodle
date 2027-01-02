@@ -63,6 +63,8 @@ export function passes(q, reply, seed) {
 // a law, so those count only when they are pointed at.
 const PAGE = /\b(the|this|our|above|previous|provided|given)\s+([\w'’-]+\s+){0,5}(example|scenario|case study|passage|lecture|notes|slides?)\b|\b(in|from|by|to) the text\b|\b(this|our|above|previous|provided|given) (table|figure|page|text)\b|\bthe (table|figure|page|graph|diagram) (above|below|shown|provided|given)\b|\b(theorem|example|definition|figure|table)\s+\d+\.\d|\b(example|figure)\s+\d|\b(as described|described above|as (shown|defined|discussed) (in|above)|example provided)\b/i;
 const THINKING = /\bwait,|\b(let me|let's|correction|re-?calculate|none of the options|but the question asks)\b/i;
+// A formula read out loud, such as "n times n minus 1".
+const SPOKEN = /\b(?!a\b|i\b)[a-z]\s+(times|minus|plus|squared|cubed|divided by)\b|\b(minus|plus|divided by)\s+(?!a\b|i\b)[a-z]\b/i;
 const plain = (s) => s.toLowerCase().replace(/\s+|\$|\\left|\\right|\.$/g, '');
 // What a choice that is only maths comes to, or null, with each letter in it standing for a number: "\frac{1}{2}", "0.5",
 // "50\%" and "1 - 0.5" are the same choice, and so are "\frac{n(n-1)}{2}" and "n(n-1)/2".
@@ -140,7 +142,7 @@ export function quizFault(q, maths) {
   if (same(all.map(plain)) || alsoRight(q)) return 'same';
   if (PAGE.test(q.ask)) return 'page';
   if (THINKING.test(`${q.ask} ${q.why}`)) return 'thinking';
-  if ([q.ask, q.why, ...all].some((t) => bare(t) || maths(t).length)) return 'maths';
+  if ([q.ask, q.why, ...all].some((t) => bare(t) || maths(t).length) || all.some((c) => SPOKEN.test(c))) return 'maths';
   return null;
 }
 
@@ -151,10 +153,12 @@ const NAMED = /\b(arcsin|arccos|arctan|sin|cos|tan|ln|log|exp)\b/g;
 const POWER = /\^(?:\(([^()]*)\)|(-?[\d.]{2,}|-\w))/g;
 function dollars(choice) {
   const latex = bare(choice);
-  if (choice.includes('$') || !(latex || /[\w)}]\^[\w({-]/.test(choice))) return choice;
+  // A formula in letters, such as n(n-1)/2 or |V| - 1, and not 5 m/s or C++.
+  const formula = /[a-z]/i.test(choice) && /[\w)|]\s*[-+*/=(]\s*[\w(|]/.test(choice) && !/\d\s+[a-z]|[a-z]{2}|[^\x20-\x7e]/i.test(choice.replace(NAMED, '('));
+  if (choice.includes('$') || !(latex || formula || /[\w)}]\^[\w({-]/.test(choice))) return choice;
   const words = choice.replace(/\\text\{[^}]*\}|\\[a-z]+/gi, '').replace(NAMED, '');
   if (/[a-z]{3,}/i.test(words)) return choice;
-  return `$${latex ? choice : choice.replace(NAMED, '\\$1').replace(POWER, (_, a, b) => `^{${a ?? b}}`)}$`;
+  return `$${latex ? choice : choice.replace(NAMED, '\\$1').replace(/\s*\*\s*/g, ' \\cdot ').replace(POWER, (_, a, b) => `^{${a ?? b}}`)}$`;
 }
 // Some models add to a wrong choice the reason it is wrong, which would give the answer away.
 const noReason = (choice) => choice.replace(/ [-–—] (?:This|It|Because|Incorrect|Wrong)\b.{10,}$/, '');
