@@ -80,12 +80,8 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
       out.push(...doubtful(pages, name));
       const blank = pages.filter((p) => bareWords([p]) < 25);
       if (blank.length > 1) out.push(`CHECK: ${blank.length} pages of ${name} are only pictures, which this way can’t read, so look at where they went.`);
-      let close = null;
-      if (isSlides(pages) && pages.length > 3) {
-        const got = await vectorsOf(pages.map((p) => wordsOf([p]).slice(0, 800) || 'An empty page'));
-        close = got.map((v, k) => (k ? alike(got[k - 1], v) : 1));
-      }
-      const all = sections(pages, close);
+      const slides = isSlides(pages) && pages.length > 3;
+      const all = sections(pages, slides ? await vectorsOf(pages.map((p) => wordsOf([p]).slice(0, 800) || 'An empty page')) : null);
       const real = all.filter((s) => !s.skip && !s.practice);
       for (const s of all.filter((x) => !real.includes(x))) out.push(`SKIP: ${part.label} ${s.from}-${s.to}`);
       const practice = all.filter((s) => s.practice);

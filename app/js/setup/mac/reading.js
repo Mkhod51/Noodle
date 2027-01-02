@@ -1,5 +1,7 @@
 // Reads lectures and problem sheets with plain code, no AI: where each subtopic starts, and where each question
 // starts and ends. A page is { n, width, height, lines: [{ text, rect, size?, bold?, side? }] }, as in pdf.js.
+import { alike } from './matching.js';
+
 const bare = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 const letters = (text) => /[A-Za-z]{3}/.test(text);
 const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor((list.length - 1) / 2)];
@@ -91,13 +93,13 @@ const words = (text) => new Set((text.toLowerCase().match(/[a-z]{3,}/g) || []).m
 const share = (a, b) => (a.size ? [...a].filter((w) => b.has(w)).length / a.size : 0.5);
 
 // Where each subtopic of a lecture starts and ends: [{ from, to, headings, words }], with the words from its heading to the next one's.
-// `close[k]` is how alike page k and the one before it are, from the matching model, when there is one.
-export function sections(all, close = null) {
+// For slides, `vectors` is the matching model's for each page, when there is one.
+export function sections(all, vectors = null) {
   const pages = withoutFurniture(all);
   const heads = headings(all);
   const last = all.at(-1).n;
   const slides = isSlides(all);
-  const starts = slides ? slideStarts(pages, heads, close) : [...new Set(heads.filter((h) => !DULL.test(h.text)).map((h) => h.page))];
+  const starts = slides ? slideStarts(pages, heads, vectors) : [...new Set(heads.filter((h) => !DULL.test(h.text)).map((h) => h.page))];
   const dull = pages.filter((p) => isContents(p) || (heads.filter((h) => h.page === p.n).length === 1 && DULL.test(heads.find((h) => h.page === p.n).text)) || (!slides && !p.lines.length)).map((p) => p.n);
   const cuts = [...new Set([all[0].n, ...starts, ...dull.flatMap((n) => [n, n + 1])])].filter((n) => n <= last).sort((a, b) => a - b);
   const most = slides ? 20 : 8;
@@ -125,26 +127,37 @@ export function sections(all, close = null) {
 
 const grows = (a, b) => { const has = new Set(b.lines.map((l) => bare(l.text))); return a.lines.length > 0 && a.lines.length <= b.lines.length + 1 && a.lines.filter((l) => has.has(bare(l.text))).length >= a.lines.length * 0.8; };
 
+const middleOf = (vectors) => vectors[0].map((_, i) => vectors.reduce((n, v) => n + v[i], 0) / vectors.length);
+// How much less alike the three slides before a place and the three after it are than they are at the places around it, and
+// whether that is the lowest just there.
+function dips(vectors) {
+  const close = vectors.map((_, k) => (k ? alike(middleOf(vectors.slice(Math.max(0, k - 3), k)), middleOf(vectors.slice(k, k + 3))) : 1));
+  const around = (a, b) => Math.max(...close.slice(Math.max(1, a), b));
+  return close.map((c, k) => ({ by: k ? around(k - 4, k + 1) + around(k, k + 5) - 2 * c : 0, lowest: c <= Math.min(close[k - 1] ?? 1, close[k + 1] ?? 1) }));
+}
+
+// How much each clue counts for starting a subtopic at a slide, learned from 56 lectures divided by hand. `unseen` stands in
+// for the matching model's two when it wasn't asked.
+const COUNTS = { always: -2.95, divides: 1.2, fresh: 1.25, said: -2.4, again: 1.5, goesOn: -0.65, afterTitle: -1.1, dip: 4, lowest: 0.9, unseen: 1.5 };
+const LONG = { usual: 7, strict: 0.8, least: 2 };
+
 // Weighs up the clues for a cut before each slide, then finds the set of cuts that fits them best with lengths that make sense.
-function slideStarts(every, allHeads, everyClose) {
+function slideStarts(every, allHeads, everyVector) {
   // A slide that appears bit by bit is one slide.
   const kept = every.map((p, k) => k).filter((k) => !k || !grows(every[k - 1], every[k]));
   const [pages, heads] = [every, allHeads].map((list) => kept.map((k) => list[k]));
-  const close = everyClose && kept.map((k) => everyClose[k]);
+  const dip = everyVector && dips(kept.map((k) => everyVector[k]));
   const names = heads.map((h) => words(h.text));
   const near = (from, to) => new Set(names.slice(Math.max(0, from), Math.max(0, to)).flatMap((s) => [...s]));
   const odds = pages.map((p, k) => {
     if (!k) return 0;
     const h = heads[k];
-    let v = -1.6 + (h.strong ? 4 : 0) + (h.fresh ? 0.6 : -1.5) - 1.6 * share(names[k], near(k - 4, k)) + 1.2 * (share(names[k], near(k + 1, k + 5)) - 0.5);
-    if (/\b(examples?|proof|cont\.?|continued|summary|exercises?|questions?|optional|recall|solution|analysis)\b/i.test(h.text)) v -= 1;
-    // A title slide belongs with what comes after it.
-    if (heads[k - 1].strong) v -= 4;
-    if (close) {
-      const around = (a, b) => Math.max(...close.slice(Math.max(1, a), b));
-      v += 3 * (around(k - 4, k + 1) + around(k, k + 5) - 2 * close[k]);
-    }
-    return v;
+    return COUNTS.always + (h.strong ? COUNTS.divides : 0) + (h.fresh ? COUNTS.fresh : 0)
+      + COUNTS.said * share(names[k], near(k - 4, k)) + COUNTS.again * share(names[k], near(k + 1, k + 5))
+      + (/\b(examples?|proof|cont\.?|continued|summary|exercises?|questions?|optional|recall|solution|analysis)\b/i.test(h.text) ? COUNTS.goesOn : 0)
+      // A title slide belongs with what comes after it.
+      + (heads[k - 1].strong ? COUNTS.afterTitle : 0)
+      + (dip ? COUNTS.dip * dip[k].by + (dip[k].lowest ? COUNTS.lowest : 0) : COUNTS.unseen);
   });
   const n = pages.length;
   const best = [0];
@@ -152,7 +165,8 @@ function slideStarts(every, allHeads, everyClose) {
   for (let to = 1; to <= n; to += 1) {
     best[to] = -Infinity;
     for (let from = 0; from < to; from += 1) {
-      const score = best[from] + (from ? odds[from] + 0.5 : 0) - 0.4 * (Math.log(to - from) - Math.log(7)) ** 2;
+      if (from && to - from < LONG.least) continue;
+      const score = best[from] + (from ? odds[from] : 0) - LONG.strict * (Math.log(to - from) - Math.log(LONG.usual)) ** 2;
       if (score > best[to]) { best[to] = score; back[to] = from; }
     }
   }
