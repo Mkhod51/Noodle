@@ -19,6 +19,23 @@ test('progress survives a restart', () => {
   assert.deepEqual(createStore(file).get('done'), { 'cs275/t01-01': true });
 });
 
+test('a save that fails is said once, and tried again until it works', async () => {
+  const file = path.join(temp(), 'progress.json');
+  const said = [];
+  const store = createStore(file, 5, { failed: (e) => said.push(e.code), again: 10 });
+  // A folder in the way stands in for a full disk.
+  fs.mkdirSync(`${file}.tmp`);
+  store.set('n', 1);
+  await new Promise((done) => setTimeout(done, 60));
+  assert.equal(said.length, 1);
+  store.set('n', 2);
+  store.flush();
+  fs.renameSync(`${file}.tmp`, `${file}.moved`);
+  await new Promise((done) => setTimeout(done, 60));
+  assert.equal(createStore(file).get('n'), 2);
+  assert.equal(said.length, 1);
+});
+
 test('a damaged file falls back to the last good copy', () => {
   const file = path.join(temp(), 'progress.json');
   const store = createStore(file);

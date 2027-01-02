@@ -234,6 +234,14 @@ function serve(request) {
   );
 }
 
+// Said once. Saving carries on being tried until it works.
+function notSaved(e) {
+  const detail = e.code === 'ENOSPC' ? 'Your Mac has no space left. Make some room, and Noodle saves everything by itself.' : `Noodle couldn’t write to its own folder (${e.code || e.message}). It keeps trying.`;
+  const message = { type: 'warning', message: 'Your progress isn’t being saved', detail: `${detail} Until then, what you do is only kept while Noodle is open.` };
+  if (leaving) return;
+  if (win) dialog.showMessageBox(win, message); else dialog.showMessageBox(message);
+}
+
 function openWindow() {
   const { width = 1320, height = 880 } = store.get('window') || {};
   win = new BrowserWindow({
@@ -301,7 +309,7 @@ else {
   });
 
   app.whenReady().then(() => {
-    store = createStore(path.join(app.getPath('userData'), 'progress.json'));
+    store = createStore(path.join(app.getPath('userData'), 'progress.json'), undefined, { failed: notSaved });
     assets = createAssets({ root: ROOT, userData: app.getPath('userData') });
     createAssistant();
     protocol.handle('noodle', serve);
