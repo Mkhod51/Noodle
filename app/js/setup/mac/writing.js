@@ -253,11 +253,12 @@ export function leansOn(list) {
 // Everything a question may need that isn't in it.
 export const around = (intro, before) => [intro && `THE TOP OF THE SHEET, IN CASE THE QUESTION NEEDS IT\n${intro.slice(0, 1200)}`, before && `THE EARLIER QUESTION IT REFERS TO. DO NOT ANSWER THIS ONE\n${before}`].filter(Boolean).join('\n\n');
 
-export const askAnswer = ({ question, intro, before, name, seed }) => ({
+const labels = (parts) => parts.map((p) => `(${p})`).join(', ').replace(/, (?=[^,]*$)/, ' and ');
+export const askAnswer = ({ question, intro, before, name, parts = [], all = true, seed }) => ({
   kind: 'answer',
   system: 'You write worked answers for a university student. Show each step briefly. When it asks you to show, prove or explain something, give one short, complete argument and stop. Maths is LaTeX between single dollar signs. If the question has parts, answer each under its own label. The last line must be "ANSWER:" followed by the final answer on that same line.',
-  messages: say(`${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}`),
-  most: 1700,
+  messages: say(`${intro || before ? `${around(intro, before)}\n\n` : ''}${name ? `SUBTOPIC: ${name}\n\n` : ''}QUESTION\n${question.slice(0, 5000)}${!parts.length ? '' : all ? `\n\nAnswer all ${parts.length} parts, ${labels(parts)}, each under its own label. Write the ANSWER line once, at the very end, with the final answer to every part on it.` : `\n\nAnswer only ${parts.length > 1 ? 'parts' : 'part'} ${labels(parts)}. The rest is done already.`}`),
+  most: parts.length > 2 ? 2400 : 1700,
   seed,
 });
 
@@ -288,6 +289,7 @@ export const shown = (answer, question = '') => {
   const [first] = text.trimStart().split('\n');
   return bones(first).length > 12 && bones(question).includes(bones(first)) ? text.trimStart().slice(first.length).trimStart() : text;
 };
+export const beforeFinal = (answer) => (answer.includes(SHOWN) ? answer.slice(0, answer.lastIndexOf(SHOWN)).trim() : answer);
 export const finalShown = (answer) => (answer.includes(SHOWN) ? answer.slice(answer.lastIndexOf(SHOWN) + SHOWN.length).trim() : '');
 
 // ---------- Making text safe to keep ----------

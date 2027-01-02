@@ -2,6 +2,7 @@
 // The code does all it can by itself: it splits the files, finds the questions, weighs up the clues and checks the
 // work. The free model is asked for one small thing at a time.
 import { titleOf } from '../kinds.js';
+import { workOut } from './answering.js';
 import { solveGame } from './games.js';
 import { asRanges, chapters, findQuestions, findSolutions, halves, isSlides, nameFrom, sections } from './reading.js';
 import { alike, best, decide, LOOKING, lookAgain, shared, together, weigh } from './matching.js';
@@ -218,9 +219,8 @@ export function createMaker({ talk, embed, page, maths, textOf, say = () => {} }
     const solved = await solveGame(question, { talk, maths });
     if (solved) return { text: solved, check: false };
     for (const seed of [undefined, 11]) {
-      const got = await reply(w.askAnswer({ question, intro, before, name, seed }));
-      const text = got.ok ? w.safe(w.shown(got.text, question)) : '';
-      if (text && w.finalOf(got.text) && !maths(text).length) return { text, check: true };
+      const { text, final } = await workOut({ reply, maths }, { question, intro, before, name }, seed);
+      if (text && final) return { text, check: true };
     }
     return null;
   }

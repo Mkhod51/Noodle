@@ -6,6 +6,7 @@
 // whether an answer changed.
 import { parseQuestion } from '../../markdown.js';
 import { parseQuiz } from '../../quiz.js';
+import { missingParts, partsOf, workOut } from './answering.js';
 import * as w from './writing.js';
 
 const ROUNDS = 3;
@@ -68,11 +69,7 @@ const answer = {
     const file = `questions/${q.id}.md`;
     const saved = parseQuestion(await textOf(file));
     const tries = [{ text: saved.answer, final: w.finalShown(saved.answer) }];
-    const again = async (seed) => {
-      const got = await talk.reply({ ...w.askAnswer({ question: saved.question, intro, before, name: sub.name }), seed });
-      const text = got.ok ? w.safe(w.shown(got.text, saved.question)) : '';
-      return { text, final: text && !maths(text).length ? w.finalOf(got.text) : '' };
-    };
+    const again = (seed) => workOut({ reply: talk.reply, maths }, { question: saved.question, intro, before, name: sub.name }, seed);
     const same = async (a, b) => {
       if (!a.final || !b.final) return false;
       const { letters = {} } = await talk.reply(w.askSame(saved.question, a.final, b.final));
@@ -90,7 +87,7 @@ const answer = {
       say(`Tidying the answer to ${q.source}`);
       const got = await talk.reply(w.askTidy({ question: saved.question, answer: text }));
       const clean = got.ok ? w.safe(w.shown(got.text, saved.question)) : '';
-      if (clean && !w.muses(clean) && !maths(clean).length && await same(tries[use], { final: w.finalOf(got.text) })) text = clean;
+      if (clean && !w.muses(clean) && !maths(clean).length && !missingParts(clean, partsOf(saved.question)).length && await same(tries[use], { final: w.finalOf(got.text) })) text = clean;
     }
     return {
       fixed: use === 1,

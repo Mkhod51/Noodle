@@ -8,6 +8,7 @@ import { createEngine } from '../app/js/setup/engine.js';
 import { inColumns } from '../app/js/setup/lines.js';
 import { asRanges, chapters, findQuestions, findSolutions, headings, nameFrom, sections } from '../app/js/setup/mac/reading.js';
 import { alike, decide, lookAgain, shared, together, weigh } from '../app/js/setup/mac/matching.js';
+import { missingParts, partsOf, workOut } from '../app/js/setup/mac/answering.js';
 import { askAnswer, askCheck, finalOf, flat, leansOn, mended, muses, passes, quizFault, safe, sameIdea, shown, tidyQuiz } from '../app/js/setup/mac/writing.js';
 import { choose } from '../app/js/setup/mac/maker.js';
 import { unchecked } from '../app/js/setup/mac/checks.js';
@@ -448,4 +449,19 @@ test('a question that leans on an earlier one is answered with that one beside i
   assert.equal(shown('**2. In the same kettle, how long does it take?**\n\nIt takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n**Answer:** 4');
   assert.equal(shown('It takes 4 minutes.\nANSWER: 4', list[1].text), 'It takes 4 minutes.\n**Answer:** 4');
   assert.equal(muses('Let us wait for 5 minutes. Let $x$ be the time.'), false);
+});
+
+test('a part the free model left out is asked for by itself', async () => {
+  const question = 'Question 3\n(a) Say what a kettle is.\n(b) Explain (as above) how it boils. [5]\n(c) Draw one.';
+  assert.deepEqual([partsOf(question), partsOf('Find $f(a) $ and say why.'), partsOf('(a) Only one.')], [['a', 'b', 'c'], [], []]);
+  assert.deepEqual(missingParts('**(a)** A pot.\n\nPart b: It gets hot.', ['a', 'b', 'c']), ['c']);
+  const said = ['(a) A pot.\n(b) It gets hot.\nANSWER: hot', 'A drawing.\nANSWER: drawn'];
+  assert.deepEqual(missingParts('(a) A pot.\n\n**Answer:** (a) a pot (b) it boils', ['a', 'b']), ['b']);
+  const asked = [];
+  const reply = async (body) => { asked.push(body.messages[0].parts[0].text); return { ok: true, text: said[asked.length - 1] }; };
+  const got = await workOut({ reply, maths: mathsProblems }, { question, intro: '', name: 'Kettles' });
+  assert.deepEqual([asked.length, got.final], [2, 'hot (c) drawn']);
+  assert.match(asked[0], /Answer all 3 parts, \(a\), \(b\) and \(c\)/);
+  assert.match(asked[1], /Answer only part \(c\)/);
+  assert.equal(got.text, '(a) A pot.\n(b) It gets hot.\n\n(c) A drawing.\n\n**Answer:** hot (c) drawn');
 });
