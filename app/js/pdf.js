@@ -7,16 +7,35 @@ pdfjs.GlobalWorkerOptions.workerSrc = `${LIB}build/pdf.worker.min.mjs`;
 
 const url = (file) => `noodle://app/assets/${file.split('/').map(encodeURIComponent).join('/')}`;
 const files = new Map();
+// Each open PDF takes about 20 MB and a thread of its own, which the free model needs more. So those nothing is showing are
+// closed again once a few others have been opened and they have been left alone for a while.
+const SPARE = 6;
+const RESTED = 20000;
+const shown = new Map();
 
 function open(file) {
-  if (!files.has(file)) {
-    const doc = pdfjs.getDocument({
+  let now = files.get(file);
+  if (!now) {
+    const task = pdfjs.getDocument({
       url: url(file), cMapUrl: `${LIB}cmaps/`, standardFontDataUrl: `${LIB}standard_fonts/`, wasmUrl: `${LIB}wasm/`, iccUrl: `${LIB}iccs/`, isEvalSupported: false,
-    }).promise;
-    doc.catch(() => files.delete(file));
-    files.set(file, doc);
+    });
+    now = { task };
+    task.promise.catch(() => { if (files.get(file) === now) files.delete(file); task.destroy(); });
+    files.set(file, now);
+    setTimeout(rest, RESTED + 1000);
   }
-  return files.get(file);
+  now.at = Date.now();
+  return now.task.promise;
+}
+
+function rest() {
+  const idle = [...files].filter(([file]) => !shown.get(file)).sort(([, a], [, b]) => b.at - a.at);
+  for (const [file, { at }] of idle.slice(SPARE)) if (Date.now() - at >= RESTED) close(file);
+  if (idle.slice(SPARE).some(([file]) => files.has(file))) setTimeout(rest, RESTED / 2);
+}
+function close(file) {
+  files.get(file)?.task.destroy();
+  files.delete(file);
 }
 
 // What scanned pages say, which is kept beside the file. main.js says where to find it: readings(file) gives { page: reading }.
@@ -25,7 +44,7 @@ export const useReadings = (find) => { readings = find; };
 const readingOf = async (file, number) => (await readings(file).catch(() => null))?.[number] || null;
 // After the student's modules are updated from git, a file with the same name can hold something else.
 export function forgetFiles(code) {
-  for (const file of files.keys()) if (file.startsWith(`${code}/`)) { files.delete(file); forgetLines(file); }
+  for (const file of files.keys()) if (file.startsWith(`${code}/`)) { if (shown.get(file)) files.delete(file); else close(file); forgetLines(file); hidden.delete(file); }
 }
 // After a page has been read, its lines are looked up again.
 export function forgetLines(file) { for (const key of lineCache.keys()) if (key.startsWith(`${file}#`)) lineCache.delete(key); }
@@ -298,7 +317,12 @@ export function createViewer(scroller) {
   });
   resized.observe(scroller);
 
+  // What it shows stays open until it goes.
+  const held = new Set();
+  let gone = false;
+  const hold = (file) => { if (!gone && !held.has(file)) { held.add(file); shown.set(file, (shown.get(file) || 0) + 1); } };
   const add = (sheet) => {
+    hold(sheet.file);
     sheets.set(sheet.el, sheet);
     seen.observe(sheet.el);
     return sheet.el;
@@ -333,6 +357,9 @@ export function createViewer(scroller) {
       resized.disconnect();
       for (const s of sheets.values()) s.task?.cancel();
       sheets.clear();
+      gone = true;
+      for (const file of held) shown.set(file, shown.get(file) - 1);
+      held.clear();
     },
   };
 }
