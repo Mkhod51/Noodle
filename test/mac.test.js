@@ -42,6 +42,21 @@ test('slides are split where the title slides are, and a slide that builds up is
   assert.deepEqual(spans(sections(pages)), ['1-1 skip', '2-8', '9-15']);
 });
 
+test('a slide with only a picture stays with the slides around it', () => {
+  const body = ['   First point about it that is long', '   Second point about it that is long'];
+  const talk = (name) => [[`# ${name}`], ...['in detail', 'by hand', 'by machine'].map((how) => [`# ${name} ${how}`, ...body, how])];
+  const pages = made([['# Week 1'], ...talk('Kettles'), [], ...talk('Kettles').slice(1), ...talk('Teapots')], [800, 450]);
+  const all = sections(pages);
+  assert.ok(!all.some((s) => s.skip && s.from <= 6 && s.to >= 6), spans(all).join());
+  assert.ok(!all.some((s) => s.from === 6 || s.from === 7), spans(all).join());
+});
+
+test('a list of the lecture’s parts on every slide is not taken for its title', () => {
+  const pages = made(Array.from({ length: 12 }, (_, i) => ['* All about kettles and teapots', `# ${i < 6 ? 'Kettles' : 'Teapots'} number ${'abcdefghijkl'[i]}`, '   A point about it that is long']), [800, 450]);
+  for (const p of pages) for (const l of p.lines) { l.rect[1] += 150; l.rect[3] += 150; }
+  assert.ok(headings(pages).every((h) => /number/.test(h.text)), headings(pages).map((h) => h.text).join());
+});
+
 const numbers = (pages) => findQuestions(pages).map((q) => `${q.number}: ${asRanges(q.lines, 'Q')}${q.solution.length ? ` / ${asRanges(q.solution, 'S')}` : ''}`);
 test('questions are found by their numbers, whatever the style, and lists inside them are left alone', () => {
   assert.deepEqual(numbers(made([['Sheet 1', '1. First', '   1. a step', '   2. another', '2. Second', '(a) part'], ['3. Third', 'the end', 'Section B', '4. Fourth']])), ['1: Q2-Q4', '2: Q5-Q6', '3: Q7-Q8', '4: Q10']);

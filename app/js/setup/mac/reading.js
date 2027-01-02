@@ -16,6 +16,7 @@ export function withoutFurniture(pages) {
   const seen = new Map();
   for (const p of pages) for (const k of new Set(p.lines.map(key))) seen.set(k, (seen.get(k) || 0) + 1);
   const often = Math.max(3, pages.length * 0.35);
+  const slides = isSlides(pages);
   // A short file has too few pages to count, but its header is often its title again.
   const title = pages[0]?.lines.slice(0, 6).map((l) => bare(l.text)) || [];
   const again = (l, p) => p !== pages[0] && l.rect[1] < p.height * 0.1 && bare(l.text).length > 8 && title.some((t) => t.includes(bare(l.text)));
@@ -25,6 +26,8 @@ export function withoutFurniture(pages) {
     lines: p.lines.map((l) => { i += 1; return { ...l, i: l.i ?? i }; }).filter((l) => {
       if (again(l, p) && p.width < p.height) return false;
       const edge = l.rect[1] < p.height * 0.12 || l.rect[3] > p.height * 0.88;
+      // A list of the lecture's parts down the side of every slide.
+      if (slides && pages.length > 8 && seen.get(key(l)) >= pages.length * 0.7) return false;
       return !(edge && seen.get(key(l)) >= often) && !(edge && /^(page\s*)?[\d\s/|.\-–]*(of\s*\d+)?$/i.test(l.text));
     }),
   }));
@@ -95,7 +98,7 @@ export function sections(all, close = null) {
   const last = all.at(-1).n;
   const slides = isSlides(all);
   const starts = slides ? slideStarts(pages, heads, close) : [...new Set(heads.filter((h) => !DULL.test(h.text)).map((h) => h.page))];
-  const dull = pages.filter((p) => isContents(p) || (heads.filter((h) => h.page === p.n).length === 1 && DULL.test(heads.find((h) => h.page === p.n).text)) || !p.lines.length).map((p) => p.n);
+  const dull = pages.filter((p) => isContents(p) || (heads.filter((h) => h.page === p.n).length === 1 && DULL.test(heads.find((h) => h.page === p.n).text)) || (!slides && !p.lines.length)).map((p) => p.n);
   const cuts = [...new Set([all[0].n, ...starts, ...dull.flatMap((n) => [n, n + 1])])].filter((n) => n <= last).sort((a, b) => a - b);
   const most = slides ? 20 : 8;
   const out = cuts.flatMap((from, k) => {
